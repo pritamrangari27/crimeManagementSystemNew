@@ -2370,3 +2370,103 @@
     font-size: 0.8rem;
   }
 }
+
+
+/* ============================================================
+   CIVIC SLATE & NAVY THEME OVERRIDES (Eye-Friendly Contrast)
+   ============================================================ */
+.with-sidebar {
+  background-color: #E9EFF6;
+}
+
+.dashboard-container,
+.mgmt-container {
+  background-color: #E9EFF6;
+  padding: 18px 22px;
+  gap: 16px;
+}
+
+.dash-header,
+.mgmt-header {
+  background: #FFFFFF;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 12px;
+  padding: 14px 18px;
+  margin-bottom: 16px;
+  box-shadow: 0 2px 10px rgba(15, 23, 42, 0.05);
+}
+
+.dash-header h2,
+.mgmt-header h2 {
+  color: #0F172A;
+  font-size: 1.35rem;
+}
+
+.dash-header p {
+  color: #475569;
+  font-size: 0.84rem;
+  margin-top: 3px;
+}
+
+.bento-card,
+.mgmt-table-wrap {
+  background: #FFFFFF;
+  border: 1.5px solid #CBD5E1;
+  border-radius: 12px;
+  box-shadow: 0 4px 14px rgba(15, 23, 42, 0.05);
+}
+
+.bento-card:hover,
+.mgmt-table-wrap:hover {
+  border-color: #94A3B8;
+  box-shadow: 0 10px 24px rgba(15, 23, 42, 0.09);
+  transform: translateY(-2px);
+}
+
+.bento-stat-label {
+  color: #475569;
+  font-size: 0.72rem;
+  letter-spacing: 0.06em;
+}
+
+.bento-stat-value {
+  color: #0F172A;
+  font-size: 1.65rem;
+}
+
+.dense-table-wrap .table thead th {
+  background: #1E293B;
+  color: #F8FAFC;
+  border: none;
+  border-bottom: 2px solid #0F172A;
+  text-align: left !important;
+  padding: 12px 16px;
+}
+
+.dense-table-wrap .table tbody td {
+  text-align: left !important;
+  padding: 12px 16px;
+  color: #1E293B;
+  border-bottom: 1px solid #E2E8F0;
+}
+
+.dense-table-wrap .table tbody tr:nth-child(even) {
+  background-color: #F8FAFC;
+}
+
+.dense-table-wrap .table tbody tr:hover {
+  background-color: #EFF6FF;
+  box-shadow: inset 3px 0 0 #1D4ED8;
+}
+
+@media (max-width: 768px) {
+  .dashboard-container,
+  .mgmt-container {
+    padding: 12px;
+  }
+
+  .dash-header,
+  .mgmt-header {
+    padding: 12px 14px;
+  }
+}

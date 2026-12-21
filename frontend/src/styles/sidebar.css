@@ -1150,3 +1150,79 @@
     margin-top: 40px !important;
   }
 }
+
+
+/* ============================================================
+   CIVIC NAVY SIDEBAR OVERRIDES (Eye-Friendly Contrast)
+   ============================================================ */
+.sidebar {
+  background: #0F172A !important;
+  border-right: 1.5px solid #1E293B !important;
+  box-shadow: 4px 0 24px rgba(15, 23, 42, 0.16) !important;
+}
+
+.sidebar-header {
+  border-bottom: 1.5px solid #1E293B !important;
+  padding-bottom: 10px !important;
+  margin-bottom: 8px !important;
+}
+
+.sidebar-header h5 {
+  background: none !important;
+  -webkit-text-fill-color: #F8FAFC !important;
+  color: #F8FAFC !important;
+}
+
+.sidebar-header i {
+  color: #60A5FA !important;
+}
+
+.sidebar-link {
+  color: #CBD5E1 !important;
+  border-left: 3px solid transparent !important;
+  border-right: none !important;
+  border-radius: 8px !important;
+  margin-bottom: 4px !important;
+  padding: 9px 12px !important;
+}
+
+.sidebar-link:hover {
+  background-color: #1E293B !important;
+  color: #FFFFFF !important;
+  border-left-color: #60A5FA !important;
+  box-shadow: none !important;
+  transform: translateX(3px);
+}
+
+.sidebar-link.active {
+  background-color: #1D4ED8 !important;
+  color: #FFFFFF !important;
+  border-left-color: #93C5FD !important;
+  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.35) !important;
+}
+
+.sidebar-link i,
+.sidebar-link:hover i,
+.sidebar-link.active i {
+  color: #93C5FD !important;
+}
+
+.sidebar-link.active i {
+  color: #FFFFFF !important;
+}
+
+.sidebar-footer {
+  border-top: 1.5px solid #1E293B !important;
+  padding-top: 10px !important;
+}
+
+.sidebar-user-dropdown button {
+  background: #1E293B !important;
+  color: #F8FAFC !important;
+  border: 1px solid #334155 !important;
+  border-radius: 8px !important;
+}
+
+.sidebar-user-dropdown button:hover {
+  background: #334155 !important;
+}

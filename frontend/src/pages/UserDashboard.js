@@ -254,11 +254,11 @@ const UserDashboard = () => {
           {/* ── Header ── */}
           <div className="dash-header">
             <div>
-              <h2><i className="fas fa-tachometer-alt me-2" style={{ color: '#10b981' }}></i>User Dashboard</h2>
+              <h2><i className="fas fa-tachometer-alt me-2" style={{ color: '#1D4ED8' }}></i>User Dashboard</h2>
               <p>Welcome back! Manage your FIRs and track their status.</p>
             </div>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'flex-end', '@media (max-width: 768px)': { flexDirection: 'column' } }}>
-              <Button size="sm" className="fw-bold" style={{ backgroundColor: '#10b981', borderColor: '#10b981', borderRadius: 8 }}
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+              <Button size="sm" className="fw-bold" style={{ backgroundColor: '#1D4ED8', borderColor: '#1D4ED8', borderRadius: 8, padding: '8px 14px' }}
                 onClick={handleOpenFIRModal}>
                 <i className="fas fa-file-medical me-1"></i> File New FIR
               </Button>
@@ -268,7 +268,7 @@ const UserDashboard = () => {
           {/* ── Stat cards (4-col bento) ── */}
           <div className="bento-grid cols-4 stagger-enter" style={{ marginBottom: 'var(--grid-gap)' }}>
             {statCards.map((s, i) => (
-              <div key={i} className="bento-card" style={{ padding: 'var(--card-pad-sm)' }}>
+              <div key={i} className="bento-card" style={{ padding: 'var(--card-pad-sm)', borderTop: `3px solid ${s.color}` }}>
                 <div className="d-flex justify-content-between align-items-center">
                   <div>
                     <div className="bento-stat-label">{s.label}</div>
@@ -284,8 +284,8 @@ const UserDashboard = () => {
 
           {/* ── Recent FIRs table (full-width bento) ── */}
           <div className="bento-card" style={{ padding: 0, overflow: 'hidden' }}>
-            <div style={{ padding: '10px 16px', fontWeight: 700, fontSize: '0.8rem', borderBottom: '1.5px solid #e2e8f0', color: '#0f172a' }}>
-              <i className="fas fa-list-alt me-2" style={{ color: '#10b981' }}></i>Recent FIRs
+            <div style={{ padding: '12px 16px', fontWeight: 700, fontSize: '0.88rem', borderBottom: '1.5px solid #CBD5E1', color: '#0F172A', background: '#F8FAFC' }}>
+              <i className="fas fa-list-alt me-2" style={{ color: '#1D4ED8' }}></i>Recent FIRs
             </div>
             {myFIRs.length > 0 ? (
               <div className="dense-table-wrap" style={{ border: 'none', borderRadius: 0, boxShadow: 'none', maxHeight: 'calc(100vh - 340px)' }}>
