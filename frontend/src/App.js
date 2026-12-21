@@ -28,6 +28,8 @@ import CaseWorkflow from './pages/CaseWorkflow';
 import CrimePatterns from './pages/CrimePatterns';
 import ExportReports from './pages/ExportReports';
 import SuspectGraph from './pages/SuspectGraph';
+import PhoneIntelligence from './pages/PhoneIntelligence';
+import LiveCheckIns from './pages/LiveCheckIns';
 import ChangePassword from './pages/ChangePassword';
 
 // Components
@@ -159,6 +161,22 @@ function AppLayout() {
               </PrivateRoute>
             }
           />
+          <Route
+            path="/admin/phone-intel"
+            element={
+              <PrivateRoute>
+                <PhoneIntelligence />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/admin/live-checkins"
+            element={
+              <PrivateRoute>
+                <LiveCheckIns />
+              </PrivateRoute>
+            }
+          />
           {/* User Routes */}
           <Route
             path="/user/dashboard"
@@ -181,6 +199,14 @@ function AppLayout() {
             element={
               <PrivateRoute>
                 <UserFIRList />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/user/live-checkins"
+            element={
+              <PrivateRoute>
+                <LiveCheckIns />
               </PrivateRoute>
             }
           />
@@ -239,6 +265,22 @@ function AppLayout() {
             element={
               <PrivateRoute>
                 <SuspectGraph />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/police/phone-intel"
+            element={
+              <PrivateRoute>
+                <PhoneIntelligence />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/police/live-checkins"
+            element={
+              <PrivateRoute>
+                <LiveCheckIns />
               </PrivateRoute>
             }
           />

@@ -221,6 +221,14 @@ export const advancedAPI = {
   getSuspectSuggestions: () => api.get('/advanced/suspect-suggestions'),
   getSuspectHistory: (name) => api.get(`/advanced/suspect-history?name=${encodeURIComponent(name)}`),
 
+  // Phone intelligence & cross-case tracker
+  getPhoneSuggestions: () => api.get('/advanced/phone-suggestions'),
+  lookupPhone: (phone) => api.get(`/advanced/phone-intelligence?phone=${encodeURIComponent(phone)}`),
+
+  // Consent-based live GPS check-ins
+  submitCheckIn: (data) => api.post('/advanced/checkin', data),
+  getCheckIns: () => api.get('/advanced/checkins'),
+
   // Export
   exportCSV: (type) => api.get(`/advanced/export/csv?type=${type || 'firs'}`, { responseType: 'blob' }),
   exportJSON: (type) => api.get(`/advanced/export/json?type=${type || 'firs'}`),

@@ -576,5 +576,194 @@ router.get('/suspect-history', verifyToken, requireRole('Admin', 'Police'), (req
   });
 });
 
+// ══════════════════════════════════════════════════════════════
+//  9. PHONE NUMBER INTELLIGENCE & CROSS-CASE TRACKER
+// ══════════════════════════════════════════════════════════════
+
+router.get('/phone-suggestions', verifyToken, requireRole('Admin', 'Police'), (req, res) => {
+  const sql = `
+    SELECT phone, COUNT(*) AS cnt FROM (
+      SELECT TRIM(COALESCE(complainant_phone, number)) AS phone FROM firs WHERE COALESCE(complainant_phone, number) IS NOT NULL AND TRIM(COALESCE(complainant_phone, number)) <> ''
+      UNION ALL
+      SELECT TRIM(contact) AS phone FROM criminals WHERE contact IS NOT NULL AND TRIM(contact) <> ''
+    ) t
+    GROUP BY phone
+    ORDER BY cnt DESC, phone ASC
+    LIMIT 10
+  `;
+  req.db.all(sql, [], (err, rows) => {
+    if (err) return res.status(500).json({ status: 'error', message: 'Database error' });
+    res.json({ status: 'success', data: rows || [] });
+  });
+});
+
+router.get('/phone-intelligence', verifyToken, requireRole('Admin', 'Police'), (req, res) => {
+  const rawPhone = (req.query.phone || '').trim();
+  const digits = rawPhone.replace(/\D/g, '');
+  if (digits.length < 4) {
+    return res.status(400).json({ status: 'error', message: 'Enter at least 4 digits to search' });
+  }
+
+  const last10 = digits.length > 10 ? digits.slice(-10) : digits;
+  const pattern = `%${last10}%`;
+
+  const firSql = `
+    SELECT id, fir_number, crime_type, accused, COALESCE(complainant_name, name) AS complainant,
+           COALESCE(complainant_phone, number) AS phone, location, station_name,
+           latitude, longitude, status, workflow_stage, crime_date, created_at
+    FROM firs
+    WHERE REGEXP_REPLACE(COALESCE(complainant_phone, ''), '[^0-9]', '', 'g') LIKE ?
+       OR REGEXP_REPLACE(COALESCE(number, ''), '[^0-9]', '', 'g') LIKE ?
+    ORDER BY id DESC
+  `;
+  const crimSql = `
+    SELECT id, "Criminal_name" AS name, crime_type, contact, city, state, address,
+           station_name, latitude, longitude, status, crime_date
+    FROM criminals
+    WHERE REGEXP_REPLACE(COALESCE(contact, ''), '[^0-9]', '', 'g') LIKE ?
+    ORDER BY id DESC
+  `;
+  const userSql = `
+    SELECT id, username, email, phone, role, station_id, badge_number
+    FROM users
+    WHERE REGEXP_REPLACE(COALESCE(phone, ''), '[^0-9]', '', 'g') LIKE ?
+    ORDER BY id DESC
+  `;
+
+  let firs = null, criminals = null, users = null, failed = false;
+  const finish = () => {
+    if (failed || firs === null || criminals === null || users === null) return;
+
+    const geoPoints = [
+      ...firs.filter(f => f.latitude && f.longitude).map(f => ({
+        uid: `fir-${f.id}`,
+        title: f.fir_number || `FIR-${String(f.id).padStart(4, '0')}`,
+        subtitle: `${f.crime_type} · ${f.location || f.station_name || ''}`,
+        lat: Number(f.latitude),
+        lng: Number(f.longitude),
+        type: 'FIR'
+      })),
+      ...criminals.filter(c => c.latitude && c.longitude).map(c => ({
+        uid: `crim-${c.id}`,
+        title: c.name,
+        subtitle: `${c.crime_type} · ${c.city || c.address || ''}`,
+        lat: Number(c.latitude),
+        lng: Number(c.longitude),
+        type: 'Criminal'
+      }))
+    ];
+
+    const isTenDigitIndian = last10.length === 10 && /^[6-9]/.test(last10);
+    res.json({
+      status: 'success',
+      data: {
+        query: rawPhone,
+        normalized: last10,
+        meta: {
+          digits: digits.length,
+          region: isTenDigitIndian ? 'India (+91 Mobile Series)' : 'General / International',
+          validFormat: digits.length >= 10 && digits.length <= 15
+        },
+        firs,
+        criminals,
+        users,
+        geoPoints
+      }
+    });
+  };
+
+  req.db.all(firSql, [pattern, pattern], (e, r) => {
+    if (e && !failed) { failed = true; return res.status(500).json({ status: 'error', message: 'Database error' }); }
+    firs = r || [];
+    finish();
+  });
+  req.db.all(crimSql, [pattern], (e, r) => {
+    if (e && !failed) { failed = true; return res.status(500).json({ status: 'error', message: 'Database error' }); }
+    criminals = r || [];
+    finish();
+  });
+  req.db.all(userSql, [pattern], (e, r) => {
+    if (e && !failed) { failed = true; return res.status(500).json({ status: 'error', message: 'Database error' }); }
+    users = r || [];
+    finish();
+  });
+});
+
+// ══════════════════════════════════════════════════════════════
+//  10. CONSENT-BASED LIVE LOCATION CHECK-IN (REAL GPS)
+// ══════════════════════════════════════════════════════════════
+
+const ensureCheckinTable = (db, cb) => {
+  db.run(
+    `CREATE TABLE IF NOT EXISTS location_checkins (
+      id SERIAL PRIMARY KEY,
+      user_id INTEGER,
+      username TEXT NOT NULL,
+      role TEXT NOT NULL,
+      station_id INTEGER,
+      latitude DOUBLE PRECISION NOT NULL,
+      longitude DOUBLE PRECISION NOT NULL,
+      accuracy DOUBLE PRECISION,
+      note TEXT,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )`,
+    [],
+    cb
+  );
+};
+
+router.post('/checkin', verifyToken, (req, res) => {
+  const { latitude, longitude, accuracy, note } = req.body;
+  const lat = Number(latitude);
+  const lng = Number(longitude);
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    return res.status(400).json({ status: 'error', message: 'Valid GPS latitude and longitude are required' });
+  }
+
+  ensureCheckinTable(req.db, (tableErr) => {
+    if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+    req.db.run(
+      `INSERT INTO location_checkins (user_id, username, role, station_id, latitude, longitude, accuracy, note)
+       VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+      [req.user.id, req.user.username, req.user.role, req.user.station_id || null, lat, lng, Number(accuracy) || null, (note || '').trim()],
+      function(err) {
+        if (err) return res.status(500).json({ status: 'error', message: 'Failed to save GPS check-in' });
+        res.json({
+          status: 'success',
+          message: 'Live GPS check-in recorded',
+          data: {
+            id: this.lastID,
+            user_id: req.user.id,
+            username: req.user.username,
+            role: req.user.role,
+            latitude: lat,
+            longitude: lng,
+            accuracy: Number(accuracy) || null,
+            note: (note || '').trim(),
+            created_at: new Date().toISOString()
+          }
+        });
+      }
+    );
+  });
+});
+
+router.get('/checkins', verifyToken, requireRole('Admin', 'Police'), (req, res) => {
+  ensureCheckinTable(req.db, (tableErr) => {
+    if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+    req.db.all(
+      `SELECT id, user_id, username, role, station_id, latitude, longitude, accuracy, note, created_at
+       FROM location_checkins
+       ORDER BY id DESC
+       LIMIT 50`,
+      [],
+      (err, rows) => {
+        if (err) return res.status(500).json({ status: 'error', message: 'Database error' });
+        res.json({ status: 'success', data: rows || [] });
+      }
+    );
+  });
+});
+
 module.exports = router;
 module.exports.WORKFLOW_STAGES = WORKFLOW_STAGES;
