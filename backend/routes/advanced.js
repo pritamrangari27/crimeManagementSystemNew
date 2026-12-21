@@ -39,6 +39,61 @@ router.get('/workflow/fir/:id', verifyToken, (req, res) => {
     });
 });
 
+// Helper: send bell notification + automated in-app system mail when a case changes stage
+const sendStageUpdateMailAndNotification = (db, senderUser, fir, previousStage, newStage) => {
+  if (!fir || !fir.user_id) return;
+  const firRef = fir.fir_number || `#${fir.id}`;
+  const stageNum = Math.max(1, WORKFLOW_STAGES.indexOf(newStage) + 1);
+  const subject = `Case Update: ${firRef} moved to ${newStage}`;
+  const body = [
+    `Hello,`,
+    ``,
+    `Your FIR case has progressed to a new stage in the investigation workflow:`,
+    ``,
+    `• FIR Number: ${firRef}`,
+    `• Crime Type: ${fir.crime_type || 'N/A'}`,
+    previousStage && previousStage !== newStage ? `• Previous Stage: ${previousStage}` : null,
+    `• Current Stage: ${newStage} (Step ${stageNum} of ${WORKFLOW_STAGES.length})`,
+    `• Updated By: ${senderUser?.username || 'Department'} (${senderUser?.role || 'Police'})`,
+    `• Updated At: ${new Date().toLocaleString('en-IN')}`,
+    ``,
+    `You can reply directly to this mail if you have additional information or questions.`,
+  ].filter((line) => line !== null).join('\n');
+
+  // 1. Bell notification
+  createNotification(
+    db,
+    fir.user_id,
+    `Case Stage Updated: ${newStage}`,
+    `Your FIR ${firRef} (${fir.crime_type || 'Case'}) has moved to: ${newStage}`,
+    'workflow',
+    'FIR',
+    fir.id
+  );
+
+  // 2. Automated in-app System Mail
+  ensureMailTable(db, (mailErr) => {
+    if (mailErr) return;
+    db.get(`SELECT id, username, role FROM users WHERE id = ?`, [fir.user_id], (uErr, recipient) => {
+      if (uErr || !recipient) return;
+      db.run(
+        `INSERT INTO system_messages (sender_id, sender_username, sender_role, recipient_id, recipient_username, recipient_role, subject, body)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [
+          senderUser?.id || 0,
+          senderUser?.username || 'System',
+          senderUser?.role || 'Police',
+          recipient.id,
+          recipient.username,
+          recipient.role,
+          subject,
+          body,
+        ]
+      );
+    });
+  });
+};
+
 // Advance workflow stage
 router.put('/workflow/fir/:id/advance', verifyToken, requireRole('Police', 'Admin'), (req, res) => {
   const firId = req.params.id;
@@ -47,7 +102,8 @@ router.put('/workflow/fir/:id/advance', verifyToken, requireRole('Police', 'Admi
     if (err) return res.status(500).json({ status: 'error', message: 'Database error' });
     if (!fir) return res.status(404).json({ status: 'error', message: 'FIR not found' });
 
-    const currentIdx = WORKFLOW_STAGES.indexOf(fir.workflow_stage || 'FIR Filed');
+    const prevStage = fir.workflow_stage || 'FIR Filed';
+    const currentIdx = WORKFLOW_STAGES.indexOf(prevStage);
     if (currentIdx >= WORKFLOW_STAGES.length - 1) {
       return res.status(400).json({ status: 'error', message: 'Case is already closed' });
     }
@@ -57,31 +113,37 @@ router.put('/workflow/fir/:id/advance', verifyToken, requireRole('Police', 'Admi
       [nextStage, firId], function(err2) {
         if (err2) return res.status(500).json({ status: 'error', message: 'Database error' });
 
-        // Notify the complainant
-        if (fir.user_id) {
-          createNotification(req.db, fir.user_id,
-            'Case Stage Updated',
-            `Your FIR ${fir.fir_number || '#' + fir.id} (${fir.crime_type}) has moved to: ${nextStage}`,
-            'workflow', 'FIR', fir.id);
-        }
+        // Notify the complainant via bell notification + automated system mail
+        sendStageUpdateMailAndNotification(req.db, req.user, fir, prevStage, nextStage);
 
         res.json({ status: 'success', message: `Moved to ${nextStage}`, data: { stage: nextStage, stageIndex: currentIdx + 1 } });
       });
   });
 });
 
-// Set workflow stage directly (Admin)
+// Set workflow stage directly (Admin & Police)
 router.put('/workflow/fir/:id/set', verifyToken, requireRole('Admin', 'Police'), (req, res) => {
   const { stage } = req.body;
   if (!WORKFLOW_STAGES.includes(stage)) {
     return res.status(400).json({ status: 'error', message: 'Invalid stage' });
   }
 
-  req.db.run(`UPDATE firs SET workflow_stage = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
-    [stage, req.params.id], function(err) {
-      if (err) return res.status(500).json({ status: 'error', message: 'Database error' });
-      res.json({ status: 'success', message: `Stage set to ${stage}` });
-    });
+  req.db.get(`SELECT id, fir_number, workflow_stage, user_id, crime_type FROM firs WHERE id = ?`, [req.params.id], (fErr, fir) => {
+    if (fErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+    if (!fir) return res.status(404).json({ status: 'error', message: 'FIR not found' });
+
+    const prevStage = fir.workflow_stage || 'FIR Filed';
+    req.db.run(`UPDATE firs SET workflow_stage = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+      [stage, req.params.id], function(err) {
+        if (err) return res.status(500).json({ status: 'error', message: 'Database error' });
+
+        if (prevStage !== stage) {
+          sendStageUpdateMailAndNotification(req.db, req.user, fir, prevStage, stage);
+        }
+
+        res.json({ status: 'success', message: `Stage set to ${stage}` });
+      });
+  });
 });
 
 // ══════════════════════════════════════════════════════════════
