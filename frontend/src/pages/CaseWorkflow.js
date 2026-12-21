@@ -116,29 +116,21 @@ const CaseWorkflow = () => {
 
   const stageCounts = STAGES.map(s => ({ stage: s, count: firs.filter(f => normalizeStage(f.workflow_stage) === s).length }));
 
-  if (loading) return (
-    <div style={{ display: 'flex', minHeight: '100vh', paddingTop: '38px' }}>
-      <Sidebar />
-      <div style={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <Spinner animation="border" variant="primary" />
-      </div>
-    </div>
-  );
-
   return (
     <>
       <Sidebar />
       <div className="with-sidebar">
-        <Container fluid className="mgmt-container page-stagger">
+        <Container fluid className="mgmt-container page-stagger cw-page">
           {/* Header */}
           <div className="mgmt-header">
-            <h2><i className="fas fa-project-diagram me-2" style={{ color: '#6366f1' }}></i>
-              {role === 'Admin' ? 'Cases Workflow' : 'My Cases'}
-            </h2>
-            <div
-              className="mgmt-header-actions"
-            >
-              <button className="mgmt-btn-back" onClick={() => navigate(-1)}>
+            <div>
+              <h2>
+                <i className="fas fa-project-diagram me-2" style={{ color: '#1D4ED8' }}></i>
+                {role === 'Admin' ? 'Cases Workflow' : 'My Cases'}
+              </h2>
+            </div>
+            <div className="mgmt-header-actions">
+              <button type="button" className="mgmt-btn-back" onClick={() => navigate(-1)}>
                 <i className="fas fa-arrow-left me-2"></i>Back
               </button>
             </div>
@@ -147,48 +139,56 @@ const CaseWorkflow = () => {
           {error && <Alert variant="danger" dismissible onClose={() => setError('')}>{error}</Alert>}
 
           {role === 'Police' && (
-            <Alert variant="info" style={{ marginBottom: '12px', borderRadius: '8px', borderLeft: '4px solid #6366f1', fontSize: '0.9rem' }}>
+            <Alert variant="info" style={{ marginBottom: '12px', borderRadius: '8px', borderLeft: '4px solid #1D4ED8', fontSize: '0.9rem' }}>
               <i className="fas fa-info-circle me-2"></i>
               Showing cases assigned to you
             </Alert>
           )}
 
-          {/* Stage Filter Buttons */}
-          <div className="mgmt-controls" style={{ flexWrap: 'wrap', gap: '6px', marginBottom: '16px' }}>
-            <Button
-              size="sm"
-              variant={filterStage === 'All' ? 'primary' : 'outline-secondary'}
+          {/* Stage Filter Bar */}
+          <div className="cw-filter-bar">
+            <button
+              type="button"
+              className={`cw-pill ${filterStage === 'All' ? 'is-active' : ''}`}
               onClick={() => setFilterStage('All')}
-              style={{ whiteSpace: 'nowrap', borderRadius: '20px', fontSize: '0.78rem', padding: '5px 14px' }}
+              style={filterStage === 'All' ? { background: '#1D4ED8', borderColor: '#1D4ED8', color: '#FFFFFF' } : {}}
             >
-              All ({firs.length})
-            </Button>
+              All <span className="cw-pill-count">{firs.length}</span>
+            </button>
             {STAGES.map((stage, i) => {
               const count = firs.filter(f => (f.workflow_stage || 'FIR Filed') === stage).length;
+              const isSelected = filterStage === stage;
+              const accent = STAGE_COLORS[i];
               return (
-                <Button
+                <button
+                  type="button"
                   key={stage}
-                  size="sm"
-                  variant={filterStage === stage ? 'primary' : 'outline-secondary'}
+                  className={`cw-pill ${isSelected ? 'is-active' : ''}`}
                   onClick={() => setFilterStage(stage)}
                   style={{
-                    whiteSpace: 'nowrap',
-                    borderRadius: '20px',
-                    fontSize: '0.78rem',
-                    padding: '5px 14px',
-                    borderColor: filterStage === stage ? STAGE_COLORS[i] : STAGE_COLORS[i] + '60',
-                    color: filterStage === stage ? '#fff' : STAGE_COLORS[i],
-                    background: filterStage === stage ? STAGE_COLORS[i] : 'transparent'
+                    borderColor: isSelected ? accent : '#CBD5E1',
+                    color: isSelected ? '#FFFFFF' : '#334155',
+                    background: isSelected ? accent : '#FFFFFF',
                   }}
                 >
-                  <i className={`${STAGE_ICONS[i]} me-1`}></i>{stage} ({count})
-                </Button>
+                  <i className={STAGE_ICONS[i]} style={{ color: isSelected ? '#FFFFFF' : accent }}></i>
+                  <span>{stage}</span>
+                  <span className="cw-pill-count" style={isSelected ? { background: 'rgba(255,255,255,0.22)', color: '#FFFFFF' } : {}}>
+                    {count}
+                  </span>
+                </button>
               );
             })}
           </div>
 
           {/* Simple Table */}
           <div className="mgmt-table-wrap">
+            {loading ? (
+              <div className="cm-inline-loader">
+                <Spinner animation="border" role="status" aria-label="Loading workflow cases" />
+                <span>Loading workflow cases...</span>
+              </div>
+            ) : (
             <div className="mgmt-table-scroll">
               <table className="mgmt-table">
                 <thead>
@@ -235,7 +235,56 @@ const CaseWorkflow = () => {
                 </tbody>
               </table>
             </div>
+            )}
           </div>
+          <style>{`
+            .cw-filter-bar {
+              display: flex;
+              flex-wrap: wrap;
+              align-items: center;
+              gap: 8px;
+              background: #FFFFFF;
+              border: 1.5px solid #CBD5E1;
+              border-radius: 12px;
+              padding: 12px 14px;
+              margin-bottom: 14px;
+              box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04);
+            }
+            .cw-page .cw-pill {
+              display: inline-flex;
+              align-items: center;
+              gap: 6px;
+              width: auto !important;
+              padding: 6px 12px;
+              border-radius: 999px;
+              border: 1.5px solid #CBD5E1;
+              background: #FFFFFF;
+              color: #334155;
+              font-size: 0.8rem;
+              font-weight: 600;
+              text-transform: none !important;
+              cursor: pointer;
+              white-space: nowrap;
+              transition: all 0.18s ease;
+            }
+            .cw-page .cw-pill:hover:not(.is-active) {
+              background: #F1F5F9;
+              border-color: #94A3B8;
+            }
+            .cw-pill-count {
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              min-width: 20px;
+              height: 20px;
+              padding: 0 6px;
+              border-radius: 999px;
+              background: #F1F5F9;
+              color: #475569;
+              font-size: 0.72rem;
+              font-weight: 700;
+            }
+          `}</style>
         </Container>
       </div>
 
