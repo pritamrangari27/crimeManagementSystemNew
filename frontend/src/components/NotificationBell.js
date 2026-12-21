@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Badge, Modal, Button } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
-import { notificationsAPI } from '../api/client';
+import { notificationsAPI, advancedAPI } from '../api/client';
 import MailModal from './MailModal';
 import '../styles/notifications.css';
 
@@ -11,6 +11,8 @@ const NotificationBell = () => {
   const [open, setOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [selectedNotif, setSelectedNotif] = useState(null);
+  const [matchedMail, setMatchedMail] = useState(null);
+  const [loadingMail, setLoadingMail] = useState(false);
   const [showMailModal, setShowMailModal] = useState(false);
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
@@ -61,11 +63,33 @@ const NotificationBell = () => {
     } catch (err) { console.error(err); }
   };
 
-  const handleNotifClick = (notif) => {
+  const handleNotifClick = async (notif) => {
     if (!notif.is_read) handleMarkRead(notif.id);
     setSelectedNotif(notif);
+    setMatchedMail(null);
     setOpen(false);
     setShowAll(false);
+
+    if (notif?.title?.toLowerCase().includes('mail')) {
+      setLoadingMail(true);
+      try {
+        const res = await advancedAPI.getInbox();
+        if (res.data?.status === 'success' && Array.isArray(res.data.data)) {
+          const senderHint = notif.title.replace(/^new mail from\s*/i, '').trim().toLowerCase();
+          const subjHint = (notif.message || '').trim().toLowerCase();
+          const exact = res.data.data.find(
+            (m) =>
+              (m.sender_username || '').toLowerCase() === senderHint &&
+              (m.subject || '').trim().toLowerCase() === subjHint
+          ) || res.data.data.find((m) => (m.sender_username || '').toLowerCase() === senderHint);
+          if (exact) setMatchedMail(exact);
+        }
+      } catch {
+        // Fallback to notification snippet
+      } finally {
+        setLoadingMail(false);
+      }
+    }
   };
 
   const getTypeIcon = (type) => {
@@ -159,16 +183,89 @@ const NotificationBell = () => {
         </div>
       )}
 
-      <Modal show={!!selectedNotif} onHide={() => setSelectedNotif(null)} centered size="md">
-        <Modal.Header closeButton style={{ background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)', color: '#FFFFFF', borderBottom: 'none' }}>
-          <Modal.Title style={{ fontSize: '1rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
-            <i className={selectedNotif ? getTypeIcon(selectedNotif.type) : 'fas fa-bell'} style={{ color: '#60A5FA' }}></i>
-            <span>{selectedNotif?.title || 'Notification'}</span>
+      <Modal show={!!selectedNotif} onHide={() => { setSelectedNotif(null); setMatchedMail(null); }} centered size="lg">
+        <Modal.Header closeButton style={{ background: '#0F172A', color: '#FFFFFF', borderBottom: '2px solid #1D4ED8', padding: '12px 18px' }}>
+          <Modal.Title style={{ fontSize: '0.98rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <i
+              className={selectedNotif?.title?.toLowerCase().includes('mail') ? 'fas fa-envelope-open-text' : (selectedNotif ? getTypeIcon(selectedNotif.type) : 'fas fa-bell')}
+              style={{ color: '#60A5FA' }}
+            ></i>
+            <span>{matchedMail ? matchedMail.subject : (selectedNotif?.title || 'Notification')}</span>
           </Modal.Title>
         </Modal.Header>
-        <Modal.Body style={{ padding: '18px 20px', background: '#FFFFFF' }}>
-          {selectedNotif && (
-            <>
+        <Modal.Body style={{ padding: 0, background: '#FFFFFF' }}>
+          {selectedNotif && selectedNotif.title?.toLowerCase().includes('mail') ? (
+            (() => {
+              const senderName = matchedMail?.sender_username || selectedNotif.title.replace(/^new mail from\s*/i, '').trim() || 'User';
+              const senderRole = matchedMail?.sender_role || '';
+              const subject = matchedMail?.subject || selectedNotif.message || 'No Subject';
+              const body = matchedMail?.body || selectedNotif.message || '';
+              const dateText = new Date(matchedMail?.created_at || selectedNotif.created_at || Date.now()).toLocaleString();
+              const initial = senderName.charAt(0).toUpperCase();
+              return (
+                <div>
+                  {/* Email Subject & Sender Header */}
+                  <div style={{ padding: '16px 20px', borderBottom: '1px solid #E2E8F0', background: '#F8FAFC' }}>
+                    <h5 style={{ margin: '0 0 12px', fontSize: '1.1rem', fontWeight: 800, color: '#0F172A' }}>
+                      {subject}
+                    </h5>
+                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap' }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                        <div style={{
+                          width: 38, height: 38, borderRadius: '50%',
+                          background: 'linear-gradient(135deg, #1D4ED8 0%, #0F172A 100%)',
+                          color: '#FFFFFF', fontWeight: 800, fontSize: '0.95rem',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center', flexShrink: 0
+                        }}>
+                          {initial}
+                        </div>
+                        <div>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <strong style={{ fontSize: '0.9rem', color: '#0F172A' }}>{senderName}</strong>
+                            {senderRole && (
+                              <span style={{
+                                padding: '1px 8px', borderRadius: 999,
+                                background: '#DBEAFE', color: '#1D4ED8',
+                                fontSize: '0.68rem', fontWeight: 700
+                              }}>
+                                {senderRole}
+                              </span>
+                            )}
+                          </div>
+                          <div style={{ fontSize: '0.76rem', color: '#64748B' }}>
+                            To: {matchedMail?.recipient_username ? `${matchedMail.recipient_username} (${matchedMail.recipient_role})` : 'me'}
+                          </div>
+                        </div>
+                      </div>
+                      <div style={{ fontSize: '0.76rem', color: '#64748B', fontWeight: 500 }}>
+                        <i className="far fa-clock me-1"></i>{dateText}
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Email Body */}
+                  <div style={{
+                    padding: '20px 22px',
+                    minHeight: 150,
+                    fontSize: '0.92rem',
+                    lineHeight: 1.65,
+                    color: '#1E293B',
+                    whiteSpace: 'pre-wrap',
+                    background: '#FFFFFF'
+                  }}>
+                    {loadingMail ? (
+                      <div style={{ color: '#64748B', fontSize: '0.85rem' }}>
+                        <i className="fas fa-spinner fa-spin me-2"></i>Loading full message...
+                      </div>
+                    ) : (
+                      body
+                    )}
+                  </div>
+                </div>
+              );
+            })()
+          ) : selectedNotif ? (
+            <div style={{ padding: '18px 20px' }}>
               <div style={{ fontSize: '0.78rem', color: '#64748B', marginBottom: 10 }}>
                 <i className="far fa-clock me-1"></i>
                 {selectedNotif.created_at ? new Date(selectedNotif.created_at).toLocaleString() : 'Just now'}
@@ -186,38 +283,41 @@ const NotificationBell = () => {
               }}>
                 {selectedNotif.message}
               </div>
-            </>
-          )}
+            </div>
+          ) : null}
         </Modal.Body>
-        <Modal.Footer style={{ background: '#F8FAFC', borderTop: '1px solid #E2E8F0', padding: '10px 18px' }}>
-          {selectedNotif?.title?.toLowerCase().includes('mail') && (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => {
-                setSelectedNotif(null);
-                setShowMailModal(true);
-              }}
-              style={{ borderRadius: 8, fontWeight: 600 }}
-            >
-              <i className="fas fa-envelope me-1"></i> Open Mail
-            </Button>
-          )}
-          {selectedNotif?.entity_type === 'FIR' && selectedNotif?.entity_id && (
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => {
-                const firId = selectedNotif.entity_id;
-                setSelectedNotif(null);
-                navigate('/fir/list', { state: { viewFIRId: firId } });
-              }}
-              style={{ borderRadius: 8, fontWeight: 600 }}
-            >
-              <i className="fas fa-file-alt me-1"></i> View FIR
-            </Button>
-          )}
-          <Button variant="outline-secondary" size="sm" onClick={() => setSelectedNotif(null)} style={{ borderRadius: 8, fontWeight: 600 }}>
+        <Modal.Footer style={{ background: '#F8FAFC', borderTop: '1px solid #E2E8F0', padding: '10px 18px', justifyContent: 'space-between' }}>
+          <div>
+            {selectedNotif?.title?.toLowerCase().includes('mail') && (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  setSelectedNotif(null);
+                  setMatchedMail(null);
+                  setShowMailModal(true);
+                }}
+                style={{ borderRadius: 8, fontWeight: 600 }}
+              >
+                <i className="fas fa-reply me-1"></i> Reply / Open Mail
+              </Button>
+            )}
+            {selectedNotif?.entity_type === 'FIR' && selectedNotif?.entity_id && (
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={() => {
+                  const firId = selectedNotif.entity_id;
+                  setSelectedNotif(null);
+                  navigate('/fir/list', { state: { viewFIRId: firId } });
+                }}
+                style={{ borderRadius: 8, fontWeight: 600 }}
+              >
+                <i className="fas fa-file-alt me-1"></i> View FIR
+              </Button>
+            )}
+          </div>
+          <Button variant="outline-secondary" size="sm" onClick={() => { setSelectedNotif(null); setMatchedMail(null); }} style={{ borderRadius: 8, fontWeight: 600 }}>
             <i className="fas fa-times me-1"></i>Close
           </Button>
         </Modal.Footer>
