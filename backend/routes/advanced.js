@@ -1516,19 +1516,23 @@ const sendHearingReminders = (db, senderUser, hearing, cb) => {
     const recipientQuery = `SELECT id, username, role, phone, email FROM users WHERE role IN ('Admin', 'Police')`;
     db.all(recipientQuery, [], (uErr, users) => {
       const targetUsers = !uErr && Array.isArray(users) ? users : [];
-      const officerNameLower = String(hearing.investigating_officer_name || '').toLowerCase();
-      const officerEmailLower = String(hearing.investigating_officer_email || '').toLowerCase();
+      const officerNameLower = String(hearing.investigating_officer_name || '').trim().toLowerCase();
+      const officerEmailLower = String(hearing.investigating_officer_email || '').trim().toLowerCase();
+      const officerIdLower = String(hearing.investigating_officer_id || '').trim().toLowerCase();
 
-      const matchedOfficers = targetUsers.filter(
-        (u) =>
-          u.role === 'Police' &&
-          ((officerEmailLower && String(u.email || '').toLowerCase() === officerEmailLower) ||
-            (officerNameLower && String(u.username || '').toLowerCase().includes(officerNameLower.split(' ')[0])))
-      );
-      const notifyTargets = matchedOfficers.length > 0 ? matchedOfficers : targetUsers.filter((u) => u.role === 'Police').slice(0, 2);
+      // Match ONLY the attached investigating officer (never fall back to unrelated police)
+      const matchedOfficers = targetUsers.filter((u) => {
+        if (u.role !== 'Police') return false;
+        const uEmail = String(u.email || '').trim().toLowerCase();
+        const uName = String(u.username || '').trim().toLowerCase();
+        if (officerEmailLower && uEmail && uEmail === officerEmailLower) return true;
+        if (officerIdLower && uName && uName === officerIdLower) return true;
+        if (officerNameLower && uName && uName === officerNameLower) return true;
+        return false;
+      });
 
-      // Always include admins in bell notifications
-      const bellTargets = [...notifyTargets, ...targetUsers.filter((u) => u.role === 'Admin')];
+      // Notify ONLY the attached officer + Admins via bell notification
+      const bellTargets = [...matchedOfficers, ...targetUsers.filter((u) => u.role === 'Admin')];
       const seenBell = new Set();
       bellTargets.forEach((u) => {
         if (seenBell.has(u.id)) return;
@@ -1543,9 +1547,8 @@ const sendHearingReminders = (db, senderUser, hearing, cb) => {
         );
       });
 
-      // Send in-app System Mail to matched officer(s)
-      const mailTargets = notifyTargets.length > 0 ? notifyTargets : targetUsers.slice(0, 1);
-      mailTargets.forEach((u) => {
+      // Send in-app System Mail ONLY to the attached officer (never random officers)
+      matchedOfficers.forEach((u) => {
         db.run(
           `INSERT INTO system_messages (sender_id, sender_username, sender_role, recipient_id, recipient_username, recipient_role, subject, body)
            VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
@@ -1565,7 +1568,7 @@ const sendHearingReminders = (db, senderUser, hearing, cb) => {
         (upErr) => {
           cb(upErr, {
             channels: channelStr,
-            notifiedOfficers: notifyTargets.length,
+            notifiedOfficers: matchedOfficers.length,
             smsTargets: [
               hearing.investigating_officer_phone,
               ...(hearing.witness_contacts ? String(hearing.witness_contacts).split(',').map((s) => s.trim()) : []),
