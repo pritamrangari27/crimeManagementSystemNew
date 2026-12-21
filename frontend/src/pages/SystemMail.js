@@ -98,6 +98,7 @@ const SystemMail = () => {
 
   const unreadCount = inbox.filter((m) => !m.is_read).length;
   const activeList = activeTab === 'inbox' ? inbox : sent;
+  const selectedRecipient = recipients.find((u) => String(u.id) === String(formData.recipient_id));
 
   return (
     <>
@@ -137,40 +138,91 @@ const SystemMail = () => {
                     <option value="">-- Select Recipient --</option>
                     {recipients.map((u) => (
                       <option key={u.id} value={u.id}>
-                        [{u.role}] {u.username} ({u.email})
+                        {u.username} ({u.role})
                       </option>
                     ))}
                   </Form.Select>
                 </Form.Group>
 
-                <Form.Group>
-                  <Form.Label className="sm-label">Subject *</Form.Label>
-                  <Form.Control
-                    type="text"
-                    placeholder="Enter mail subject"
-                    value={formData.subject}
-                    onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
-                    required
-                    className="sm-input"
-                  />
-                </Form.Group>
+                {selectedRecipient ? (
+                  <>
+                    <div
+                      style={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        gap: 8,
+                        padding: '8px 10px',
+                        background: '#EFF6FF',
+                        border: '1px solid #BFDBFE',
+                        borderRadius: 8,
+                        fontSize: '0.82rem',
+                        color: '#1E3A8A',
+                      }}
+                    >
+                      <span>
+                        <i className="fas fa-envelope me-2" style={{ color: '#1D4ED8' }}></i>
+                        <strong>{selectedRecipient.email}</strong>
+                      </span>
+                      <span
+                        style={{
+                          padding: '2px 8px',
+                          borderRadius: 999,
+                          background: '#DBEAFE',
+                          color: '#1D4ED8',
+                          fontSize: '0.72rem',
+                          fontWeight: 700,
+                        }}
+                      >
+                        {selectedRecipient.role}
+                      </span>
+                    </div>
 
-                <Form.Group>
-                  <Form.Label className="sm-label">Message *</Form.Label>
-                  <Form.Control
-                    as="textarea"
-                    rows={5}
-                    placeholder="Write your message..."
-                    value={formData.body}
-                    onChange={(e) => setFormData({ ...formData, body: e.target.value })}
-                    required
-                    className="sm-input"
-                  />
-                </Form.Group>
+                    <Form.Group>
+                      <Form.Label className="sm-label">Subject *</Form.Label>
+                      <Form.Control
+                        type="text"
+                        placeholder="Enter mail subject"
+                        value={formData.subject}
+                        onChange={(e) => setFormData({ ...formData, subject: e.target.value })}
+                        required
+                        className="sm-input"
+                      />
+                    </Form.Group>
 
-                <button type="submit" className="mgmt-btn-primary" disabled={sending}>
-                  {sending ? <><Spinner animation="border" size="sm" className="me-1" />Sending...</> : <><i className="fas fa-paper-plane me-1"></i>Send Mail</>}
-                </button>
+                    <Form.Group>
+                      <Form.Label className="sm-label">Message *</Form.Label>
+                      <Form.Control
+                        as="textarea"
+                        rows={5}
+                        placeholder="Write your message..."
+                        value={formData.body}
+                        onChange={(e) => setFormData({ ...formData, body: e.target.value })}
+                        required
+                        className="sm-input"
+                      />
+                    </Form.Group>
+
+                    <button type="submit" className="mgmt-btn-primary" disabled={sending}>
+                      {sending ? <><Spinner animation="border" size="sm" className="me-1" />Sending...</> : <><i className="fas fa-paper-plane me-1"></i>Send Mail</>}
+                    </button>
+                  </>
+                ) : (
+                  <div
+                    style={{
+                      padding: '18px 12px',
+                      textAlign: 'center',
+                      background: '#F8FAFC',
+                      border: '1px dashed #CBD5E1',
+                      borderRadius: 8,
+                      color: '#64748B',
+                      fontSize: '0.84rem',
+                    }}
+                  >
+                    <i className="fas fa-user-check me-2" style={{ color: '#1D4ED8' }}></i>
+                    Select a user above to open the mail draft and view their email.
+                  </div>
+                )}
               </Form>
             </div>
 
