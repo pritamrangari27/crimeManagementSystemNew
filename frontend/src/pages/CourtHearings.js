@@ -468,39 +468,77 @@ const CourtHearings = () => {
                           )}
                         </td>
                         <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
-                          <div style={{ display: 'inline-flex', gap: 6 }}>
+                          <div style={{ display: 'inline-flex', gap: 8, alignItems: 'center' }}>
                             <button
                               type="button"
-                              className="mgmt-btn-action"
                               disabled={remindingId === h.id}
                               onClick={() => handleSendReminder(h)}
                               title="Send System Mail, Bell & SMS Reminder"
-                              style={{ background: '#EFF6FF', color: '#1D4ED8', border: '1px solid #BFDBFE' }}
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 5,
+                                padding: '5px 11px',
+                                borderRadius: 7,
+                                background: '#EFF6FF',
+                                color: '#1D4ED8',
+                                border: '1px solid #BFDBFE',
+                                fontWeight: 700,
+                                fontSize: '0.75rem',
+                                cursor: remindingId === h.id ? 'wait' : 'pointer',
+                                transition: 'all 0.15s ease',
+                              }}
                             >
                               {remindingId === h.id ? (
                                 <Spinner animation="border" size="sm" />
                               ) : (
-                                <><i className="fas fa-paper-plane me-1"></i>Remind</>
+                                <><i className="fas fa-paper-plane"></i>Remind</>
                               )}
                             </button>
                             <button
                               type="button"
-                              className="mgmt-btn-action"
                               onClick={() => openEditModal(h)}
                               title="Edit Hearing"
+                              style={{
+                                display: 'inline-flex',
+                                alignItems: 'center',
+                                gap: 5,
+                                padding: '5px 11px',
+                                borderRadius: 7,
+                                background: '#FFFFFF',
+                                color: '#334155',
+                                border: '1px solid #CBD5E1',
+                                fontWeight: 700,
+                                fontSize: '0.75rem',
+                                cursor: 'pointer',
+                                transition: 'all 0.15s ease',
+                              }}
                             >
-                              <i className="fas fa-edit me-1"></i>Edit
+                              <i className="fas fa-edit"></i>Edit
                             </button>
                           </div>
                         </td>
                         <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
                           <button
                             type="button"
-                            className="mgmt-btn-action"
                             onClick={() => handleDownloadSummonsPDF(h)}
                             title="Download Summons PDF"
+                            style={{
+                              display: 'inline-flex',
+                              alignItems: 'center',
+                              gap: 5,
+                              padding: '5px 11px',
+                              borderRadius: 7,
+                              background: '#FEF2F2',
+                              color: '#DC2626',
+                              border: '1px solid #FECACA',
+                              fontWeight: 700,
+                              fontSize: '0.75rem',
+                              cursor: 'pointer',
+                              transition: 'all 0.15s ease',
+                            }}
                           >
-                            <i className="fas fa-file-pdf me-1"></i>PDF
+                            <i className="fas fa-file-pdf"></i>PDF
                           </button>
                         </td>
                       </tr>
