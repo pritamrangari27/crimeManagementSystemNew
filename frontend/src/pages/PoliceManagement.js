@@ -5,6 +5,7 @@ import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { policeAPI } from '../api/client';
 import { downloadCSV } from '../utils/csvExport';
+import { downloadRecordPDF } from '../utils/pdfExport';
 import ConfirmModal from '../components/ConfirmModal';
 import Sidebar from '../components/Sidebar';
 import '../styles/dashboard.css';
@@ -184,7 +185,13 @@ const PoliceManagement = () => {
 
   const handleDownloadOne = (officer) => {
     const safeName = (officer.police_id || officer.name || `officer_${officer.id}`).replace(/[^a-z0-9_-]+/gi, '_');
-    downloadCSV([officer], policeColumns, `${safeName}_record.csv`);
+    downloadRecordPDF({
+      title: `Police Officer — ${officer.name || officer.police_id}`,
+      subtitle: `Police ID: ${officer.police_id || 'N/A'} | Station: ${officer.station_name || 'N/A'}`,
+      row: officer,
+      columns: policeColumns,
+      filename: `${safeName}_record.pdf`,
+    });
   };
 
   return (
@@ -478,8 +485,8 @@ const PoliceManagement = () => {
                     <button className="view" onClick={() => handleViewPolice(officer)}>
                       <i className="fas fa-eye"></i> View
                     </button>
-                    <button className="view" onClick={() => handleDownloadOne(officer)} title="Download officer record">
-                      <i className="fas fa-download"></i> Download
+                    <button className="view" onClick={() => handleDownloadOne(officer)} title="Download officer record as PDF">
+                      <i className="fas fa-file-pdf"></i> PDF
                     </button>
                   </div>
                 </td>

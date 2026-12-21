@@ -5,6 +5,7 @@ import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { firsAPI } from '../api/client';
 import { downloadCSV } from '../utils/csvExport';
+import { downloadRecordPDF } from '../utils/pdfExport';
 import { CRIME_TYPES } from '../constants/crimeTypes';
 import Sidebar from '../components/Sidebar';
 import '../styles/dashboard.css';
@@ -148,7 +149,13 @@ const FIRManagement = () => {
   const handleDownloadOne = (fir) => {
     const code = fir.fir_number || `FIR-${String(fir.id).padStart(4, '0')}`;
     const safeName = code.replace(/[^a-z0-9_-]+/gi, '_');
-    downloadCSV([fir], firColumns, `${safeName}_record.csv`);
+    downloadRecordPDF({
+      title: `FIR Report — ${code}`,
+      subtitle: `Crime Type: ${fir.crime_type || 'N/A'} | Status: ${fir.status || 'Pending'}`,
+      row: fir,
+      columns: firColumns,
+      filename: `${safeName}_record.pdf`,
+    });
   };
 
   return (
@@ -352,9 +359,9 @@ const FIRManagement = () => {
                     <button
                       onClick={() => handleDownloadOne(fir)}
                       className="view"
-                      title="Download FIR record"
+                      title="Download FIR record as PDF"
                     >
-                      <i className="fas fa-download"></i> Download
+                      <i className="fas fa-file-pdf"></i> PDF
                     </button>
                   </div>
                 </td>
