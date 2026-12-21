@@ -337,7 +337,8 @@ const FIRManagement = () => {
             <th>FIR Number</th>
             <th>Crime Type</th>
             <th>Status</th>
-            <th>Actions</th>
+            <th>Action</th>
+            <th>Download</th>
           </tr>
         </thead>
         <tbody>
@@ -356,12 +357,16 @@ const FIRManagement = () => {
                     >
                       <i className="fas fa-eye"></i> View
                     </button>
+                  </div>
+                </td>
+                <td>
+                  <div className="mgmt-actions">
                     <button
                       onClick={() => handleDownloadOne(fir)}
                       className="view"
                       title="Download FIR record as PDF"
                     >
-                      <i className="fas fa-file-pdf"></i> PDF
+                      <i className="fas fa-file-pdf"></i> Download
                     </button>
                   </div>
                 </td>
@@ -369,7 +374,7 @@ const FIRManagement = () => {
             ))
           ) : (
             <tr>
-              <td colSpan="5" className="mgmt-empty">
+              <td colSpan="6" className="mgmt-empty">
                 No FIRs found
               </td>
             </tr>

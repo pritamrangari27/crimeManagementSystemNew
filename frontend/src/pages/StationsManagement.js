@@ -316,7 +316,8 @@ const StationsManagement = () => {
                       <th>Station Name</th>
                       <th>City</th>
                       <th>State</th>
-                      <th>Actions</th>
+                      <th>Action</th>
+                      <th>Download</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -332,8 +333,12 @@ const StationsManagement = () => {
                               <button className="view" onClick={() => handleViewStation(station)}>
                                 <i className="fas fa-eye"></i> View
                               </button>
+                            </div>
+                          </td>
+                          <td>
+                            <div className="mgmt-actions">
                               <button className="view" onClick={() => handleDownloadOne(station)} title="Download station record as PDF">
-                                <i className="fas fa-file-pdf"></i> PDF
+                                <i className="fas fa-file-pdf"></i> Download
                               </button>
                             </div>
                           </td>
@@ -341,7 +346,7 @@ const StationsManagement = () => {
                       ))
                     ) : (
                       <tr>
-                        <td colSpan="5" className="mgmt-empty">
+                        <td colSpan="6" className="mgmt-empty">
                           No stations found
                         </td>
                       </tr>

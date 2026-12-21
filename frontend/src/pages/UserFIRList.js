@@ -453,6 +453,7 @@ const UserFIRList = () => {
                     <th>Filed Date</th>
                     <th>Status</th>
                     <th>Action</th>
+                    <th>Download</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -470,17 +471,17 @@ const UserFIRList = () => {
                         </span>
                       </td>
                       <td>
-                        <div className="mgmt-actions">
-                          <Button onClick={() => handleViewFIR(fir)} variant="info" size="sm"
-                            style={{ fontSize: '0.75rem', padding: '3px 10px', borderRadius: 6 }}>
-                            <i className="fas fa-eye me-1"></i>View
-                          </Button>
-                          <Button onClick={() => handleDownloadOnePDF(fir)} variant="outline-secondary" size="sm"
-                            title="Download FIR as PDF"
-                            style={{ fontSize: '0.75rem', padding: '3px 10px', borderRadius: 6 }}>
-                            <i className="fas fa-file-pdf me-1"></i>PDF
-                          </Button>
-                        </div>
+                        <Button onClick={() => handleViewFIR(fir)} variant="info" size="sm"
+                          style={{ fontSize: '0.75rem', padding: '3px 10px', borderRadius: 6 }}>
+                          <i className="fas fa-eye me-1"></i>View
+                        </Button>
+                      </td>
+                      <td>
+                        <Button onClick={() => handleDownloadOnePDF(fir)} variant="outline-secondary" size="sm"
+                          title="Download FIR as PDF"
+                          style={{ fontSize: '0.75rem', padding: '3px 10px', borderRadius: 6 }}>
+                          <i className="fas fa-file-pdf me-1"></i>Download
+                        </Button>
                       </td>
                     </tr>
                   ))}

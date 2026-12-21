@@ -469,7 +469,8 @@ const PoliceManagement = () => {
             <th>Name</th>
             <th>Contact</th>
             <th>Station</th>
-            <th>Actions</th>
+            <th>Action</th>
+            <th>Download</th>
           </tr>
         </thead>
         <tbody>
@@ -485,8 +486,12 @@ const PoliceManagement = () => {
                     <button className="view" onClick={() => handleViewPolice(officer)}>
                       <i className="fas fa-eye"></i> View
                     </button>
+                  </div>
+                </td>
+                <td>
+                  <div className="mgmt-actions">
                     <button className="view" onClick={() => handleDownloadOne(officer)} title="Download officer record as PDF">
-                      <i className="fas fa-file-pdf"></i> PDF
+                      <i className="fas fa-file-pdf"></i> Download
                     </button>
                   </div>
                 </td>
@@ -494,7 +499,7 @@ const PoliceManagement = () => {
             ))
           ) : (
             <tr>
-              <td colSpan="5" className="mgmt-empty">
+              <td colSpan="6" className="mgmt-empty">
                 No police officers found
               </td>
             </tr>

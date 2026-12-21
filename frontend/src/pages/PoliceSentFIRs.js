@@ -241,7 +241,8 @@ const PoliceSentFIRs = () => {
                       <th>Address</th>
                       <th>Filed Date</th>
                       <th>Status</th>
-                      <th>Actions</th>
+                      <th>Action</th>
+                      <th>Download</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -269,15 +270,13 @@ const PoliceSentFIRs = () => {
                               <Form.Select
                                 size="sm"
                                 className="mgmt-filter"
-                                style={{ width: '140px', padding: '0.3rem 0.5rem', fontSize: '0.73rem' }}
+                                style={{ width: '130px', padding: '0.3rem 0.5rem', fontSize: '0.73rem' }}
                                 defaultValue=""
                                 disabled={actionLoading === fir.id}
                                 onChange={(e) => {
                                   const val = e.target.value;
                                   if (val === 'view') {
                                     handleViewFIR(fir);
-                                  } else if (val === 'pdf') {
-                                    handleDownloadPDF(fir);
                                   } else if (val) {
                                     handleStatusChange(fir.id, val);
                                   }
@@ -286,30 +285,31 @@ const PoliceSentFIRs = () => {
                               >
                                 <option value="" disabled>Action...</option>
                                 <option value="view">View Details</option>
-                                <option value="pdf">Download PDF</option>
                                 <option value="Approved">Approve</option>
                                 <option value="Rejected">Reject</option>
                               </Form.Select>
                             ) : (
-                              <>
-                                <button
-                                  className="view"
-                                  onClick={() => handleViewFIR(fir)}
-                                >
-                                  <i className="fas fa-eye me-1"></i> View
-                                </button>
-                                <button
-                                  className="view"
-                                  onClick={() => handleDownloadPDF(fir)}
-                                  title="Download FIR as PDF"
-                                >
-                                  <i className="fas fa-file-pdf me-1"></i> PDF
-                                </button>
-                              </>
+                              <button
+                                className="view"
+                                onClick={() => handleViewFIR(fir)}
+                              >
+                                <i className="fas fa-eye me-1"></i> View
+                              </button>
                             )}
                             {actionLoading === fir.id && (
                               <Spinner animation="border" size="sm" />
                             )}
+                          </div>
+                        </td>
+                        <td>
+                          <div className="mgmt-actions">
+                            <button
+                              className="view"
+                              onClick={() => handleDownloadPDF(fir)}
+                              title="Download FIR as PDF"
+                            >
+                              <i className="fas fa-file-pdf me-1"></i> Download
+                            </button>
                           </div>
                         </td>
                       </tr>
