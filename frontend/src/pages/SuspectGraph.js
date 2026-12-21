@@ -378,12 +378,30 @@ const SuspectGraph = () => {
           )}
 
           <style>{`
+            .sg-page {
+              display: flex;
+              flex-direction: column;
+              gap: 8px !important;
+              padding: 10px 16px 56px !important;
+            }
+            .sg-page .dash-header {
+              padding: 8px 14px !important;
+              margin-bottom: 0 !important;
+            }
+            .sg-page .dash-header h2 {
+              font-size: 1.18rem !important;
+              margin-bottom: 1px !important;
+            }
+            .sg-page .dash-header p {
+              font-size: 0.75rem !important;
+              margin-bottom: 0 !important;
+            }
             .sg-search-card {
-              padding: 8px 12px !important;
+              padding: 6px 10px !important;
             }
             .sg-search-form {
               display: flex;
-              gap: 10px;
+              gap: 8px;
               align-items: center;
             }
             .sg-input-wrap {
@@ -392,20 +410,20 @@ const SuspectGraph = () => {
             }
             .sg-search-icon {
               position: absolute;
-              left: 12px;
+              left: 11px;
               top: 50%;
               transform: translateY(-50%);
               color: #64748B;
-              font-size: 0.85rem;
+              font-size: 0.82rem;
             }
             .sg-search-input {
               width: 100%;
-              padding: 7px 12px 7px 34px;
+              padding: 5px 10px 5px 32px;
               border: 1.5px solid #CBD5E1;
               border-radius: 8px;
               background: #F8FAFC;
               color: #0F172A;
-              font-size: 0.85rem;
+              font-size: 0.83rem;
               outline: none;
             }
             .sg-search-input:focus {
@@ -416,24 +434,24 @@ const SuspectGraph = () => {
               display: flex;
               flex-wrap: wrap;
               align-items: center;
-              gap: 5px;
-              margin-top: 7px;
+              gap: 4px;
+              margin-top: 5px;
             }
             .sg-chips-label {
-              font-size: 0.72rem;
+              font-size: 0.68rem;
               font-weight: 700;
               color: #64748B;
               text-transform: uppercase;
               letter-spacing: 0.04em;
-              margin-right: 4px;
+              margin-right: 3px;
             }
             .sg-chip {
-              padding: 3px 9px;
+              padding: 2px 8px;
               border-radius: 999px;
               border: 1px solid #CBD5E1;
               background: #F8FAFC;
               color: #334155;
-              font-size: 0.74rem;
+              font-size: 0.72rem;
               font-weight: 600;
               cursor: pointer;
               width: auto !important;
@@ -451,34 +469,34 @@ const SuspectGraph = () => {
             .sg-kpi-strip {
               display: grid;
               grid-template-columns: repeat(4, 1fr);
-              gap: 10px;
+              gap: 8px;
             }
             .sg-kpi-item {
               background: #FFFFFF;
               border: 1.5px solid #CBD5E1;
               border-left-width: 4px;
-              border-radius: 10px;
-              padding: 8px 12px;
+              border-radius: 9px;
+              padding: 5px 10px;
               display: flex;
               align-items: center;
               justify-content: space-between;
-              gap: 8px;
+              gap: 6px;
             }
             .sg-kpi-label {
-              font-size: 0.74rem;
+              font-size: 0.69rem;
               font-weight: 700;
               text-transform: uppercase;
               letter-spacing: 0.04em;
               color: #64748B;
             }
             .sg-kpi-val {
-              font-size: 1.1rem;
+              font-size: 0.98rem;
               font-weight: 800;
             }
             .sg-main-grid {
               display: grid;
               grid-template-columns: 1.25fr 1fr;
-              gap: 12px;
+              gap: 10px;
               align-items: stretch;
             }
             .sg-graph-card {
@@ -488,26 +506,26 @@ const SuspectGraph = () => {
             .sg-side-col {
               display: flex;
               flex-direction: column;
-              gap: 10px;
+              gap: 8px;
             }
             .sg-card-head {
-              padding: 9px 14px;
+              padding: 6px 12px;
               background: #F8FAFC;
               border-bottom: 1.5px solid #CBD5E1;
               display: flex;
               justify-content: space-between;
               align-items: center;
               font-weight: 700;
-              font-size: 0.83rem;
+              font-size: 0.8rem;
               color: #0F172A;
             }
             .sg-hint {
-              font-size: 0.72rem;
+              font-size: 0.7rem;
               font-weight: 500;
               color: #64748B;
             }
             .sg-svg-wrap {
-              padding: 6px;
+              padding: 4px;
               background: #FFFFFF;
               flex: 1;
               display: flex;
@@ -517,42 +535,42 @@ const SuspectGraph = () => {
             .sg-svg {
               width: 100%;
               height: auto;
-              max-height: 270px;
+              max-height: 220px;
               display: block;
             }
             .sg-stage-badge {
-              padding: 2px 9px;
+              padding: 2px 8px;
               border-radius: 999px;
-              font-size: 0.71rem;
+              font-size: 0.69rem;
               font-weight: 700;
             }
             .sg-detail-body {
-              padding: 10px 14px;
+              padding: 7px 12px;
               display: flex;
               flex-direction: column;
-              gap: 7px;
+              gap: 5px;
             }
             .sg-detail-grid {
               display: grid;
               grid-template-columns: repeat(2, 1fr);
-              gap: 6px 12px;
+              gap: 4px 10px;
             }
             .sg-detail-cell {
               display: flex;
               flex-direction: column;
-              gap: 1px;
-              padding-bottom: 4px;
+              gap: 0;
+              padding-bottom: 3px;
               border-bottom: 1px solid #F1F5F9;
             }
             .sg-detail-cell span {
-              font-size: 0.68rem;
+              font-size: 0.65rem;
               font-weight: 700;
               text-transform: uppercase;
               letter-spacing: 0.04em;
               color: #64748B;
             }
             .sg-detail-cell strong {
-              font-size: 0.8rem;
+              font-size: 0.78rem;
               color: #0F172A;
             }
             .sg-detail-span2 {
@@ -560,24 +578,24 @@ const SuspectGraph = () => {
             }
             .sg-detail-desc {
               margin: 0;
-              padding: 6px 10px;
+              padding: 5px 8px;
               background: #F8FAFC;
               border-left: 3px solid #1D4ED8;
-              border-radius: 6px;
-              font-size: 0.78rem;
+              border-radius: 5px;
+              font-size: 0.75rem;
               color: #334155;
             }
             .sg-timeline-list {
-              max-height: 140px;
+              max-height: 112px;
               overflow-y: auto;
-              padding: 8px 12px;
+              padding: 6px 10px;
               display: flex;
               flex-direction: column;
-              gap: 6px;
+              gap: 4px;
             }
             .sg-tl-item {
-              padding: 8px 10px;
-              border-radius: 8px;
+              padding: 5px 8px;
+              border-radius: 7px;
               border: 1px solid #E2E8F0;
               background: #FFFFFF;
               cursor: pointer;
