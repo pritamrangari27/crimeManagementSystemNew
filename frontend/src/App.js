@@ -367,7 +367,7 @@ function AppLayout() {
             </span>
           </footer>
         )}
-        {!isAuthPage && <Chatbot />}
+        {isAuthPage && <Chatbot />}
         <GlobalLoaderOverlay />
       </>
     );
