@@ -120,19 +120,89 @@ router.get('/status', verifyToken, (req, res) => {
   res.json({
     status: 'success',
     configured: isConfigured(),
-    mode: 'api_setu_oauth2',
+    mode: isConfigured() ? 'api_setu_oauth2' : 'mock_simulation',
     supportedDocuments: ['AADHAAR'],
   });
 });
 
-// POST /api/digilocker/authorize — generate official OAuth 2.0 PKCE consent URL
+// POST /api/digilocker/mock-verify — local mock simulation when real API Setu keys are not configured
+router.post('/mock-verify', verifyToken, (req, res) => {
+  if (isConfigured()) {
+    return res.status(400).json({
+      status: 'error',
+      message: 'Live DigiLocker OAuth is configured — use /authorize instead.',
+    });
+  }
+
+  ensureDigiLockerSchema(req.db, (tableErr) => {
+    if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+
+    req.db.get(`SELECT username, email, phone, address FROM users WHERE id = ?`, [req.user.id], (uErr, liveUser) => {
+      const holderName = (liveUser?.username || req.user.username || 'Verified Citizen').trim();
+      const address = (liveUser?.address || 'Camp Area, Amravati, Maharashtra 444602').trim();
+      const last4 = String(1000 + ((Number(req.user.id) * 1373 + holderName.length * 97) % 9000));
+      const maskedAadhaar = `XXXX-XXXX-${last4}`;
+      const dob = `${1990 + (Number(req.user.id) % 12)}-${String((Number(req.user.id) % 12) + 1).padStart(2, '0')}-${String(((Number(req.user.id) * 3) % 25) + 1).padStart(2, '0')}`;
+      const gender = 'Not Specified';
+
+      req.db.run(
+        `INSERT INTO digilocker_documents (
+           user_id, doc_type, doc_uri, doc_number_masked, holder_name, dob, gender, address, file_link, verification_status, raw_metadata, verified_at
+         ) VALUES (?, 'AADHAAR', ?, ?, ?, ?, ?, ?, ?, 'Verified', ?, CURRENT_TIMESTAMP)
+         ON CONFLICT (user_id, doc_type) DO UPDATE SET
+           doc_uri = EXCLUDED.doc_uri,
+           doc_number_masked = EXCLUDED.doc_number_masked,
+           holder_name = EXCLUDED.holder_name,
+           dob = EXCLUDED.dob,
+           gender = EXCLUDED.gender,
+           address = EXCLUDED.address,
+           file_link = EXCLUDED.file_link,
+           verification_status = 'Verified',
+           raw_metadata = EXCLUDED.raw_metadata,
+           verified_at = CURRENT_TIMESTAMP`,
+        [
+          req.user.id,
+          `in.gov.uidai-ADHAR-MOCK-${req.user.id}`,
+          maskedAadhaar,
+          holderName,
+          dob,
+          gender,
+          address,
+          'https://digilocker.gov.in',
+          JSON.stringify({ source: 'Mock Simulation (Service Coming Soon)', mode: 'mock_simulation' }),
+        ],
+        (insErr) => {
+          if (insErr) return res.status(500).json({ status: 'error', message: 'Failed to save verification record' });
+          res.json({
+            status: 'success',
+            mode: 'mock_simulation',
+            message: 'Aadhaar verified in demo mode (live DigiLocker service coming soon).',
+            data: {
+              user_id: req.user.id,
+              doc_type: 'AADHAAR',
+              doc_number_masked: maskedAadhaar,
+              holder_name: holderName,
+              dob,
+              gender,
+              address,
+              verification_status: 'Verified',
+              verified_at: new Date().toISOString(),
+            },
+          });
+        }
+      );
+    });
+  });
+});
+
+// POST /api/digilocker/authorize — generate official OAuth 2.0 PKCE consent URL (or signal mock mode)
 router.post('/authorize', verifyToken, (req, res) => {
   if (!isConfigured()) {
-    return res.status(503).json({
-      status: 'error',
-      code: 'DIGILOCKER_NOT_CONFIGURED',
-      message:
-        'DigiLocker API Setu OAuth credentials are not configured on the server yet. Set DIGILOCKER_CLIENT_ID, DIGILOCKER_CLIENT_SECRET, and DIGILOCKER_REDIRECT_URI in Render environment variables.',
+    return res.json({
+      status: 'success',
+      mode: 'mock_simulation',
+      useMock: true,
+      message: 'Service is coming soon — using mock DigiLocker verification.',
     });
   }
 

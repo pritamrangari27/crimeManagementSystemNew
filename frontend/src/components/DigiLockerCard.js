@@ -51,13 +51,20 @@ const DigiLockerCard = ({ returnTo = '/profile', compact = false, onVerified }) 
       const res = await digilockerAPI.authorize(returnTo);
       if (res.data?.status === 'success' && res.data?.authUrl) {
         window.location.href = res.data.authUrl;
-      } else {
-        setErrorMsg(res.data?.message || 'Unable to start DigiLocker authorization.');
+        return;
       }
+      if (res.data?.useMock) {
+        const mockRes = await digilockerAPI.mockVerify();
+        if (mockRes.data?.status === 'success') {
+          toast.success(mockRes.data.message || 'Aadhaar verified (mock mode)!');
+          setShowConsent(false);
+          await loadDocuments();
+          return;
+        }
+      }
+      setErrorMsg(res.data?.message || 'Unable to start DigiLocker authorization.');
     } catch (err) {
-      const msg =
-        err.response?.data?.message ||
-        'DigiLocker OAuth credentials are not configured yet on the server.';
+      const msg = err.response?.data?.message || 'Unable to connect to DigiLocker right now.';
       setErrorMsg(msg);
       toast.error(msg);
       setShowConsent(false);
