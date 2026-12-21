@@ -161,9 +161,12 @@ const PhoneIntelligence = () => {
                   <div className="bento-stat-value" style={{ color: '#0284C7' }}>{checkins.length}</div>
                 </div>
                 <div className="bento-card" style={{ padding: 'var(--card-pad-sm)', borderTop: '3px solid #D97706' }}>
-                  <div className="bento-stat-label">Number Format</div>
-                  <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#0F172A', marginTop: 4 }}>
-                    {data.meta.region}
+                  <div className="bento-stat-label">Number Location</div>
+                  <div style={{ fontSize: '0.84rem', fontWeight: 700, color: checkins[0] ? '#059669' : '#0F172A', marginTop: 4, lineHeight: 1.3 }}>
+                    <i className={`fas ${checkins[0] ? 'fa-satellite-dish' : 'fa-map-marker-alt'} me-1`} style={{ color: checkins[0] ? '#059669' : '#D97706' }}></i>
+                    {checkins[0]
+                      ? (checkins[0].note || `${Number(checkins[0].latitude).toFixed(4)}, ${Number(checkins[0].longitude).toFixed(4)}`)
+                      : (users[0]?.address || firs[0]?.location || 'No location recorded')}
                   </div>
                 </div>
               </div>
