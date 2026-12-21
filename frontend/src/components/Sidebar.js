@@ -78,8 +78,8 @@ const Sidebar = () => {
     { path: '/admin/hotspot-map', label: 'Crime Hotspot Map', icon: 'fas fa-map-marked-alt' },
     { path: '/admin/workflow', label: 'Case Workflow', icon: 'fas fa-project-diagram' },
     { path: '/admin/suspect-graph', label: 'Suspect Graph', icon: 'fas fa-share-alt' },
-    { path: '/admin/phone-intel', label: 'Phone Lookup', icon: 'fas fa-phone-alt' },
-    { path: '/admin/live-checkins', label: 'Live GPS Check-Ins', icon: 'fas fa-satellite-dish' },
+    { path: '/admin/phone-intel', label: 'Track Phone', icon: 'fas fa-phone-alt' },
+    { path: '/admin/live-checkins', label: 'Live GPS', icon: 'fas fa-satellite-dish' },
   ];
 
   const policeMenuItems = [
@@ -90,14 +90,14 @@ const Sidebar = () => {
     { path: '/police/criminals', label: 'Criminal Records', icon: 'fas fa-user-secret' },
     { path: '/police/workflow', label: 'Case Workflow', icon: 'fas fa-project-diagram' },
     { path: '/police/suspect-graph', label: 'Suspect Graph', icon: 'fas fa-share-alt' },
-    { path: '/police/phone-intel', label: 'Phone Lookup', icon: 'fas fa-phone-alt' },
-    { path: '/police/live-checkins', label: 'Live GPS Check-Ins', icon: 'fas fa-satellite-dish' },
+    { path: '/police/phone-intel', label: 'Track Phone', icon: 'fas fa-phone-alt' },
+    { path: '/police/live-checkins', label: 'Live GPS', icon: 'fas fa-satellite-dish' },
   ];
 
   const userMenuItems = [
     { path: '/user/dashboard', label: 'Dashboard', icon: 'fas fa-tachometer-alt' },
     { path: '/fir/list', label: 'My FIRs', icon: 'fas fa-list' },
-    { path: '/user/live-checkins', label: 'GPS Check-In', icon: 'fas fa-satellite-dish' },
+    { path: '/user/live-checkins', label: 'Live GPS', icon: 'fas fa-satellite-dish' },
   ];
 
   const getMenuItems = () => {
