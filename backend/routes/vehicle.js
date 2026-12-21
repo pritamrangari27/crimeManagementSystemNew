@@ -10,12 +10,42 @@ const RAPIDAPI_RC_HOST = process.env.RAPIDAPI_RC_HOST || 'YOUR_RC_API_HOST.p.rap
 const RAPIDAPI_RC_URL = process.env.RAPIDAPI_RC_URL || `https://${RAPIDAPI_RC_HOST}/api/v1/rc/vehicle-details`;
 const RAPIDAPI_CHALLAN_HOST = process.env.RAPIDAPI_CHALLAN_HOST || 'YOUR_CHALLAN_API_HOST.p.rapidapi.com';
 const RAPIDAPI_CHALLAN_URL = process.env.RAPIDAPI_CHALLAN_URL || `https://${RAPIDAPI_CHALLAN_HOST}/api/v1/challan/details`;
+const RAPIDAPI_DL_HOST = process.env.RAPIDAPI_DL_HOST || 'YOUR_DL_API_HOST.p.rapidapi.com';
+const RAPIDAPI_DL_URL = process.env.RAPIDAPI_DL_URL || `https://${RAPIDAPI_DL_HOST}/api/v1/dl/details`;
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const PLATE_REGEX = /^[A-Z]{2}\d{1,2}[A-Z]{0,3}\d{4}$/;
+const DL_REGEX = /^[A-Z]{2}\d{2}[A-Z0-9]{4,13}$/;
 
 let vehicleCacheInitialized = false;
 let vehicleCachePromise = null;
+let dlCacheInitialized = false;
+let dlCachePromise = null;
+
+const ensureDLCacheTable = (db, cb) => {
+  if (dlCacheInitialized) return cb(null);
+  if (!dlCachePromise) {
+    dlCachePromise = new Promise((resolve, reject) => {
+      db.run(
+        `CREATE TABLE IF NOT EXISTS dl_cache (
+          dl_number VARCHAR(30) PRIMARY KEY,
+          dl_data TEXT NOT NULL,
+          source VARCHAR(40) DEFAULT 'sample_fallback',
+          fetched_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`,
+        (err) => {
+          if (err) {
+            dlCachePromise = null;
+            return reject(err);
+          }
+          dlCacheInitialized = true;
+          resolve();
+        }
+      );
+    });
+  }
+  dlCachePromise.then(() => cb(null)).catch((err) => cb(err));
+};
 
 const ensureVehicleCacheTable = (db, cb) => {
   if (vehicleCacheInitialized) return cb(null);
@@ -202,6 +232,183 @@ const fetchWithTimeout = async (url, options, timeoutMs = 8000) => {
     throw err;
   }
 };
+
+const buildSampleDLData = (dlNumber, dob) => {
+  const h = hashPlate(dlNumber);
+  const holders = [
+    { name: 'Siddharth Kulkarni', father: 'Madhav Kulkarni', address: 'Kothrud, Pune, Maharashtra' },
+    { name: 'Pooja Deshmukh', father: 'Anil Deshmukh', address: 'Camp Area, Amravati, Maharashtra' },
+    { name: 'Rohan Sharma', father: 'Virendra Sharma', address: 'Andheri West, Mumbai, Maharashtra' },
+    { name: 'Meera Nair', father: 'Ramesh Nair', address: 'Indiranagar, Bengaluru, Karnataka' },
+    { name: 'Karan Verma', father: 'Suresh Verma', address: 'Sector 62, Noida, Uttar Pradesh' },
+    { name: 'Snehal Patil', father: 'Prakash Patil', address: 'Dharampeth, Nagpur, Maharashtra' },
+  ];
+  const classSets = [
+    ['MCWG', 'LMV'],
+    ['MCWG', 'LMV', 'TRANS'],
+    ['MCWOG', 'LMV'],
+    ['LMV'],
+  ];
+  const bloodGroups = ['O+', 'A+', 'B+', 'AB+', 'O-', 'A-'];
+  const person = holders[h % holders.length];
+  const rtoCode = dlNumber.slice(0, 4);
+  const rtoName = RTO_NAMES[rtoCode] || `${dlNumber.slice(0, 2)} District RTO (${rtoCode})`;
+  const issueYear = 2013 + (h % 9);
+  const issueMonth = String((h % 12) + 1).padStart(2, '0');
+  const issueDay = String(((h >> 2) % 28) + 1).padStart(2, '0');
+  const isActive = (h % 5) !== 0;
+
+  const nonTransExpiry = new Date();
+  nonTransExpiry.setFullYear(nonTransExpiry.getFullYear() + (isActive ? 4 + (h % 10) : -1));
+  const transExpiry = new Date();
+  transExpiry.setMonth(transExpiry.getMonth() + (isActive ? 14 : -4));
+
+  const classes = classSets[h % classSets.length];
+  const hasTransport = classes.includes('TRANS');
+
+  return {
+    dlNumber,
+    holderName: person.name,
+    fatherOrSpouseName: person.father,
+    dob: dob || `${1985 + (h % 15)}-${String((h % 12) + 1).padStart(2, '0')}-${String((h % 25) + 1).padStart(2, '0')}`,
+    rtoName,
+    issueDate: `${issueYear}-${issueMonth}-${issueDay}`,
+    nonTransportValidUpto: nonTransExpiry.toISOString().split('T')[0],
+    nonTransportStatus: isActive ? 'Active' : 'Expired',
+    transportValidUpto: hasTransport ? transExpiry.toISOString().split('T')[0] : 'N/A',
+    transportStatus: hasTransport ? (isActive ? 'Active' : 'Expired') : 'Not Applicable',
+    vehicleClasses: classes,
+    bloodGroup: bloodGroups[h % bloodGroups.length],
+    address: person.address,
+    status: isActive ? 'Active' : 'Expired',
+    endorsements: (h % 4) === 0 ? '1 prior overspeeding warning on record' : 'No active suspensions or disqualifications',
+  };
+};
+
+const mapRapidAPIDL = (dlNumber, payload, dob) => {
+  const d = payload?.data || payload?.result || payload || {};
+  const today = new Date().toISOString().split('T')[0];
+  const ntExpiry = d.non_transport_validity_to || d.validity_non_transport || d.valid_upto || null;
+  const trExpiry = d.transport_validity_to || d.validity_transport || null;
+  const rawClasses = d.vehicle_classes || d.cov_details || d.class_of_vehicle || ['LMV'];
+  const classes = Array.isArray(rawClasses)
+    ? rawClasses.map((c) => (typeof c === 'string' ? c : c?.cov || c?.class || '')).filter(Boolean)
+    : String(rawClasses).split(',').map((s) => s.trim()).filter(Boolean);
+
+  return {
+    dlNumber,
+    holderName: d.name || d.holder_name || d.full_name || 'N/A',
+    fatherOrSpouseName: d.father_or_husband_name || d.swd_name || d.father_name || 'N/A',
+    dob: d.dob || dob || 'N/A',
+    rtoName: d.rto || d.issuing_authority || d.ola_name || 'N/A',
+    issueDate: d.issue_date || d.doi || 'N/A',
+    nonTransportValidUpto: ntExpiry || 'N/A',
+    nonTransportStatus: ntExpiry ? (ntExpiry >= today ? 'Active' : 'Expired') : 'Unknown',
+    transportValidUpto: trExpiry || 'N/A',
+    transportStatus: trExpiry ? (trExpiry >= today ? 'Active' : 'Expired') : 'Not Applicable',
+    vehicleClasses: classes,
+    bloodGroup: d.blood_group || 'N/A',
+    address: d.present_address || d.address || 'N/A',
+    status: String(d.status || '').toLowerCase().includes('suspend')
+      ? 'Suspended'
+      : ntExpiry && ntExpiry < today
+      ? 'Expired'
+      : 'Active',
+    endorsements: d.endorsements || 'No active suspensions on record',
+  };
+};
+
+// GET /api/vehicle/dl/:dlNumber (must be registered BEFORE /:plateNumber)
+router.get('/dl/:dlNumber', verifyToken, (req, res) => {
+  const dlNumber = normalizePlate(req.params.dlNumber);
+  const dob = String(req.query.dob || '').trim();
+
+  if (!DL_REGEX.test(dlNumber)) {
+    return res.status(400).json({
+      status: 'error',
+      message: 'Invalid Indian Driving Licence format. Example: MH1420180012345',
+    });
+  }
+
+  ensureDLCacheTable(req.db, (tableErr) => {
+    if (tableErr) {
+      return res.status(500).json({ status: 'error', message: 'Driving licence cache database error' });
+    }
+
+    req.db.get(
+      `SELECT dl_number, dl_data, source, fetched_at FROM dl_cache WHERE dl_number = ?`,
+      [dlNumber],
+      async (cacheErr, cachedRow) => {
+        if (!cacheErr && cachedRow && cachedRow.fetched_at) {
+          const fetchedTime = new Date(cachedRow.fetched_at).getTime();
+          if (Number.isFinite(fetchedTime) && Date.now() - fetchedTime < CACHE_TTL_MS) {
+            try {
+              return res.json({
+                status: 'success',
+                cached: true,
+                source: cachedRow.source,
+                fetchedAt: cachedRow.fetched_at,
+                data: JSON.parse(cachedRow.dl_data),
+              });
+            } catch {
+              // Fall through to refresh
+            }
+          }
+        }
+
+        const hasRealDLAPI =
+          Boolean(RAPIDAPI_KEY) && !RAPIDAPI_DL_HOST.includes('YOUR_DL_API_HOST');
+
+        let dlData = null;
+        let source = 'sample_fallback';
+        let fallbackReason = null;
+
+        if (hasRealDLAPI) {
+          try {
+            const url = `${RAPIDAPI_DL_URL}?dl_number=${encodeURIComponent(dlNumber)}${dob ? `&dob=${encodeURIComponent(dob)}` : ''}`;
+            const payload = await fetchWithTimeout(url, {
+              method: 'GET',
+              headers: {
+                'X-RapidAPI-Key': RAPIDAPI_KEY,
+                'X-RapidAPI-Host': RAPIDAPI_DL_HOST,
+              },
+            });
+            dlData = mapRapidAPIDL(dlNumber, payload, dob);
+            source = 'rapidapi';
+          } catch {
+            dlData = buildSampleDLData(dlNumber, dob);
+            source = 'sample_fallback';
+            fallbackReason = 'RapidAPI DL rate limit reached or endpoint unavailable — showing fallback data.';
+          }
+        } else {
+          dlData = buildSampleDLData(dlNumber, dob);
+          source = 'sample_fallback';
+          fallbackReason = 'RAPIDAPI_DL_HOST not configured in .env — showing realistic demo data.';
+        }
+
+        req.db.run(
+          `INSERT INTO dl_cache (dl_number, dl_data, source, fetched_at)
+           VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+           ON CONFLICT (dl_number) DO UPDATE SET
+             dl_data = EXCLUDED.dl_data,
+             source = EXCLUDED.source,
+             fetched_at = CURRENT_TIMESTAMP`,
+          [dlNumber, JSON.stringify(dlData), source],
+          () => {
+            res.json({
+              status: 'success',
+              cached: false,
+              source,
+              fallbackReason,
+              fetchedAt: new Date().toISOString(),
+              data: dlData,
+            });
+          }
+        );
+      }
+    );
+  });
+});
 
 // GET /api/vehicle/:plateNumber
 router.get('/:plateNumber', verifyToken, (req, res) => {
