@@ -260,15 +260,15 @@ const UserDashboard = () => {
               <h2><i className="fas fa-tachometer-alt me-2" style={{ color: '#1D4ED8' }}></i>User Dashboard</h2>
               <p>Welcome back! Manage your FIRs and track their status.</p>
             </div>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
-              <button type="button" className="mgmt-btn-back" style={{ fontSize: '0.85rem' }}
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'nowrap', alignItems: 'center', justifyContent: 'flex-end' }}>
+              <button type="button" className="mgmt-btn-back" style={{ fontSize: '0.85rem', whiteSpace: 'nowrap' }}
                 onClick={() => setShowMailModal(true)}>
                 <i className="fas fa-envelope me-1"></i> Mail
               </button>
-              <Button size="sm" className="fw-bold" style={{ backgroundColor: '#1D4ED8', borderColor: '#1D4ED8', borderRadius: 8, padding: '8px 14px' }}
+              <button type="button" className="mgmt-btn-primary" style={{ fontSize: '0.85rem', whiteSpace: 'nowrap' }}
                 onClick={handleOpenFIRModal}>
                 <i className="fas fa-file-medical me-1"></i> File New FIR
-              </Button>
+              </button>
             </div>
           </div>
 
