@@ -1,17 +1,28 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Spinner } from 'react-bootstrap';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import Sidebar from '../components/Sidebar';
-import { firsAPI } from '../api/client';
+import { firsAPI, advancedAPI } from '../api/client';
 import useFIRRealtime from '../utils/useFIRRealtime';
 import '../styles/dashboard.css';
+
+const WORKFLOW_STAGES = [
+  'FIR Filed',
+  'Under Review',
+  'Investigation',
+  'Charge Sheet Filed',
+  'Court Proceedings',
+  'Closed',
+];
 
 const PoliceDashboard = () => {
   const navigate = useNavigate();
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [realtimeFIRs, setRealtimeFIRs] = useState([]);
+  const [updatingFirId, setUpdatingFirId] = useState(null);
   const user = JSON.parse(sessionStorage.getItem('authUser'));
   const stationId = user?.station_id;
 
@@ -87,25 +98,26 @@ const PoliceDashboard = () => {
     if (stationId || user?.role === 'Police') fetchStats();
   }, [stationId]);
 
-  if (loading) {
-    return (
-      <>
-        <Sidebar />
-        <div className="with-sidebar" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', minHeight: '100vh' }}>
-          <div style={{ textAlign: 'center' }}>
-            <div className="page-loader"><div className="spinner"></div></div>
-            <p style={{ color: '#64748b', marginTop: '8px', fontSize: '0.85rem' }}>Loading dashboard...</p>
-          </div>
-        </div>
-      </>
-    );
-  }
+  const handleStageChange = async (firId, newStage) => {
+    setUpdatingFirId(firId);
+    try {
+      await advancedAPI.setWorkflowStage(firId, newStage);
+      setRealtimeFIRs((prev) =>
+        prev.map((f) => (f.id === firId ? { ...f, workflow_stage: newStage } : f))
+      );
+      toast.success(`Updated FIR-${String(firId).padStart(4, '0')} stage to "${newStage}"`);
+    } catch (err) {
+      toast.error(err.response?.data?.message || 'Failed to update workflow stage');
+    } finally {
+      setUpdatingFirId(null);
+    }
+  };
 
   const statCards = [
-    { label: 'New FIRs',  value: stats?.sent_firs,     icon: 'fas fa-file-alt',     color: '#f6c23e', bg: 'rgba(246,194,62,0.12)', pulse: true },
-    { label: 'Approved',  value: stats?.approved_firs,  icon: 'fas fa-check-circle',  color: '#1cc88a', bg: 'rgba(28,200,138,0.12)' },
-    { label: 'Rejected',  value: stats?.rejected_firs,  icon: 'fas fa-times-circle',  color: '#e74a3b', bg: 'rgba(231,74,59,0.12)',  pulse: stats?.rejected_firs > 0 },
-    { label: 'Total FIRs', value: stats?.total_firs,    icon: 'fas fa-chart-bar',     color: '#4e73df', bg: 'rgba(78,115,223,0.12)' },
+    { label: 'New FIRs',  value: stats?.sent_firs ?? 0,     icon: 'fas fa-file-alt',     color: '#D97706', bg: 'rgba(217,119,6,0.12)', pulse: true },
+    { label: 'Approved',  value: stats?.approved_firs ?? 0,  icon: 'fas fa-check-circle',  color: '#059669', bg: 'rgba(5,150,105,0.12)' },
+    { label: 'Rejected',  value: stats?.rejected_firs ?? 0,  icon: 'fas fa-times-circle',  color: '#DC2626', bg: 'rgba(220,38,38,0.12)',  pulse: (stats?.rejected_firs ?? 0) > 0 },
+    { label: 'Total FIRs', value: stats?.total_firs ?? 0,    icon: 'fas fa-chart-bar',     color: '#1D4ED8', bg: 'rgba(29,78,216,0.12)' },
   ];
 
   const infoRows = [
@@ -194,6 +206,15 @@ const PoliceDashboard = () => {
                     <div style={{ fontSize: '0.7rem', color: '#94a3b8', fontWeight: 500 }}>Search & manage</div>
                   </div>
                 </button>
+                <button className="action-btn" onClick={() => navigate('/police/workflow')}>
+                  <div className="action-icon" style={{ background: 'rgba(29,78,216,0.12)', color: '#1D4ED8' }}>
+                    <i className="fas fa-project-diagram"></i>
+                  </div>
+                  <div>
+                    <div style={{ fontWeight: 700, fontSize: '0.82rem' }}>Case Workflow</div>
+                    <div style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 500 }}>Track &amp; advance case stages</div>
+                  </div>
+                </button>
 
               </div>
             </div>
@@ -215,50 +236,80 @@ const PoliceDashboard = () => {
             </div>
           </div>
 
-          {/* ── Live FIR Feed ── */}
-          <div className="bento-grid cols-1 stagger-enter" style={{ marginTop: 'var(--grid-gap)' }}>
+          {/* ── Assigned FIRs & Workflow Stage Updater ── */}
+          <div className="bento-grid cols-1" style={{ marginTop: 'var(--grid-gap)' }}>
             <div className="bento-card" style={{ padding: 0, overflow: 'hidden' }}>
-              <div style={{ padding: '10px 16px', fontWeight: 700, fontSize: '0.8rem', borderBottom: '1.5px solid #e2e8f0', color: '#0f172a', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <div style={{ padding: '12px 16px', fontWeight: 700, fontSize: '0.84rem', borderBottom: '1.5px solid #CBD5E1', color: '#0F172A', background: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
                 <span>
-                  <i className="fas fa-satellite-dish me-2" style={{ color: '#ef4444' }}></i>Live FIR Feed
+                  <i className="fas fa-tasks me-2" style={{ color: '#1D4ED8' }}></i>Assigned FIRs — Update Workflow Stage
                   <span className="pulse-dot" style={{ background: '#22c55e', marginLeft: 8, display: 'inline-block', width: 8, height: 8, borderRadius: '50%' }}></span>
                 </span>
-                <span style={{ fontSize: '0.7rem', color: '#94a3b8', fontWeight: 500 }}>Real-time via Supabase</span>
+                <span style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 500 }}>Changes sync directly with Admin Case Workflow</span>
               </div>
-              <div style={{ padding: '8px 14px', maxHeight: 200, overflowY: 'auto' }}>
-                {realtimeFIRs.length === 0 ? (
-                  <div style={{ textAlign: 'center', color: '#94a3b8', fontSize: '0.82rem', padding: '18px 0' }}>
-                    <i className="fas fa-clock me-2"></i>Waiting for new FIRs…
+              <div style={{ padding: '6px 16px', maxHeight: 290, overflowY: 'auto' }}>
+                {loading ? (
+                  <div className="cm-inline-loader" style={{ padding: '32px 12px' }}>
+                    <Spinner animation="border" role="status" aria-label="Loading assigned FIRs" />
+                    <span>Loading assigned FIRs...</span>
+                  </div>
+                ) : realtimeFIRs.length === 0 ? (
+                  <div style={{ textAlign: 'center', color: '#64748B', fontSize: '0.84rem', padding: '24px 0' }}>
+                    <i className="fas fa-clock me-2"></i>No FIRs assigned yet.
                   </div>
                 ) : (
                   realtimeFIRs.map((fir, idx) => (
                     <div key={fir.id || idx}
                       style={{
-                        display: 'flex', alignItems: 'center', gap: 12,
-                        padding: '8px 0', borderBottom: idx < realtimeFIRs.length - 1 ? '1px solid #f1f5f9' : 'none',
-                        animation: idx === 0 ? 'fadeInDown 0.35s ease' : undefined,
+                        display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12,
+                        padding: '10px 0', borderBottom: idx < realtimeFIRs.length - 1 ? '1px solid #E2E8F0' : 'none',
                       }}>
-                      <div style={{
-                        width: 32, height: 32, borderRadius: '50%',
-                        background: 'rgba(239,68,68,0.10)', color: '#ef4444',
-                        display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.82rem', flexShrink: 0
-                      }}>
-                        <i className="fas fa-file-alt"></i>
-                      </div>
-                      <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontWeight: 700, fontSize: '0.8rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-                          {fir.crime_type || 'Unknown Crime'}
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 220 }}>
+                        <div style={{
+                          width: 34, height: 34, borderRadius: '8px',
+                          background: 'rgba(29,78,216,0.10)', color: '#1D4ED8',
+                          display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.84rem', flexShrink: 0
+                        }}>
+                          <i className="fas fa-file-alt"></i>
                         </div>
-                        <div style={{ fontSize: '0.7rem', color: '#64748b' }}>
-                          Filed by {fir.complainant_name || fir.name || 'Unknown'} {fir.created_at ? `• ${new Date(fir.created_at).toLocaleTimeString()}` : ''}
+                        <div style={{ minWidth: 0 }}>
+                          <div style={{ fontWeight: 700, fontSize: '0.84rem', color: '#0F172A', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                            {fir.fir_number || `FIR-${String(fir.id).padStart(4, '0')}`} · {fir.crime_type || 'Unknown Crime'}
+                          </div>
+                          <div style={{ fontSize: '0.74rem', color: '#475569' }}>
+                            Filed by {fir.complainant_name || fir.name || 'Unknown'} {fir.created_at ? `• ${new Date(fir.created_at).toLocaleDateString()}` : ''}
+                          </div>
                         </div>
                       </div>
-                      <span style={{
-                        background: '#fef3c7', color: '#d97706', borderRadius: 20,
-                        padding: '2px 10px', fontSize: '0.68rem', fontWeight: 700, flexShrink: 0
-                      }}>
-                        {fir.status || 'Sent'}
-                      </span>
+
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+                        <span style={{
+                          background: fir.status === 'Approved' ? '#DCFCE7' : fir.status === 'Rejected' ? '#FEE2E2' : '#E0F2FE',
+                          color: fir.status === 'Approved' ? '#166534' : fir.status === 'Rejected' ? '#991B1B' : '#075985',
+                          borderRadius: 20, padding: '3px 10px', fontSize: '0.72rem', fontWeight: 700
+                        }}>
+                          {fir.status || 'Sent'}
+                        </span>
+                        <select
+                          aria-label={`Workflow stage for ${fir.fir_number || fir.id}`}
+                          value={fir.workflow_stage || 'FIR Filed'}
+                          disabled={updatingFirId === fir.id}
+                          onChange={(e) => handleStageChange(fir.id, e.target.value)}
+                          style={{
+                            padding: '5px 10px',
+                            borderRadius: '8px',
+                            border: '1.5px solid #CBD5E1',
+                            background: '#F8FAFC',
+                            color: '#0F172A',
+                            fontSize: '0.78rem',
+                            fontWeight: 600,
+                            cursor: 'pointer'
+                          }}
+                        >
+                          {WORKFLOW_STAGES.map((stage) => (
+                            <option key={stage} value={stage}>{stage}</option>
+                          ))}
+                        </select>
+                      </div>
                     </div>
                   ))
                 )}
