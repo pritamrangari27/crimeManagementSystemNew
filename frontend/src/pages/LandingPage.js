@@ -297,137 +297,238 @@ const LandingPage = () => {
 
   return (
     <div className="landing-page">
-      {/* Premium Header/Navbar */}
-      <header className={`premium-header ${scrolled ? 'scrolled' : ''}`}>
-        <div className="header-container">
-          <div className="header-logo">
-            <div className="logo-icon">🛡️</div>
-            <h1>Crime Management</h1>
-          </div>
-          <div className="header-buttons">
-            <button className="btn-header btn-login" onClick={openLoginModal}>
+      {/* Top Navigation */}
+      <header className={`lp-header ${scrolled ? 'scrolled' : ''}`}>
+        <div className="lp-container lp-header-inner">
+          <a href="#top" className="lp-brand">
+            <span className="lp-brand-mark" aria-hidden="true">🛡️</span>
+            <span className="lp-brand-text">
+              <strong>Crime Management</strong>
+              <small>FIR &amp; Case Operations</small>
+            </span>
+          </a>
+          <div className="lp-header-actions">
+            <button
+              type="button"
+              className="lp-btn lp-btn-ghost"
+              onClick={() => {
+                setActiveLoginTab('user');
+                openLoginModal();
+              }}
+            >
               Sign In
             </button>
-            <button className="btn-header btn-register" onClick={() => openRegisterModal('user')}>
-              Get Started
+            <button
+              type="button"
+              className="lp-btn lp-btn-primary"
+              onClick={() => openRegisterModal('user')}
+            >
+              File an FIR
             </button>
           </div>
         </div>
       </header>
 
       {/* Hero Section */}
-      <section className="hero-premium">
-        <div className="hero-content">
-          <div className="hero-badge">
-            <span>🚀 Enterprise-Grade Security</span>
+      <section id="top" className="lp-hero">
+        <div className="lp-container lp-hero-grid">
+          <div className="lp-hero-copy">
+            <div className="lp-eyebrow">
+              <span className="lp-eyebrow-dot" aria-hidden="true" />
+              Public Safety &amp; Case Operations
+            </div>
+            <h1 className="lp-hero-title">
+              Report Incidents. <span className="lp-title-accent">Coordinate Investigations.</span>
+            </h1>
+            <p className="lp-hero-subtitle">
+              A unified platform for citizens to file geo-tagged FIRs online and for police stations to triage cases, track criminal records, and monitor crime hotspots in real time.
+            </p>
+            <div className="lp-hero-cta">
+              <button
+                type="button"
+                className="lp-btn lp-btn-primary lp-btn-lg"
+                onClick={() => openRegisterModal('user')}
+              >
+                File an FIR Online
+              </button>
+              <button
+                type="button"
+                className="lp-btn lp-btn-outline lp-btn-lg"
+                onClick={() => {
+                  setActiveLoginTab('police');
+                  openLoginModal();
+                }}
+              >
+                Officer / Admin Sign In
+              </button>
+            </div>
+            <div className="lp-trust-row">
+              <span><strong>Role-Based</strong> JWT Access</span>
+              <span><strong>AI-Assisted</strong> Crime Tagging</span>
+              <span><strong>Station-Scoped</strong> Case Routing</span>
+            </div>
           </div>
-          <h2 className="hero-title">
-            Advanced Crime Management & <span className="text-accent">FIR Filing Platform</span>
-          </h2>
-          <p className="hero-subtitle">
-            Empower law enforcement with AI-driven insights, real-time collaboration, and secure incident reporting. Transform public safety through intelligent data management.
-          </p>
-          <div className="hero-cta">
-            <button className="btn btn-primary-lg" onClick={() => openRegisterModal('user')}>
-              Start Free Trial
-            </button>
-            <button className="btn btn-secondary-lg" onClick={openLoginModal}>
-              Schedule Demo
-            </button>
+
+          {/* Signature Element: Live FIR Triage Card */}
+          <div className="lp-hero-visual" aria-label="Sample FIR Triage Preview">
+            <div className="lp-dispatch-card">
+              <div className="lp-dispatch-top">
+                <div>
+                  <span className="lp-dispatch-label">LIVE FIR TRIAGE</span>
+                  <div className="lp-fir-id">FIR-2026-MH-MUM-00142</div>
+                </div>
+                <span className="lp-status-pill">In Review</span>
+              </div>
+
+              <div className="lp-dispatch-meta">
+                <div className="lp-meta-item">
+                  <span className="lp-meta-key">AI Classification</span>
+                  <span className="lp-meta-val lp-meta-cobalt">Cyber Fraud · 94% match</span>
+                </div>
+                <div className="lp-meta-item">
+                  <span className="lp-meta-key">Assigned Station</span>
+                  <span className="lp-meta-val">Powai Police Station</span>
+                </div>
+                <div className="lp-meta-item">
+                  <span className="lp-meta-key">Geo-Coordinates</span>
+                  <span className="lp-meta-val lp-mono">19.1176° N, 72.9060° E</span>
+                </div>
+              </div>
+
+              <div className="lp-workflow-track">
+                <div className="lp-step done">
+                  <span className="lp-step-dot" />
+                  <span>Filed</span>
+                </div>
+                <div className="lp-step active">
+                  <span className="lp-step-dot" />
+                  <span>Station Review</span>
+                </div>
+                <div className="lp-step">
+                  <span className="lp-step-dot" />
+                  <span>Approved</span>
+                </div>
+              </div>
+            </div>
           </div>
         </div>
-        <div className="hero-visual">
-          <div className="floating-card card-1">
-            <div className="card-icon">📊</div>
-            <p>Real-time Analytics</p>
+      </section>
+
+      {/* Role Portals Section */}
+      <section className="lp-portals">
+        <div className="lp-container">
+          <div className="lp-section-head">
+            <span className="lp-section-kicker">Access by Role</span>
+            <h2>Built for every participant in the case lifecycle</h2>
           </div>
-          <div className="floating-card card-2">
-            <div className="card-icon">🔒</div>
-            <p>Bank-Level Security</p>
-          </div>
-          <div className="floating-card card-3">
-            <div className="card-icon">⚡</div>
-            <p>Instant Response</p>
+          <div className="lp-portals-grid">
+            <div className="lp-portal-card">
+              <div className="lp-portal-tag">Citizens</div>
+              <h3>File &amp; Track FIRs</h3>
+              <p>Submit incident reports with location coordinates, receive auto-generated FIR numbers, and follow approval updates.</p>
+              <button
+                type="button"
+                className="lp-link-action"
+                onClick={() => openRegisterModal('user')}
+              >
+                Register as Citizen →
+              </button>
+            </div>
+            <div className="lp-portal-card">
+              <div className="lp-portal-tag lp-tag-cobalt">Police Officers</div>
+              <h3>Investigate Station Cases</h3>
+              <p>Review incoming FIRs assigned to your station, approve or reject filings, and update criminal records.</p>
+              <button
+                type="button"
+                className="lp-link-action"
+                onClick={() => {
+                  setActiveLoginTab('police');
+                  openLoginModal();
+                }}
+              >
+                Officer Sign In →
+              </button>
+            </div>
+            <div className="lp-portal-card">
+              <div className="lp-portal-tag lp-tag-amber">Administrators</div>
+              <h3>Oversee Stations &amp; Analytics</h3>
+              <p>Manage stations, officer accounts, bulk user imports, audit logs, and city-wide crime hotspot maps.</p>
+              <button
+                type="button"
+                className="lp-link-action"
+                onClick={() => {
+                  setActiveLoginTab('admin');
+                  openLoginModal();
+                }}
+              >
+                Admin Sign In →
+              </button>
+            </div>
           </div>
         </div>
       </section>
 
       {/* Key Features Section */}
-      <section className="features-premium">
-        <div className="features-container">
-          <div className="section-header">
-            <h2>Comprehensive Platform Features</h2>
-            <p>Everything you need to manage crime, criminal data, and FIR processing efficiently</p>
+      <section className="lp-features">
+        <div className="lp-container">
+          <div className="lp-section-head">
+            <span className="lp-section-kicker">Platform Capabilities</span>
+            <h2>Operational tools for modern policing</h2>
+            <p>Everything needed from initial citizen report to station-level case resolution.</p>
           </div>
-          <div className="features-grid">
-            <div className="feature-box">
-              <div className="feature-icon-wrapper">
-                <span className="feature-icon">📋</span>
-              </div>
-              <h3>Smart Incident Reporting</h3>
-              <p>File FIRs online with AI-powered crime classification and geo-tagging for precise incident tracking.</p>
+          <div className="lp-features-grid">
+            <div className="lp-feature-card">
+              <div className="lp-feature-icon" aria-hidden="true">📋</div>
+              <h3>Online FIR Filing</h3>
+              <p>Structured incident forms with automatic FIR numbering and instant receipt tracking.</p>
             </div>
-            <div className="feature-box">
-              <div className="feature-icon-wrapper">
-                <span className="feature-icon">🤖</span>
-              </div>
-              <h3>AI Crime Intelligence</h3>
-              <p>Machine learning algorithms automatically classify crimes and identify patterns for proactive policing.</p>
+            <div className="lp-feature-card">
+              <div className="lp-feature-icon" aria-hidden="true">🤖</div>
+              <h3>AI Crime Classification</h3>
+              <p>Describe an incident in plain text and automatically classify the crime category.</p>
             </div>
-            <div className="feature-box">
-              <div className="feature-icon-wrapper">
-                <span className="feature-icon">📍</span>
-              </div>
-              <h3>Location Intelligence</h3>
-              <p>Geo-tagged reports and crime heatmaps for data-driven deployment and resource optimization.</p>
+            <div className="lp-feature-card">
+              <div className="lp-feature-icon" aria-hidden="true">📍</div>
+              <h3>Hotspot &amp; Geo-Mapping</h3>
+              <p>Interactive Leaflet heatmaps and clustered incident pins for patrol and resource planning.</p>
             </div>
-            <div className="feature-box">
-              <div className="feature-icon-wrapper">
-                <span className="feature-icon">🔔</span>
-              </div>
-              <h3>Real-time Notifications</h3>
-              <p>Instant updates on case status changes with multi-channel notification delivery.</p>
+            <div className="lp-feature-card">
+              <div className="lp-feature-icon" aria-hidden="true">🔔</div>
+              <h3>Real-Time Status Alerts</h3>
+              <p>Citizens and officers receive immediate notifications when an FIR moves stages.</p>
             </div>
-            <div className="feature-box">
-              <div className="feature-icon-wrapper">
-                <span className="feature-icon">👥</span>
-              </div>
-              <h3>Criminal Database</h3>
-              <p>Comprehensive criminal records with facial recognition and identity verification.</p>
+            <div className="lp-feature-card">
+              <div className="lp-feature-icon" aria-hidden="true">👥</div>
+              <h3>Criminal Record Index</h3>
+              <p>Searchable offender profiles and network links scoped cleanly to authorized personnel.</p>
             </div>
-            <div className="feature-box">
-              <div className="feature-icon-wrapper">
-                <span className="feature-icon">📈</span>
-              </div>
-              <h3>Advanced Analytics</h3>
-              <p>Dive deep into crime statistics, trends, and patterns with executive dashboards.</p>
+            <div className="lp-feature-card">
+              <div className="lp-feature-icon" aria-hidden="true">💬</div>
+              <h3>24/7 FIR Guidance Assistant</h3>
+              <p>Built-in assistant to help citizens prepare reports and answer procedural questions.</p>
             </div>
           </div>
         </div>
       </section>
 
       {/* Stats Section */}
-      <section className="stats-premium">
-        <div className="stats-container">
-          <div className="stat-item">
-            <div className="stat-number">10,000+</div>
-            <div className="stat-label">FIRs Processed</div>
-            <div className="stat-desc">Trusted by law enforcement</div>
+      <section className="lp-stats">
+        <div className="lp-container lp-stats-grid">
+          <div className="lp-stat">
+            <div className="lp-stat-num">10,000+</div>
+            <div className="lp-stat-label">FIRs Processed</div>
           </div>
-          <div className="stat-item">
-            <div className="stat-number">500+</div>
-            <div className="stat-label">Police Officers</div>
-            <div className="stat-desc">Active users daily</div>
+          <div className="lp-stat">
+            <div className="lp-stat-num">500+</div>
+            <div className="lp-stat-label">Active Officers</div>
           </div>
-          <div className="stat-item">
-            <div className="stat-number">50+</div>
-            <div className="stat-label">Police Stations</div>
-            <div className="stat-desc">Nationwide coverage</div>
+          <div className="lp-stat">
+            <div className="lp-stat-num">50+</div>
+            <div className="lp-stat-label">Police Stations</div>
           </div>
-          <div className="stat-item">
-            <div className="stat-number">98%</div>
-            <div className="stat-label">Case Resolution</div>
-            <div className="stat-desc">Efficiency rate</div>
+          <div className="lp-stat">
+            <div className="lp-stat-num">98%</div>
+            <div className="lp-stat-label">Triage Accuracy</div>
           </div>
         </div>
       </section>
@@ -812,16 +913,13 @@ const LandingPage = () => {
       )}
 
       {/* Footer */}
-      <footer className="premium-footer">
-        <div className="footer-container">
-          <div className="footer-content">
-            <p>&copy; 2024 Crime Management System. All rights reserved.</p>
-            <div className="footer-links">
-              <a href="#privacy">Privacy Policy</a>
-              <a href="#terms">Terms of Service</a>
-              <a href="#security">Security</a>
-              <a href="#contact">Contact Support</a>
-            </div>
+      <footer className="lp-footer">
+        <div className="lp-container lp-footer-inner">
+          <p>&copy; 2026 Crime Management System. Public Safety &amp; FIR Operations.</p>
+          <div className="lp-footer-links">
+            <button type="button" onClick={() => { setActiveLoginTab('user'); openLoginModal(); }}>Citizen Portal</button>
+            <button type="button" onClick={() => { setActiveLoginTab('police'); openLoginModal(); }}>Police Portal</button>
+            <button type="button" onClick={() => { setActiveLoginTab('admin'); openLoginModal(); }}>Admin Console</button>
           </div>
         </div>
       </footer>
