@@ -38,7 +38,9 @@ const LiveCheckIns = () => {
   const [loading, setLoading] = useState(canViewAll);
   const [sharing, setSharing] = useState(false);
   const [note, setNote] = useState('');
+  const [pincode, setPincode] = useState('');
   const [myLastCheckIn, setMyLastCheckIn] = useState(null);
+  const [coarseWarning, setCoarseWarning] = useState('');
   const [error, setError] = useState('');
 
   const fetchCheckIns = async () => {
@@ -61,20 +63,67 @@ const LiveCheckIns = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const handleShareLocation = () => {
+  const handleShareLocation = async () => {
+    const cleanPin = pincode.trim();
+    setError('');
+    setCoarseWarning('');
+
+    if (cleanPin) {
+      if (!/^\d{6}$/.test(cleanPin)) {
+        setError('Please enter a valid 6-digit Indian pincode (e.g., 444601).');
+        return;
+      }
+      setSharing(true);
+      try {
+        const geoRes = await fetch(
+          `https://nominatim.openstreetmap.org/search?postalcode=${encodeURIComponent(cleanPin)}&country=India&format=json&limit=1`
+        );
+        const geoData = await geoRes.json();
+        if (!Array.isArray(geoData) || geoData.length === 0) {
+          setError(`Could not find coordinates for pincode ${cleanPin}.`);
+          setSharing(false);
+          return;
+        }
+        const match = geoData[0];
+        const shortPlace = (match.display_name || '').split(',').slice(0, 2).join(',').trim();
+        const baseNote = note.trim() || (role === 'Police' ? 'Patrol Duty Check-In' : 'Verified Location Check-In');
+        const payload = {
+          latitude: parseFloat(match.lat),
+          longitude: parseFloat(match.lon),
+          accuracy: 500,
+          note: `${baseNote} · PIN ${cleanPin}${shortPlace ? ` (${shortPlace})` : ''}`,
+        };
+        const res = await advancedAPI.submitCheckIn(payload);
+        if (res.data?.status === 'success') {
+          setMyLastCheckIn(res.data.data);
+          setNote('');
+          toast.success(`Check-in recorded for PIN ${cleanPin} (${shortPlace || 'India'})!`);
+          if (canViewAll) fetchCheckIns();
+        }
+      } catch (err) {
+        setError(err.response?.data?.message || 'Failed to resolve pincode or save check-in');
+      } finally {
+        setSharing(false);
+      }
+      return;
+    }
+
     if (!navigator.geolocation) {
-      setError('Geolocation is not supported by your browser.');
+      setError('Geolocation is not supported by your browser. Enter a 6-digit pincode instead.');
       return;
     }
     setSharing(true);
-    setError('');
     navigator.geolocation.getCurrentPosition(
       async (pos) => {
         try {
+          const acc = Math.round(pos.coords.accuracy);
+          if (acc > 5000) {
+            setCoarseWarning(`Browser returned coarse ISP/IP location (±${Math.round(acc / 1000)} km). Enter your 6-digit pincode (e.g., 444601) for exact city coordinates.`);
+          }
           const payload = {
             latitude: pos.coords.latitude,
             longitude: pos.coords.longitude,
-            accuracy: Math.round(pos.coords.accuracy),
+            accuracy: acc,
             note: note.trim() || (role === 'Police' ? 'Patrol Duty Check-In' : 'Verified Location Check-In'),
           };
           const res = await advancedAPI.submitCheckIn(payload);
@@ -92,7 +141,7 @@ const LiveCheckIns = () => {
       },
       (geoErr) => {
         setSharing(false);
-        setError(geoErr.message || 'Location permission denied. Enable GPS access to check in.');
+        setError(geoErr.message || 'Location permission denied. Enter a 6-digit pincode to check in.');
       },
       { enableHighAccuracy: true, timeout: 15000 }
     );
@@ -124,7 +173,16 @@ const LiveCheckIns = () => {
               <input
                 type="text"
                 className="lc-note-input"
-                placeholder="Optional status note (e.g., On Patrol - Andheri West, Bail Check-In)..."
+                style={{ maxWidth: 165, flex: '0 0 165px' }}
+                placeholder="Pincode (e.g. 444601)"
+                maxLength={6}
+                value={pincode}
+                onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))}
+              />
+              <input
+                type="text"
+                className="lc-note-input"
+                placeholder="Optional status note (e.g., On Patrol, Bail Check-In)..."
                 value={note}
                 onChange={(e) => setNote(e.target.value)}
               />
@@ -135,12 +193,17 @@ const LiveCheckIns = () => {
                 disabled={sharing}
               >
                 {sharing ? (
-                  <><Spinner animation="border" size="sm" className="me-1" />Acquiring GPS...</>
+                  <><Spinner animation="border" size="sm" className="me-1" />Locating...</>
                 ) : (
-                  <><i className="fas fa-crosshairs me-1"></i>Share My Live GPS</>
+                  <><i className="fas fa-crosshairs me-1"></i>{pincode.trim() ? 'Check-In via Pincode' : 'Share My Live GPS'}</>
                 )}
               </button>
             </div>
+            {coarseWarning && (
+              <div className="mt-2" style={{ fontSize: '0.8rem', color: '#B45309', fontWeight: 600 }}>
+                <i className="fas fa-exclamation-triangle me-1"></i>{coarseWarning}
+              </div>
+            )}
             {myLastCheckIn && (
               <div className="lc-confirmed">
                 <i className="fas fa-check-circle me-1"></i>
