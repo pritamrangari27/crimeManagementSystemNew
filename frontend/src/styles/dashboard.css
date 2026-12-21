@@ -2480,6 +2480,7 @@
 .mgmt-controls,
 .mgmt-table-wrap {
   opacity: 1 !important;
+  animation: none !important;
 }
 
 .mgmt-table thead th {
