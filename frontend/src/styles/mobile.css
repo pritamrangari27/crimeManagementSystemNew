@@ -701,3 +701,95 @@
     border: 1px solid #ddd !important;
   }
 }
+
+
+/* ============================================================
+   GLOBAL MODAL SIZING & CIVIC NAVY POPUP STYLING (All Pages)
+   ============================================================ */
+.modal-dialog {
+  width: calc(100vw - 32px) !important;
+  max-width: 540px !important;
+  margin: 1.5rem auto !important;
+}
+
+.modal-dialog.modal-sm,
+.confirm-modal .modal-dialog {
+  max-width: 400px !important;
+}
+
+.modal-dialog.modal-lg,
+.fir-form-modal.modal-dialog {
+  max-width: 720px !important;
+}
+
+.modal-dialog.modal-xl {
+  max-width: 900px !important;
+}
+
+.modal-dialog .modal-content {
+  border-radius: 14px !important;
+  border: 1.5px solid #CBD5E1 !important;
+  overflow: hidden !important;
+  box-shadow: 0 24px 56px rgba(15, 23, 42, 0.28) !important;
+  background: #FFFFFF !important;
+}
+
+.modal-dialog .modal-header {
+  background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%) !important;
+  color: #FFFFFF !important;
+  border-bottom: 1px solid #1E293B !important;
+  padding: 14px 20px !important;
+}
+
+.modal-dialog .modal-title {
+  color: #FFFFFF !important;
+  font-size: 1.02rem !important;
+  font-weight: 700 !important;
+}
+
+.modal-dialog .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%) !important;
+  opacity: 0.85 !important;
+}
+
+.modal-dialog .modal-body {
+  padding: 20px 22px !important;
+  max-height: 74vh !important;
+  overflow-y: auto !important;
+  background: #FFFFFF !important;
+}
+
+.modal-dialog .modal-footer {
+  background: #F8FAFC !important;
+  border-top: 1.5px solid #E2E8F0 !important;
+  padding: 12px 20px !important;
+  display: flex !important;
+  justify-content: flex-end !important;
+  gap: 10px !important;
+  flex-wrap: wrap !important;
+}
+
+.modal-dialog .modal-footer .btn {
+  width: auto !important;
+  min-width: 100px !important;
+  padding: 8px 16px !important;
+  border-radius: 8px !important;
+  font-size: 0.85rem !important;
+  font-weight: 600 !important;
+  text-transform: none !important;
+}
+
+@media (max-width: 576px) {
+  .modal-dialog {
+    width: calc(100vw - 20px) !important;
+    margin: 10px auto !important;
+  }
+
+  .modal-dialog .modal-footer {
+    flex-direction: column-reverse !important;
+  }
+
+  .modal-dialog .modal-footer .btn {
+    width: 100% !important;
+  }
+}
