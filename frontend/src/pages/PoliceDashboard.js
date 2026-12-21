@@ -4,6 +4,7 @@ import { Spinner } from 'react-bootstrap';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import Sidebar from '../components/Sidebar';
+import MailModal from '../components/MailModal';
 import { firsAPI, advancedAPI } from '../api/client';
 import useFIRRealtime from '../utils/useFIRRealtime';
 import '../styles/dashboard.css';
@@ -23,6 +24,7 @@ const PoliceDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [realtimeFIRs, setRealtimeFIRs] = useState([]);
   const [updatingFirId, setUpdatingFirId] = useState(null);
+  const [showMailModal, setShowMailModal] = useState(false);
   const user = JSON.parse(sessionStorage.getItem('authUser'));
   const stationId = user?.station_id;
 
@@ -141,8 +143,8 @@ const PoliceDashboard = () => {
             </div>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
               <button className="mgmt-btn-back" style={{ fontSize: '0.85rem' }}
-                onClick={() => navigate('/police/mail')}>
-                <i className="fas fa-envelope me-1"></i> System Mail
+                onClick={() => setShowMailModal(true)}>
+                <i className="fas fa-envelope me-1"></i> Mail
               </button>
               <button className="mgmt-btn-primary" style={{ fontSize: '0.85rem' }}
                 onClick={() => navigate('/police/profile')}>
@@ -355,6 +357,7 @@ const PoliceDashboard = () => {
           `}</style>
 
         </div>
+        <MailModal show={showMailModal} onHide={() => setShowMailModal(false)} />
         <ToastContainer />
       </div>
     </>

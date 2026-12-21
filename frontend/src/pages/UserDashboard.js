@@ -4,6 +4,7 @@ import { useNavigate } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import Sidebar from '../components/Sidebar';
+import MailModal from '../components/MailModal';
 import { firsAPI, stationsAPI } from '../api/client';
 import { CRIME_TYPES } from '../constants/crimeTypes';
 import '../styles/dashboard.css';
@@ -18,6 +19,7 @@ const UserDashboard = () => {
   const [viewingFIR, setViewingFIR] = useState(null);
   const [showViewModal, setShowViewModal] = useState(false);
   const [showFIRModal, setShowFIRModal] = useState(false);
+  const [showMailModal, setShowMailModal] = useState(false);
   const [stations, setStations] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [firError, setFirError] = useState('');
@@ -260,8 +262,8 @@ const UserDashboard = () => {
             </div>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
               <button type="button" className="mgmt-btn-back" style={{ fontSize: '0.85rem' }}
-                onClick={() => navigate('/user/mail')}>
-                <i className="fas fa-envelope me-1"></i> System Mail
+                onClick={() => setShowMailModal(true)}>
+                <i className="fas fa-envelope me-1"></i> Mail
               </button>
               <Button size="sm" className="fw-bold" style={{ backgroundColor: '#1D4ED8', borderColor: '#1D4ED8', borderRadius: 8, padding: '8px 14px' }}
                 onClick={handleOpenFIRModal}>
@@ -644,6 +646,7 @@ const UserDashboard = () => {
           </Modal>
 
         </div>
+        <MailModal show={showMailModal} onHide={() => setShowMailModal(false)} />
         <ToastContainer position="top-right" autoClose={3000} />
       </div>
     </>

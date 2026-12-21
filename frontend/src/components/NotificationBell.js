@@ -2,7 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { Badge, Modal, Button } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import { notificationsAPI } from '../api/client';
-import { getUserRole } from '../utils/authService';
+import MailModal from './MailModal';
 import '../styles/notifications.css';
 
 const NotificationBell = () => {
@@ -11,9 +11,9 @@ const NotificationBell = () => {
   const [open, setOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
   const [selectedNotif, setSelectedNotif] = useState(null);
+  const [showMailModal, setShowMailModal] = useState(false);
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
-  const role = getUserRole();
 
   const fetchNotifications = async () => {
     try {
@@ -66,12 +66,6 @@ const NotificationBell = () => {
     setSelectedNotif(notif);
     setOpen(false);
     setShowAll(false);
-  };
-
-  const getMailRoute = () => {
-    if (role === 'Admin') return '/admin/mail';
-    if (role === 'Police') return '/police/mail';
-    return '/user/mail';
   };
 
   const getTypeIcon = (type) => {
@@ -202,11 +196,11 @@ const NotificationBell = () => {
               size="sm"
               onClick={() => {
                 setSelectedNotif(null);
-                navigate(getMailRoute());
+                setShowMailModal(true);
               }}
               style={{ borderRadius: 8, fontWeight: 600 }}
             >
-              <i className="fas fa-envelope me-1"></i> Open System Mail
+              <i className="fas fa-envelope me-1"></i> Open Mail
             </Button>
           )}
           {selectedNotif?.entity_type === 'FIR' && selectedNotif?.entity_id && (
@@ -228,6 +222,8 @@ const NotificationBell = () => {
           </Button>
         </Modal.Footer>
       </Modal>
+
+      <MailModal show={showMailModal} onHide={() => setShowMailModal(false)} />
     </div>
   );
 };

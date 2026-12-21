@@ -1176,6 +1176,7 @@
 
 .sidebar-nav {
   overflow-x: hidden !important;
+  flex-wrap: nowrap !important;
 }
 
 .sidebar-header {

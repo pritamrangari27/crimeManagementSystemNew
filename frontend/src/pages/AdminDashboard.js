@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { dashboardAPI, firsAPI } from '../api/client';
 import Sidebar from '../components/Sidebar';
+import MailModal from '../components/MailModal';
 import '../styles/dashboard.css';
 
 const AdminDashboard = () => {
@@ -18,6 +19,7 @@ const AdminDashboard = () => {
   });
   const [loading, setLoading] = useState(true);
   const [showActivitiesModal, setShowActivitiesModal] = useState(false);
+  const [showMailModal, setShowMailModal] = useState(false);
   const [activities, setActivities] = useState([]);
   const [activitiesLoading, setActivitiesLoading] = useState(false);
   const [recentFIRs, setRecentFIRs] = useState([]);
@@ -113,8 +115,8 @@ const AdminDashboard = () => {
                 </p>
               </div>
               <div className="ad-header-actions">
-                <button type="button" className="ad-btn ad-btn-ghost" onClick={() => navigate('/admin/mail')}>
-                  <i className="fas fa-envelope"></i> System Mail
+                <button type="button" className="ad-btn ad-btn-ghost" onClick={() => setShowMailModal(true)}>
+                  <i className="fas fa-envelope"></i> Mail
                 </button>
                 <button type="button" className="ad-btn ad-btn-ghost" onClick={handleShowRecentActivities}>
                   <i className="fas fa-history"></i> Activity
@@ -542,6 +544,7 @@ const AdminDashboard = () => {
             </div>
           )}
 
+          <MailModal show={showMailModal} onHide={() => setShowMailModal(false)} />
         </div>
       </div>
     </>
