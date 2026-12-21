@@ -86,9 +86,9 @@ const SuspectGraph = () => {
 
   // Radial SVG coordinates for up to 12 incident nodes around center
   const graphNodes = incidents.slice(0, 12);
-  const cx = 290;
-  const cy = 138;
-  const radius = 96;
+  const cx = 320;
+  const cy = 170;
+  const radius = 114;
 
   return (
     <>
@@ -192,7 +192,7 @@ const SuspectGraph = () => {
                       <span className="sg-hint">Click any node to inspect case</span>
                     </div>
                     <div className="sg-svg-wrap">
-                      <svg viewBox="0 0 580 285" className="sg-svg" role="img" aria-label="Suspect Crime Connection Graph">
+                      <svg viewBox="0 0 640 340" className="sg-svg" role="img" aria-label="Suspect Crime Connection Graph">
                         <defs>
                           <radialGradient id="sgCenterGrad" cx="50%" cy="50%" r="50%">
                             <stop offset="0%" stopColor="#1E3A8A" />
@@ -205,6 +205,8 @@ const SuspectGraph = () => {
                           const angle = (2 * Math.PI * idx) / graphNodes.length - Math.PI / 2;
                           const nx = cx + radius * Math.cos(angle);
                           const ny = cy + radius * Math.sin(angle);
+                          const yx = cx + 0.56 * (nx - cx);
+                          const yy = cy + 0.56 * (ny - cy);
                           const isSelected = selectedNode?.uid === inc.uid;
                           const color = STAGE_COLOR(inc.workflowStage, inc.status);
                           return (
@@ -218,11 +220,21 @@ const SuspectGraph = () => {
                                 strokeWidth={isSelected ? 2.8 : 1.6}
                                 strokeDasharray={inc.source === 'FIR' ? undefined : '5,4'}
                               />
+                              <rect
+                                x={yx - 16}
+                                y={yy - 8}
+                                width={32}
+                                height={15}
+                                rx={7}
+                                fill="#FFFFFF"
+                                stroke="#E2E8F0"
+                                strokeWidth="1"
+                              />
                               <text
-                                x={(cx + nx) / 2}
-                                y={(cy + ny) / 2 - 4}
+                                x={yx}
+                                y={yy + 2.5}
                                 textAnchor="middle"
-                                fontSize="9.5"
+                                fontSize="9"
                                 fontWeight="700"
                                 fill="#475569"
                               >
@@ -234,11 +246,11 @@ const SuspectGraph = () => {
 
                         {/* Center Suspect Node */}
                         <g>
-                          <circle cx={cx} cy={cy} r={34} fill="url(#sgCenterGrad)" stroke="#60A5FA" strokeWidth="2.5" />
-                          <text x={cx} y={cy - 3} textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="800">
-                            {result.query.length > 12 ? `${result.query.slice(0, 11)}…` : result.query}
+                          <circle cx={cx} cy={cy} r={31} fill="url(#sgCenterGrad)" stroke="#60A5FA" strokeWidth="2.5" />
+                          <text x={cx} y={cy - 3} textAnchor="middle" fill="#FFFFFF" fontSize="10" fontWeight="800">
+                            {result.query.length > 10 ? `${result.query.slice(0, 9)}…` : result.query}
                           </text>
-                          <text x={cx} y={cy + 12} textAnchor="middle" fill="#93C5FD" fontSize="9" fontWeight="600">
+                          <text x={cx} y={cy + 11} textAnchor="middle" fill="#93C5FD" fontSize="8.5" fontWeight="600">
                             {result.totalIncidents} {result.totalIncidents === 1 ? 'case' : 'cases'}
                           </text>
                         </g>
@@ -246,11 +258,16 @@ const SuspectGraph = () => {
                         {/* Incident Nodes */}
                         {graphNodes.map((inc, idx) => {
                           const angle = (2 * Math.PI * idx) / graphNodes.length - Math.PI / 2;
-                          const nx = cx + radius * Math.cos(angle);
-                          const ny = cy + radius * Math.sin(angle);
+                          const cosA = Math.cos(angle);
+                          const sinA = Math.sin(angle);
+                          const nx = cx + radius * cosA;
+                          const ny = cy + radius * sinA;
                           const color = STAGE_COLOR(inc.workflowStage, inc.status);
                           const isSelected = selectedNode?.uid === inc.uid;
                           const label = inc.crimeType.length > 14 ? `${inc.crimeType.slice(0, 13)}…` : inc.crimeType;
+                          const isTop = sinA < -0.45;
+                          const titleY = isTop ? ny - 32 : ny + 29;
+                          const dateY = isTop ? ny - 21 : ny + 40;
                           return (
                             <g
                               key={inc.uid}
@@ -260,7 +277,7 @@ const SuspectGraph = () => {
                               <circle
                                 cx={nx}
                                 cy={ny}
-                                r={isSelected ? 19 : 16}
+                                r={isSelected ? 18 : 15}
                                 fill="#FFFFFF"
                                 stroke={color}
                                 strokeWidth={isSelected ? 3 : 2}
@@ -268,10 +285,10 @@ const SuspectGraph = () => {
                               <text x={nx} y={ny + 3} textAnchor="middle" fill={color} fontSize="8" fontWeight="800">
                                 {inc.source === 'FIR' ? 'FIR' : 'REC'}
                               </text>
-                              <text x={nx} y={ny + 28} textAnchor="middle" fill="#0F172A" fontSize="9" fontWeight="700">
+                              <text x={nx} y={titleY} textAnchor="middle" fill="#0F172A" fontSize="9.5" fontWeight="700">
                                 {label}
                               </text>
-                              <text x={nx} y={ny + 38} textAnchor="middle" fill="#64748B" fontSize="8">
+                              <text x={nx} y={dateY} textAnchor="middle" fill="#64748B" fontSize="8.5">
                                 {inc.date}
                               </text>
                             </g>
