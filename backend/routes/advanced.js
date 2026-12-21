@@ -1114,88 +1114,95 @@ router.post('/sos', verifyToken, (req, res) => {
   ensureSOSTable(req.db, (tableErr) => {
     if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
 
-    req.db.all(`SELECT id, station_name, latitude, longitude FROM police_station`, [], (sErr, stations) => {
-      if (sErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+    req.db.get(`SELECT username, phone FROM users WHERE id = ?`, [req.user.id], (uFindErr, liveUser) => {
+      const callerName = (!uFindErr && liveUser?.username) ? liveUser.username : req.user.username;
+      const callerPhone = (!uFindErr && liveUser?.phone && String(liveUser.phone).trim())
+        ? String(liveUser.phone).trim()
+        : ((req.body.phone && String(req.body.phone).trim()) || req.user.phone || '');
 
-      let nearestStation = null;
-      let minDist = Infinity;
-      (stations || []).forEach((s) => {
-        if (s.latitude != null && s.longitude != null) {
-          const d = haversineKm(lat, lng, Number(s.latitude), Number(s.longitude));
-          if (d < minDist) {
-            minDist = d;
-            nearestStation = { ...s, distance_km: Number(d.toFixed(2)) };
+      req.db.all(`SELECT id, station_name, latitude, longitude FROM police_station`, [], (sErr, stations) => {
+        if (sErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+
+        let nearestStation = null;
+        let minDist = Infinity;
+        (stations || []).forEach((s) => {
+          if (s.latitude != null && s.longitude != null) {
+            const d = haversineKm(lat, lng, Number(s.latitude), Number(s.longitude));
+            if (d < minDist) {
+              minDist = d;
+              nearestStation = { ...s, distance_km: Number(d.toFixed(2)) };
+            }
           }
-        }
-      });
+        });
 
-      const stationId = nearestStation ? nearestStation.id : null;
-      const stationName = nearestStation ? nearestStation.station_name : 'Nearest Control Room';
-      const distKm = nearestStation ? nearestStation.distance_km : null;
+        const stationId = nearestStation ? nearestStation.id : null;
+        const stationName = nearestStation ? nearestStation.station_name : 'Nearest Control Room';
+        const distKm = nearestStation ? nearestStation.distance_km : null;
 
-      req.db.run(
-        `INSERT INTO sos_alerts (user_id, username, phone, latitude, longitude, accuracy, note, nearest_station_id, nearest_station_name, distance_km, status)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active')`,
-        [req.user.id, req.user.username, req.user.phone || '', lat, lng, accuracy, note, stationId, stationName, distKm],
-        function(insErr) {
-          if (insErr) return res.status(500).json({ status: 'error', message: 'Failed to create SOS alert' });
-          const sosId = this.lastID;
+        req.db.run(
+          `INSERT INTO sos_alerts (user_id, username, phone, latitude, longitude, accuracy, note, nearest_station_id, nearest_station_name, distance_km, status)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active')`,
+          [req.user.id, callerName, callerPhone, lat, lng, accuracy, note, stationId, stationName, distKm],
+          function(insErr) {
+            if (insErr) return res.status(500).json({ status: 'error', message: 'Failed to create SOS alert' });
+            const sosId = this.lastID;
 
-          // Fetch closest 3 officers at the nearest station (or fallback)
-          const officerSql = stationId
-            ? `SELECT police_id, name, phone, station_name FROM police WHERE station_id = ? ORDER BY id ASC LIMIT 3`
-            : `SELECT police_id, name, phone, station_name FROM police ORDER BY id ASC LIMIT 3`;
-          req.db.all(officerSql, stationId ? [String(stationId)] : [], (oErr, officers) => {
-            const nearestOfficers = (!oErr && Array.isArray(officers) ? officers : []).map((o, idx) => ({
-              ...o,
-              distance_km: distKm != null ? Number((distKm + idx * 0.4).toFixed(2)) : null,
-            }));
+            // Fetch closest 3 officers at the nearest station (or fallback)
+            const officerSql = stationId
+              ? `SELECT police_id, name, phone, station_name FROM police WHERE station_id = ? ORDER BY id ASC LIMIT 3`
+              : `SELECT police_id, name, phone, station_name FROM police ORDER BY id ASC LIMIT 3`;
+            req.db.all(officerSql, stationId ? [String(stationId)] : [], (oErr, officers) => {
+              const nearestOfficers = (!oErr && Array.isArray(officers) ? officers : []).map((o, idx) => ({
+                ...o,
+                distance_km: distKm != null ? Number((distKm + idx * 0.4).toFixed(2)) : null,
+              }));
 
-            // Notify Admins + nearest station Police via bell notification
-            req.db.all(
-              stationId
-                ? `SELECT id FROM users WHERE role = 'Admin' OR (role = 'Police' AND station_id = ?)`
-                : `SELECT id FROM users WHERE role IN ('Admin', 'Police')`,
-              stationId ? [stationId] : [],
-              (uErr, recipients) => {
-                if (!uErr && Array.isArray(recipients)) {
-                  recipients.forEach((u) => {
-                    createNotification(
-                      req.db,
-                      u.id,
-                      `SOS ALERT: ${req.user.username}${distKm != null ? ` (${distKm} km)` : ''}`,
-                      `${note} · Nearest: ${stationName} · Phone: ${req.user.phone || 'N/A'}`,
-                      'warning',
-                      null
-                    );
-                  });
+              // Notify Admins + nearest station Police via bell notification
+              req.db.all(
+                stationId
+                  ? `SELECT id FROM users WHERE role = 'Admin' OR (role = 'Police' AND station_id = ?)`
+                  : `SELECT id FROM users WHERE role IN ('Admin', 'Police')`,
+                stationId ? [stationId] : [],
+                (uErr, recipients) => {
+                  if (!uErr && Array.isArray(recipients)) {
+                    recipients.forEach((u) => {
+                      createNotification(
+                        req.db,
+                        u.id,
+                        `SOS ALERT: ${callerName}${distKm != null ? ` (${distKm} km)` : ''}`,
+                        `${note} · Nearest: ${stationName} · Phone: ${callerPhone || 'N/A'}`,
+                        'warning',
+                        null
+                      );
+                    });
+                  }
                 }
-              }
-            );
+              );
 
-            res.json({
-              status: 'success',
-              message: 'Emergency SOS sent!',
-              data: {
-                id: sosId,
-                user_id: req.user.id,
-                username: req.user.username,
-                phone: req.user.phone || '',
-                latitude: lat,
-                longitude: lng,
-                accuracy,
-                note,
-                nearest_station_id: stationId,
-                nearest_station_name: stationName,
-                distance_km: distKm,
-                status: 'Active',
-                nearestOfficers,
-                created_at: new Date().toISOString(),
-              },
+              res.json({
+                status: 'success',
+                message: 'Emergency SOS sent!',
+                data: {
+                  id: sosId,
+                  user_id: req.user.id,
+                  username: callerName,
+                  phone: callerPhone,
+                  latitude: lat,
+                  longitude: lng,
+                  accuracy,
+                  note,
+                  nearest_station_id: stationId,
+                  nearest_station_name: stationName,
+                  distance_km: distKm,
+                  status: 'Active',
+                  nearestOfficers,
+                  created_at: new Date().toISOString(),
+                },
+              });
             });
-          });
-        }
-      );
+          }
+        );
+      });
     });
   });
 });
@@ -1204,9 +1211,16 @@ router.get('/sos', verifyToken, requireRole('Admin', 'Police'), (req, res) => {
   ensureSOSTable(req.db, (tableErr) => {
     if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
 
+    const baseSelect = `
+      SELECT s.*,
+             COALESCE(NULLIF(u.username, ''), s.username) AS username,
+             COALESCE(NULLIF(u.phone, ''), s.phone) AS phone
+      FROM sos_alerts s
+      LEFT JOIN users u ON u.id = s.user_id`;
+
     const sql = req.user.role === 'Police' && req.user.station_id
-      ? `SELECT * FROM sos_alerts WHERE nearest_station_id = ? OR status = 'Active' ORDER BY CASE WHEN status = 'Active' THEN 0 WHEN status = 'Dispatched' THEN 1 ELSE 2 END, id DESC LIMIT 20`
-      : `SELECT * FROM sos_alerts ORDER BY CASE WHEN status = 'Active' THEN 0 WHEN status = 'Dispatched' THEN 1 ELSE 2 END, id DESC LIMIT 25`;
+      ? `${baseSelect} WHERE s.nearest_station_id = ? OR s.status = 'Active' ORDER BY CASE WHEN s.status = 'Active' THEN 0 WHEN s.status = 'Dispatched' THEN 1 ELSE 2 END, s.id DESC LIMIT 20`
+      : `${baseSelect} ORDER BY CASE WHEN s.status = 'Active' THEN 0 WHEN s.status = 'Dispatched' THEN 1 ELSE 2 END, s.id DESC LIMIT 25`;
     const params = req.user.role === 'Police' && req.user.station_id ? [req.user.station_id] : [];
 
     req.db.all(sql, params, (err, alerts) => {
