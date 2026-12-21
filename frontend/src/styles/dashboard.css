@@ -2572,11 +2572,36 @@
 
   .dashboard-container,
   .mgmt-container {
+    display: block !important;
     height: 100vh;
     max-height: 100vh;
     overflow-y: auto;
     padding: 14px 18px !important;
-    gap: 12px !important;
+  }
+
+  .dashboard-container > *,
+  .mgmt-container > * {
+    margin-bottom: 12px;
+  }
+
+  .dashboard-container > *:last-child,
+  .mgmt-container > *:last-child {
+    margin-bottom: 0;
+  }
+
+  .bento-card {
+    flex-shrink: 0;
+  }
+
+  .mgmt-table {
+    table-layout: auto !important;
+  }
+
+  .mgmt-table thead th,
+  .mgmt-table tbody td {
+    white-space: nowrap !important;
+    overflow: visible !important;
+    text-overflow: clip !important;
   }
 
   .dash-header,

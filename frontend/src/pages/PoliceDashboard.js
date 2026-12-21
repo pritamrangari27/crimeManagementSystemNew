@@ -165,105 +165,103 @@ const PoliceDashboard = () => {
             ))}
           </div>
 
-          {/* ── Quick actions + Station info (2-col bento) ── */}
-          <div className="bento-grid cols-2 stagger-enter">
-
-            {/* Quick Actions */}
-            <div className="bento-card" style={{ padding: 0, overflow: 'hidden' }}>
-              <div style={{ padding: '10px 16px', fontWeight: 700, fontSize: '0.8rem', borderBottom: '1.5px solid #e2e8f0', color: '#0f172a' }}>
-                <i className="fas fa-bolt me-2" style={{ color: '#f59e0b' }}></i>Quick Actions
+          {/* ── Main 2-Column Layout (Actions + Station Info | Assigned FIRs Workflow) ── */}
+          <div className="pd-main-grid">
+            <div className="pd-left-col">
+              {/* Quick Actions */}
+              <div className="bento-card" style={{ padding: 0, overflow: 'hidden' }}>
+                <div className="pd-card-head">
+                  <span><i className="fas fa-bolt me-2" style={{ color: '#D97706' }}></i>Quick Actions</span>
+                </div>
+                <div style={{ padding: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
+                  <button className="action-btn" onClick={() => navigate('/police/firs/sent')}>
+                    <div className="action-icon" style={{ background: 'rgba(217,119,6,0.12)', color: '#D97706' }}>
+                      <i className="fas fa-file-import"></i>
+                    </div>
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '0.82rem' }}>View New FIRs</div>
+                      <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 500 }}>Sent — Action Required</div>
+                    </div>
+                    {stats?.sent_firs > 0 && (
+                      <span className="ms-auto" style={{ background: '#D97706', color: '#fff', borderRadius: 20, padding: '2px 9px', fontSize: '0.72rem', fontWeight: 700 }}>
+                        {stats.sent_firs}
+                      </span>
+                    )}
+                  </button>
+                  <button className="action-btn" onClick={() => navigate('/police/firs/approved')}>
+                    <div className="action-icon" style={{ background: 'rgba(5,150,105,0.12)', color: '#059669' }}>
+                      <i className="fas fa-check-square"></i>
+                    </div>
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '0.82rem' }}>View Approved FIRs</div>
+                      <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 500 }}>Already processed</div>
+                    </div>
+                  </button>
+                  <button className="action-btn" onClick={() => navigate('/police/criminals')}>
+                    <div className="action-icon" style={{ background: 'rgba(220,38,38,0.12)', color: '#DC2626' }}>
+                      <i className="fas fa-user-secret"></i>
+                    </div>
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '0.82rem' }}>Criminal Records</div>
+                      <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 500 }}>Search &amp; manage</div>
+                    </div>
+                  </button>
+                  <button className="action-btn" onClick={() => navigate('/police/workflow')}>
+                    <div className="action-icon" style={{ background: 'rgba(29,78,216,0.12)', color: '#1D4ED8' }}>
+                      <i className="fas fa-project-diagram"></i>
+                    </div>
+                    <div>
+                      <div style={{ fontWeight: 700, fontSize: '0.82rem' }}>Case Workflow</div>
+                      <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 500 }}>Track &amp; advance case stages</div>
+                    </div>
+                  </button>
+                </div>
               </div>
-              <div style={{ padding: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                <button className="action-btn" onClick={() => navigate('/police/firs/sent')}>
-                  <div className="action-icon" style={{ background: 'rgba(245,158,11,0.12)', color: '#f59e0b' }}>
-                    <i className="fas fa-file-import"></i>
-                  </div>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: '0.82rem' }}>View New FIRs</div>
-                    <div style={{ fontSize: '0.7rem', color: '#94a3b8', fontWeight: 500 }}>Sent — Action Required</div>
-                  </div>
-                  {stats?.sent_firs > 0 && (
-                    <span className="ms-auto" style={{ background: '#f59e0b', color: '#fff', borderRadius: 20, padding: '2px 9px', fontSize: '0.72rem', fontWeight: 700 }}>
-                      {stats.sent_firs}
-                    </span>
-                  )}
-                </button>
-                <button className="action-btn" onClick={() => navigate('/police/firs/approved')}>
-                  <div className="action-icon" style={{ background: 'rgba(16,185,129,0.12)', color: '#10b981' }}>
-                    <i className="fas fa-check-square"></i>
-                  </div>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: '0.82rem' }}>View Approved FIRs</div>
-                    <div style={{ fontSize: '0.7rem', color: '#94a3b8', fontWeight: 500 }}>Already processed</div>
-                  </div>
-                </button>
-                <button className="action-btn" onClick={() => navigate('/police/criminals')}>
-                  <div className="action-icon" style={{ background: 'rgba(239,68,68,0.12)', color: '#ef4444' }}>
-                    <i className="fas fa-user-secret"></i>
-                  </div>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: '0.82rem' }}>Criminal Records</div>
-                    <div style={{ fontSize: '0.7rem', color: '#94a3b8', fontWeight: 500 }}>Search & manage</div>
-                  </div>
-                </button>
-                <button className="action-btn" onClick={() => navigate('/police/workflow')}>
-                  <div className="action-icon" style={{ background: 'rgba(29,78,216,0.12)', color: '#1D4ED8' }}>
-                    <i className="fas fa-project-diagram"></i>
-                  </div>
-                  <div>
-                    <div style={{ fontWeight: 700, fontSize: '0.82rem' }}>Case Workflow</div>
-                    <div style={{ fontSize: '0.7rem', color: '#64748b', fontWeight: 500 }}>Track &amp; advance case stages</div>
-                  </div>
-                </button>
 
+              {/* Station Information */}
+              <div className="bento-card" style={{ padding: 0, overflow: 'hidden' }}>
+                <div className="pd-card-head">
+                  <span><i className="fas fa-info-circle me-2" style={{ color: '#0284C7' }}></i>Station Information</span>
+                </div>
+                <div style={{ padding: '6px 14px' }}>
+                  {infoRows.map((r, i) => (
+                    <div key={i} className="info-row">
+                      <i className={r.icon} style={{ color: r.color, width: 16, textAlign: 'center', fontSize: '0.78rem' }}></i>
+                      <span className="info-label">{r.label}</span>
+                      <span className="info-value">{r.value}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
 
-            {/* Station Information */}
+            {/* Right Column: Assigned FIRs & Workflow Stage Updater */}
             <div className="bento-card" style={{ padding: 0, overflow: 'hidden' }}>
-              <div style={{ padding: '10px 16px', fontWeight: 700, fontSize: '0.8rem', borderBottom: '1.5px solid #e2e8f0', color: '#0f172a' }}>
-                <i className="fas fa-info-circle me-2" style={{ color: '#06b6d4' }}></i>Station Information
-              </div>
-              <div style={{ padding: '6px 14px' }}>
-                {infoRows.map((r, i) => (
-                  <div key={i} className="info-row">
-                    <i className={r.icon} style={{ color: r.color, width: 16, textAlign: 'center', fontSize: '0.78rem' }}></i>
-                    <span className="info-label">{r.label}</span>
-                    <span className="info-value">{r.value}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </div>
-
-          {/* ── Assigned FIRs & Workflow Stage Updater ── */}
-          <div className="bento-grid cols-1" style={{ marginTop: 'var(--grid-gap)' }}>
-            <div className="bento-card" style={{ padding: 0, overflow: 'hidden' }}>
-              <div style={{ padding: '12px 16px', fontWeight: 700, fontSize: '0.84rem', borderBottom: '1.5px solid #CBD5E1', color: '#0F172A', background: '#F8FAFC', display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 8 }}>
+              <div className="pd-card-head" style={{ flexWrap: 'wrap', gap: 8 }}>
                 <span>
-                  <i className="fas fa-tasks me-2" style={{ color: '#1D4ED8' }}></i>Assigned FIRs — Update Workflow Stage
+                  <i className="fas fa-tasks me-2" style={{ color: '#1D4ED8' }}></i>Assigned FIRs — Workflow Stage
                   <span className="pulse-dot" style={{ background: '#22c55e', marginLeft: 8, display: 'inline-block', width: 8, height: 8, borderRadius: '50%' }}></span>
                 </span>
-                <span style={{ fontSize: '0.74rem', color: '#64748b', fontWeight: 500 }}>Changes sync directly with Admin Case Workflow</span>
+                <span style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 500 }}>Syncs with Admin Workflow</span>
               </div>
-              <div style={{ padding: '6px 16px', maxHeight: 290, overflowY: 'auto' }}>
+              <div style={{ padding: '6px 16px', maxHeight: 390, overflowY: 'auto' }}>
                 {loading ? (
                   <div className="cm-inline-loader" style={{ padding: '32px 12px' }}>
                     <Spinner animation="border" role="status" aria-label="Loading assigned FIRs" />
                     <span>Loading assigned FIRs...</span>
                   </div>
                 ) : realtimeFIRs.length === 0 ? (
-                  <div style={{ textAlign: 'center', color: '#64748B', fontSize: '0.84rem', padding: '24px 0' }}>
+                  <div style={{ textAlign: 'center', color: '#64748B', fontSize: '0.84rem', padding: '32px 0' }}>
                     <i className="fas fa-clock me-2"></i>No FIRs assigned yet.
                   </div>
                 ) : (
                   realtimeFIRs.map((fir, idx) => (
                     <div key={fir.id || idx}
                       style={{
-                        display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 12,
+                        display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: 10,
                         padding: '10px 0', borderBottom: idx < realtimeFIRs.length - 1 ? '1px solid #E2E8F0' : 'none',
                       }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 12, flex: 1, minWidth: 220 }}>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 10, flex: 1, minWidth: 180 }}>
                         <div style={{
                           width: 34, height: 34, borderRadius: '8px',
                           background: 'rgba(29,78,216,0.10)', color: '#1D4ED8',
@@ -276,7 +274,7 @@ const PoliceDashboard = () => {
                             {fir.fir_number || `FIR-${String(fir.id).padStart(4, '0')}`} · {fir.crime_type || 'Unknown Crime'}
                           </div>
                           <div style={{ fontSize: '0.74rem', color: '#475569' }}>
-                            Filed by {fir.complainant_name || fir.name || 'Unknown'} {fir.created_at ? `• ${new Date(fir.created_at).toLocaleDateString()}` : ''}
+                            {fir.complainant_name || fir.name || 'Unknown'} {fir.created_at ? `• ${new Date(fir.created_at).toLocaleDateString()}` : ''}
                           </div>
                         </div>
                       </div>
@@ -316,6 +314,36 @@ const PoliceDashboard = () => {
               </div>
             </div>
           </div>
+
+          <style>{`
+            .pd-main-grid {
+              display: grid;
+              grid-template-columns: 1fr 1.35fr;
+              gap: 14px;
+              align-items: start;
+            }
+            .pd-left-col {
+              display: flex;
+              flex-direction: column;
+              gap: 14px;
+            }
+            .pd-card-head {
+              padding: 11px 16px;
+              font-weight: 700;
+              font-size: 0.84rem;
+              border-bottom: 1.5px solid #CBD5E1;
+              color: #0F172A;
+              background: #F8FAFC;
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+            }
+            @media (max-width: 992px) {
+              .pd-main-grid {
+                grid-template-columns: 1fr;
+              }
+            }
+          `}</style>
 
         </div>
         <ToastContainer />
