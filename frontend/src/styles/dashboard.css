@@ -2595,13 +2595,27 @@
 
   .mgmt-table {
     table-layout: auto !important;
+    width: 100% !important;
   }
 
-  .mgmt-table thead th,
-  .mgmt-table tbody td {
+  .mgmt-table thead th {
     white-space: nowrap !important;
+    padding: 11px 10px !important;
+    font-size: 0.72rem !important;
+  }
+
+  .mgmt-table tbody td {
+    white-space: normal !important;
+    word-break: break-word;
     overflow: visible !important;
     text-overflow: clip !important;
+    padding: 10px 10px !important;
+    font-size: 0.8rem !important;
+  }
+
+  .mgmt-table tbody td:first-child,
+  .mgmt-table tbody td:last-child {
+    white-space: nowrap !important;
   }
 
   .dash-header,
@@ -2632,12 +2646,26 @@
   width: 100% !important;
 }
 
-.dense-table-wrap .table thead th,
-.dense-table-wrap .table tbody td {
+.dense-table-wrap .table thead th {
   white-space: nowrap !important;
   overflow: visible !important;
   text-overflow: clip !important;
-  padding: 11px 14px !important;
+  padding: 11px 10px !important;
+  font-size: 0.72rem !important;
+}
+
+.dense-table-wrap .table tbody td {
+  white-space: normal !important;
+  word-break: break-word;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  padding: 10px 10px !important;
+  font-size: 0.8rem !important;
+}
+
+.dense-table-wrap .table tbody td:first-child,
+.dense-table-wrap .table tbody td:last-child {
+  white-space: nowrap !important;
 }
 
 .dense-table-wrap .table tbody td .btn {
