@@ -255,20 +255,53 @@
 .mgmt-badge.warning { background: rgba(245,158,11,0.12);  color: #d97706; }
 
 .app-global-footer {
-  text-align: center;
-  padding: 12px 16px;
-  font-size: 0.78rem;
-  color: #64748B;
-  border-top: 1px solid #E2E8F0;
-  background: #F8FAFC;
+  position: fixed;
+  bottom: 0;
+  left: var(--sidebar-width, 260px);
+  right: 0;
+  z-index: 900;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  font-size: 0.8rem;
+  font-weight: 500;
+  color: #CBD5E1;
+  background: #0F172A;
+  border-top: 2px solid #1D4ED8;
+  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.22);
+}
+.app-global-footer .app-footer-brand {
+  color: #FFFFFF;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+.app-global-footer .app-footer-brand i {
+  color: #60A5FA;
+}
+.app-global-footer .app-footer-sep {
+  color: #475569;
 }
 .app-global-footer a {
-  color: #1D4ED8;
+  color: #60A5FA;
   font-weight: 700;
   text-decoration: none;
 }
 .app-global-footer a:hover {
+  color: #93C5FD;
   text-decoration: underline;
+}
+.with-sidebar {
+  padding-bottom: 52px !important;
+}
+@media (max-width: 768px) {
+  .app-global-footer {
+    left: 0;
+    font-size: 0.74rem;
+    padding: 8px 12px;
+  }
 }
 
 /* ── Primary action button (Add New) ── */

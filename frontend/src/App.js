@@ -357,9 +357,13 @@ function AppLayout() {
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
         {!isAuthPage && (
-          <footer className="with-sidebar app-global-footer">
+          <footer className="app-global-footer">
+            <span className="app-footer-brand">
+              <i className="fas fa-shield-alt me-1"></i> Crime Management System
+            </span>
+            <span className="app-footer-sep">•</span>
             <span>
-              @2026 made by{' '}
+              © 2026 Made by{' '}
               <a href="https://pritamrangari.me" target="_blank" rel="noopener noreferrer">
                 Pritam Rangari
               </a>
