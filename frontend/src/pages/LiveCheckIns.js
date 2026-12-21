@@ -35,7 +35,7 @@ const LiveCheckIns = () => {
   const canViewAll = role === 'Admin' || role === 'Police';
 
   const [checkIns, setCheckIns] = useState([]);
-  const [loading, setLoading] = useState(canViewAll);
+  const [loading, setLoading] = useState(true);
   const [sharing, setSharing] = useState(false);
   const [note, setNote] = useState('');
   const [pincode, setPincode] = useState('');
@@ -44,7 +44,6 @@ const LiveCheckIns = () => {
   const [error, setError] = useState('');
 
   const fetchCheckIns = async () => {
-    if (!canViewAll) return;
     setLoading(true);
     try {
       const res = await advancedAPI.getCheckIns();
@@ -98,7 +97,7 @@ const LiveCheckIns = () => {
           setMyLastCheckIn(res.data.data);
           setNote('');
           toast.success(`Check-in recorded for PIN ${cleanPin} (${shortPlace || 'India'})!`);
-          if (canViewAll) fetchCheckIns();
+          fetchCheckIns();
         }
       } catch (err) {
         setError(err.response?.data?.message || 'Failed to resolve pincode or save check-in');
@@ -131,7 +130,7 @@ const LiveCheckIns = () => {
             setMyLastCheckIn(res.data.data);
             setNote('');
             toast.success('Live GPS check-in recorded!');
-            if (canViewAll) fetchCheckIns();
+            fetchCheckIns();
           }
         } catch (err) {
           setError(err.response?.data?.message || 'Failed to save GPS check-in');
@@ -215,7 +214,7 @@ const LiveCheckIns = () => {
 
           {error && <Alert variant="danger" dismissible onClose={() => setError('')} className="mb-0">{error}</Alert>}
 
-          <div className="lc-main-grid">
+          <div className="lc-main-grid" style={!canViewAll ? { gridTemplateColumns: '1fr' } : undefined}>
             {/* Map */}
             <div className="bento-card" style={{ padding: 0, overflow: 'hidden' }}>
               <div className="lc-card-head">

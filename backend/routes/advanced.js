@@ -748,20 +748,25 @@ router.post('/checkin', verifyToken, (req, res) => {
   });
 });
 
-router.get('/checkins', verifyToken, requireRole('Admin', 'Police'), (req, res) => {
+router.get('/checkins', verifyToken, (req, res) => {
   ensureCheckinTable(req.db, (tableErr) => {
     if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
-    req.db.all(
-      `SELECT id, user_id, username, role, station_id, latitude, longitude, accuracy, note, created_at
-       FROM location_checkins
-       ORDER BY id DESC
-       LIMIT 50`,
-      [],
-      (err, rows) => {
-        if (err) return res.status(500).json({ status: 'error', message: 'Database error' });
-        res.json({ status: 'success', data: rows || [] });
-      }
-    );
+    const isStaff = req.user.role === 'Admin' || req.user.role === 'Police';
+    const sql = isStaff
+      ? `SELECT id, user_id, username, role, station_id, latitude, longitude, accuracy, note, created_at
+         FROM location_checkins
+         ORDER BY id DESC
+         LIMIT 50`
+      : `SELECT id, user_id, username, role, station_id, latitude, longitude, accuracy, note, created_at
+         FROM location_checkins
+         WHERE user_id = ?
+         ORDER BY id DESC
+         LIMIT 20`;
+    const params = isStaff ? [] : [req.user.id];
+    req.db.all(sql, params, (err, rows) => {
+      if (err) return res.status(500).json({ status: 'error', message: 'Database error' });
+      res.json({ status: 'success', data: rows || [] });
+    });
   });
 });
 
