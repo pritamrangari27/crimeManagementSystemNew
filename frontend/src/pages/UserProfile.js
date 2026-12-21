@@ -1,8 +1,7 @@
 import React, { useState, useEffect } from 'react';
-import { Container, Row, Col, Card, Button, Alert, Spinner, Badge } from 'react-bootstrap';
+import { Container, Alert, Badge } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
-import { getCurrentUser, getUserRole, updateAuthUser } from '../utils/authService';
-import { authAPI } from '../api/client';
+import { getCurrentUser, getUserRole } from '../utils/authService';
 import Sidebar from '../components/Sidebar';
 import ChangePasswordModal from '../components/ChangePasswordModal';
 import EditProfileModal from '../components/EditProfileModal';
@@ -18,8 +17,6 @@ const UserProfile = () => {
   const [showChangePassword, setShowChangePassword] = useState(false);
   const [showEditProfile, setShowEditProfile] = useState(false);
 
-
-
   useEffect(() => {
     if (!user || !role) { navigate('/login', { replace: true }); return; }
     if (role !== 'User') { navigate('/user/dashboard', { replace: true }); return; }
@@ -33,132 +30,416 @@ const UserProfile = () => {
     return <div className="text-center py-5">Verifying authentication...</div>;
   }
 
-  const infoItemStyle = {
-    display: 'flex', alignItems: 'center', gap: '12px',
-    padding: '10px 14px', borderRadius: '10px',
-    background: '#f8fafc', border: '1px solid #e2e8f0',
-    transition: 'all 0.25s ease',
-  };
-  const iconCircleStyle = (color) => ({
-    width: 34, height: 34, borderRadius: '50%',
-    background: `${color}15`, display: 'flex',
-    alignItems: 'center', justifyContent: 'center',
-    flexShrink: 0, color, fontSize: '0.85rem',
-  });
+  const personalFields = [
+    { label: 'Username', value: user.username, icon: 'fas fa-user', color: '#1D4ED8' },
+    { label: 'Email Address', value: user.email, icon: 'fas fa-envelope', color: '#0284C7' },
+    { label: 'Phone Number', value: user.phone || 'Not provided', muted: !user.phone, icon: 'fas fa-phone', color: '#059669' },
+    { label: 'Residential Address', value: user.address || 'Not provided', muted: !user.address, icon: 'fas fa-map-marker-alt', color: '#D97706' },
+  ];
+
+  const accountFields = [
+    { label: 'Account Role', value: 'Citizen / Regular User', icon: 'fas fa-id-badge' },
+    { label: 'Verification Status', value: 'Verified & Active', icon: 'fas fa-shield-alt', badge: true },
+    { label: 'Member Since', value: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }), icon: 'fas fa-calendar-check' },
+  ];
 
   return (
     <>
       <Sidebar />
       <div className="with-sidebar">
-      <Container fluid className="mgmt-container" style={{ background: '#ffffff' }}>
-        {/* ── Page header ── */}
-        <div className="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap"
-          style={{ animation: 'fadeIn 0.35s cubic-bezier(.4,0,.2,1) both' }}>
-          <div>
-            <h2 className="fw-bold mb-0" style={{ color: '#1a1a1a', fontSize: '1.3rem' }}>
-              <i className="fas fa-user-circle me-2" style={{ color: '#0ea5e9' }}></i>My Profile
-            </h2>
-            <p className="text-muted mb-0" style={{ fontSize: '0.8rem' }}>Manage your account settings and personal information</p>
+        <Container fluid className="mgmt-container up-page">
+          {/* ── Page Header ── */}
+          <div className="dash-header up-header">
+            <div>
+              <h2><i className="fas fa-user-circle me-2" style={{ color: '#1D4ED8' }}></i>My Profile</h2>
+              <p>Manage your personal details, contact information, and account security.</p>
+            </div>
+            <button type="button" className="up-btn up-btn-ghost" onClick={() => navigate(-1)}>
+              <i className="fas fa-arrow-left"></i> Back
+            </button>
           </div>
-          <Button variant="outline-secondary" size="sm" onClick={() => navigate(-1)} className="fw-bold">
-            <i className="fas fa-arrow-left me-1"></i>Back
-          </Button>
-        </div>
 
-        {/* ── Alerts ── */}
-        {error && <Alert variant="danger" dismissible onClose={() => setError('')} className="py-2 mb-2" style={{ fontSize: '0.85rem', animation: 'fadeInDown 0.3s ease both' }}>{error}</Alert>}
-        {success && <Alert variant="success" dismissible onClose={() => setSuccess('')} className="py-2 mb-2" style={{ fontSize: '0.85rem', animation: 'fadeInDown 0.3s ease both' }}>{success}</Alert>}
+          {/* ── Alerts ── */}
+          {error && (
+            <Alert variant="danger" dismissible onClose={() => setError('')} className="py-2 mb-0" style={{ fontSize: '0.85rem' }}>
+              {error}
+            </Alert>
+          )}
+          {success && (
+            <Alert variant="success" dismissible onClose={() => setSuccess('')} className="py-2 mb-0" style={{ fontSize: '0.85rem' }}>
+              {success}
+            </Alert>
+          )}
 
-        {/* ── Unified profile card ── */}
-        <Card className="border-0 overflow-hidden" style={{ borderRadius: '16px', boxShadow: '0 4px 24px rgba(14,165,233,0.10)', animation: 'fadeInUp 0.45s cubic-bezier(.4,0,.2,1) both' }}>
-          {/* ── Gradient banner + avatar ── */}
-          <div style={{ background: 'linear-gradient(135deg, #0ea5e9 0%, #0284c7 50%, #0369a1 100%)', padding: '28px 28px 48px', position: 'relative' }}>
-            <div style={{ position: 'absolute', top: -30, right: -30, width: 120, height: 120, borderRadius: '50%', background: 'rgba(255,255,255,0.06)' }} />
-            <div style={{ position: 'absolute', bottom: -20, left: '40%', width: 80, height: 80, borderRadius: '50%', background: 'rgba(255,255,255,0.04)' }} />
-            <div className="d-flex align-items-center gap-3 position-relative" style={{ zIndex: 1 }}>
-              <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'rgba(255,255,255,0.18)', border: '3px solid rgba(255,255,255,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.6rem', fontWeight: 700, color: '#fff', flexShrink: 0, animation: 'scaleIn 0.5s cubic-bezier(.34,1.56,.64,1) 0.15s both' }}>
-                {getInitials()}
+          {/* ── 2-Column Profile Layout ── */}
+          <div className="up-grid">
+            {/* Left Column: Identity Card */}
+            <div className="up-card up-identity-card">
+              <div className="up-identity-banner">
+                <div className="up-avatar">{getInitials()}</div>
+                <div className="up-identity-meta">
+                  <h3>{user.username}</h3>
+                  <p><i className="fas fa-envelope me-1"></i>{user.email}</p>
+                  <div className="up-badges">
+                    <Badge pill className="up-badge-role">
+                      <i className="fas fa-user me-1"></i>Citizen
+                    </Badge>
+                    <Badge pill bg="success" className="up-badge-status">
+                      <i className="fas fa-check-circle me-1"></i>Verified
+                    </Badge>
+                  </div>
+                </div>
               </div>
-              <div className="text-white">
-                <h4 className="fw-bold mb-1" style={{ fontSize: '1.2rem', letterSpacing: '-0.3px' }}>{user?.username}</h4>
-                <span style={{ opacity: 0.85, fontSize: '0.82rem' }}><i className="fas fa-envelope me-1"></i> {user?.email}</span>
-                <div className="d-flex gap-2 mt-2 flex-wrap">
-                  <Badge pill style={{ background: 'rgba(255,255,255,0.2)', fontSize: '0.72rem', padding: '5px 10px' }}>
-                    <i className="fas fa-user me-1"></i> Active User
-                  </Badge>
-                  <Badge pill bg="success" style={{ fontSize: '0.72rem', padding: '5px 10px' }}>
-                    <i className="fas fa-check-circle me-1"></i> Verified
-                  </Badge>
+
+              <div className="up-identity-body">
+                <div className="up-account-list">
+                  {accountFields.map((item, idx) => (
+                    <div key={idx} className="up-account-row">
+                      <span className="up-account-label">
+                        <i className={`${item.icon} me-2`}></i>{item.label}
+                      </span>
+                      <span className={`up-account-val ${item.badge ? 'is-active' : ''}`}>
+                        {item.value}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="up-actions">
+                  <button
+                    type="button"
+                    className="up-btn up-btn-primary"
+                    onClick={() => setShowEditProfile(true)}
+                  >
+                    <i className="fas fa-edit"></i> Edit Profile
+                  </button>
+                  <button
+                    type="button"
+                    className="up-btn up-btn-outline"
+                    onClick={() => setShowChangePassword(true)}
+                  >
+                    <i className="fas fa-key"></i> Change Password
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column: Personal Details & Security */}
+            <div className="up-right-col">
+              <div className="up-card">
+                <div className="up-card-head">
+                  <h4><i className="fas fa-address-card me-2" style={{ color: '#1D4ED8' }}></i>Personal Information</h4>
+                  <button
+                    type="button"
+                    className="up-inline-link"
+                    onClick={() => setShowEditProfile(true)}
+                  >
+                    Update Details
+                  </button>
+                </div>
+                <div className="up-details-grid">
+                  {personalFields.map((item, i) => (
+                    <div key={i} className="up-detail-box">
+                      <div className="up-detail-icon" style={{ background: `${item.color}15`, color: item.color }}>
+                        <i className={item.icon}></i>
+                      </div>
+                      <div className="up-detail-content">
+                        <span className="up-detail-label">{item.label}</span>
+                        <span className={`up-detail-value ${item.muted ? 'is-muted' : ''}`}>
+                          {item.value}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <div className="up-card up-security-card">
+                <div className="up-card-head">
+                  <h4><i className="fas fa-lock me-2" style={{ color: '#059669' }}></i>Account &amp; Security</h4>
+                </div>
+                <div className="up-security-row">
+                  <div>
+                    <div className="up-security-title">Password &amp; Authentication</div>
+                    <div className="up-security-desc">Protected with bcrypt hashing and JWT session tokens.</div>
+                  </div>
+                  <button
+                    type="button"
+                    className="up-btn up-btn-ghost"
+                    onClick={() => setShowChangePassword(true)}
+                  >
+                    Update Password
+                  </button>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* ── Card body ── */}
-          <Card.Body className="p-0" style={{ marginTop: '-20px', position: 'relative', zIndex: 2 }}>
-            <div style={{ background: '#fff', borderRadius: '16px 16px 0 0', padding: '24px 28px 20px' }}>
-              {/* Info grid - Desktop */}
-              <div className="d-none d-md-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '10px' }}>
-                {[
-                  { label: 'Username', value: user.username, icon: 'fas fa-user', color: '#0ea5e9' },
-                  { label: 'Email', value: user.email, icon: 'fas fa-envelope', color: '#0ea5e9' },
-                  { label: 'Phone', value: user.phone || <span style={{ color: '#94a3b8' }}>Not provided</span>, icon: 'fas fa-phone', color: '#10b981' },
-                  { label: 'Address', value: user.address || <span style={{ color: '#94a3b8' }}>Not provided</span>, icon: 'fas fa-map-marker-alt', color: '#f59e0b' },
-                  { label: 'Account Type', value: <Badge bg="info" style={{ fontSize: '0.72rem', padding: '3px 8px' }}><i className="fas fa-user me-1"></i>Regular User</Badge>, icon: 'fas fa-id-card', color: '#06b6d4' },
-                  { label: 'Status', value: <Badge bg="success" style={{ fontSize: '0.72rem', padding: '3px 8px' }}><i className="fas fa-check-circle me-1"></i>Active</Badge>, icon: 'fas fa-heartbeat', color: '#10b981' },
-                  { label: 'Member Since', value: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }), icon: 'fas fa-calendar-check', color: '#f59e0b' },
-                ].map((item, i) => (
-                  <div key={i} style={{ ...infoItemStyle, animation: `fadeInUp 0.4s cubic-bezier(.4,0,.2,1) ${0.05 + i * 0.06}s both` }} className="profile-info-item">
-                    <div style={iconCircleStyle(item.color)}><i className={item.icon}></i></div>
-                    <div>
-                      <div style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>{item.label}</div>
-                      <div style={{ fontSize: '0.88rem', fontWeight: 600, color: '#1e293b' }}>{item.value}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Info grid - Mobile (2x2) */}
-              <div className="d-md-none" style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: '12px' }}>
-                {[
-                  { label: 'Username', value: user.username, icon: 'fas fa-user', color: '#0ea5e9' },
-                  { label: 'Phone', value: user.phone || <span style={{ color: '#94a3b8' }}>Not provided</span>, icon: 'fas fa-phone', color: '#10b981' },
-                  { label: 'Account Type', value: <Badge bg="info" style={{ fontSize: '0.7rem', padding: '3px 6px' }}><i className="fas fa-user me-1"></i>Regular User</Badge>, icon: 'fas fa-id-card', color: '#06b6d4' },
-                  { label: 'Member Since', value: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }), icon: 'fas fa-calendar-check', color: '#f59e0b' },
-                ].map((item, i) => (
-                  <div key={i} style={{ ...infoItemStyle, animation: `fadeInUp 0.4s cubic-bezier(.4,0,.2,1) ${0.05 + i * 0.06}s both`, padding: '8px 12px' }} className="profile-info-item">
-                    <div style={{...iconCircleStyle(item.color), width: 30, height: 30, fontSize: '0.7rem'}}><i className={item.icon}></i></div>
-                    <div style={{ minWidth: 0 }}>
-                      <div style={{ fontSize: '0.6rem', color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.3px' }}>{item.label}</div>
-                      <div style={{ fontSize: '0.75rem', fontWeight: 600, color: '#1e293b', wordBreak: 'break-word' }}>{item.value}</div>
-                    </div>
-                  </div>
-                ))}
-              </div>
-
-              {/* Action buttons */}
-              <div className="d-flex gap-2 flex-wrap mt-3 pt-3" style={{ borderTop: '1px solid #f1f5f9', justifyContent: 'center' }}>
-                <Button size="sm" className="fw-bold" onClick={() => setShowEditProfile(true)}
-                  style={{ background: 'linear-gradient(135deg, #0ea5e9, #0284c7)', border: 'none', borderRadius: 8, fontSize: '0.75rem', padding: '6px 14px' }}>
-                  <i className="fas fa-edit me-1"></i>Edit
-                </Button>
-                <Button size="sm" className="fw-bold" onClick={() => setShowChangePassword(true)}
-                  style={{ background: 'linear-gradient(135deg, #ef4444, #dc2626)', border: 'none', borderRadius: 8, fontSize: '0.75rem', padding: '6px 14px' }}>
-                  <i className="fas fa-key me-1"></i>Password
-                </Button>
-              </div>
-            </div>
-          </Card.Body>
-        </Card>
-
-        <style>{`
-          .profile-info-item:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(14,165,233,0.10);
-            border-color: #0ea5e9 !important;
-          }
-        `}</style>
-      </Container>
+          <style>{`
+            .up-page .up-btn {
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              gap: 6px;
+              width: auto !important;
+              padding: 8px 14px;
+              border-radius: 8px;
+              font-size: 0.84rem;
+              font-weight: 600;
+              text-transform: none !important;
+              cursor: pointer;
+              border: 1.5px solid transparent;
+              transition: all 0.2s ease;
+              white-space: nowrap;
+            }
+            .up-page .up-btn-primary {
+              background: #1D4ED8;
+              color: #FFFFFF;
+              flex: 1;
+            }
+            .up-page .up-btn-primary:hover {
+              background: #1E40AF;
+            }
+            .up-page .up-btn-outline {
+              background: #FFFFFF;
+              color: #0F172A;
+              border-color: #CBD5E1;
+              flex: 1;
+            }
+            .up-page .up-btn-outline:hover {
+              border-color: #1D4ED8;
+              color: #1D4ED8;
+              background: #EFF6FF;
+            }
+            .up-page .up-btn-ghost {
+              background: #F8FAFC;
+              color: #1E293B;
+              border-color: #CBD5E1;
+            }
+            .up-page .up-btn-ghost:hover {
+              background: #E2E8F0;
+            }
+            .up-grid {
+              display: grid;
+              grid-template-columns: 360px 1fr;
+              gap: 16px;
+              align-items: start;
+            }
+            .up-right-col {
+              display: flex;
+              flex-direction: column;
+              gap: 16px;
+            }
+            .up-card {
+              background: #FFFFFF;
+              border: 1.5px solid #CBD5E1;
+              border-radius: 14px;
+              box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+              overflow: hidden;
+            }
+            .up-identity-banner {
+              background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%);
+              padding: 24px 20px;
+              display: flex;
+              align-items: center;
+              gap: 16px;
+              border-bottom: 1.5px solid #1E293B;
+            }
+            .up-avatar {
+              width: 64px;
+              height: 64px;
+              border-radius: 50%;
+              background: rgba(255, 255, 255, 0.14);
+              border: 2.5px solid rgba(147, 197, 253, 0.7);
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-size: 1.35rem;
+              font-weight: 800;
+              color: #FFFFFF;
+              flex-shrink: 0;
+            }
+            .up-identity-meta h3 {
+              margin: 0 0 2px;
+              font-size: 1.15rem;
+              font-weight: 700;
+              color: #FFFFFF;
+            }
+            .up-identity-meta p {
+              margin: 0 0 8px;
+              font-size: 0.82rem;
+              color: #CBD5E1;
+              word-break: break-all;
+            }
+            .up-badges {
+              display: flex;
+              gap: 6px;
+              flex-wrap: wrap;
+            }
+            .up-badge-role {
+              background: rgba(59, 130, 246, 0.25) !important;
+              border: 1px solid rgba(147, 197, 253, 0.4);
+              color: #DBEAFE !important;
+              font-size: 0.72rem;
+              padding: 4px 10px;
+            }
+            .up-badge-status {
+              font-size: 0.72rem;
+              padding: 4px 10px;
+            }
+            .up-identity-body {
+              padding: 18px 20px;
+            }
+            .up-account-list {
+              display: flex;
+              flex-direction: column;
+              gap: 10px;
+              margin-bottom: 18px;
+            }
+            .up-account-row {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              gap: 8px;
+              padding: 9px 12px;
+              background: #F8FAFC;
+              border: 1px solid #E2E8F0;
+              border-radius: 8px;
+              font-size: 0.82rem;
+            }
+            .up-account-label {
+              color: #475569;
+              font-weight: 600;
+            }
+            .up-account-val {
+              color: #0F172A;
+              font-weight: 700;
+              text-align: right;
+            }
+            .up-account-val.is-active {
+              color: #059669;
+            }
+            .up-actions {
+              display: flex;
+              gap: 10px;
+              flex-wrap: wrap;
+            }
+            .up-card-head {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              padding: 14px 20px;
+              background: #F8FAFC;
+              border-bottom: 1.5px solid #CBD5E1;
+            }
+            .up-card-head h4 {
+              margin: 0;
+              font-size: 0.95rem;
+              font-weight: 700;
+              color: #0F172A;
+            }
+            .up-inline-link {
+              background: none;
+              border: none;
+              color: #1D4ED8;
+              font-size: 0.82rem;
+              font-weight: 600;
+              cursor: pointer;
+              padding: 0;
+              width: auto !important;
+            }
+            .up-inline-link:hover {
+              text-decoration: underline;
+            }
+            .up-details-grid {
+              display: grid;
+              grid-template-columns: repeat(2, 1fr);
+              gap: 12px;
+              padding: 18px 20px;
+            }
+            .up-detail-box {
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              padding: 12px 14px;
+              background: #F8FAFC;
+              border: 1.5px solid #E2E8F0;
+              border-radius: 10px;
+              transition: border-color 0.2s ease, background-color 0.2s ease;
+            }
+            .up-detail-box:hover {
+              border-color: #93C5FD;
+              background: #FFFFFF;
+            }
+            .up-detail-icon {
+              width: 38px;
+              height: 38px;
+              border-radius: 10px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-size: 0.95rem;
+              flex-shrink: 0;
+            }
+            .up-detail-content {
+              display: flex;
+              flex-direction: column;
+              min-width: 0;
+            }
+            .up-detail-label {
+              font-size: 0.7rem;
+              font-weight: 700;
+              text-transform: uppercase;
+              letter-spacing: 0.05em;
+              color: #64748B;
+              margin-bottom: 2px;
+            }
+            .up-detail-value {
+              font-size: 0.9rem;
+              font-weight: 600;
+              color: #0F172A;
+              word-break: break-word;
+            }
+            .up-detail-value.is-muted {
+              color: #94A3B8;
+              font-weight: 500;
+            }
+            .up-security-row {
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 14px;
+              padding: 16px 20px;
+              flex-wrap: wrap;
+            }
+            .up-security-title {
+              font-size: 0.9rem;
+              font-weight: 700;
+              color: #0F172A;
+            }
+            .up-security-desc {
+              font-size: 0.82rem;
+              color: #475569;
+              margin-top: 2px;
+            }
+            @media (max-width: 992px) {
+              .up-grid {
+                grid-template-columns: 1fr;
+              }
+            }
+            @media (max-width: 600px) {
+              .up-details-grid {
+                grid-template-columns: 1fr;
+              }
+              .up-actions {
+                flex-direction: column;
+              }
+              .up-page .up-actions .up-btn {
+                width: 100% !important;
+              }
+            }
+          `}</style>
+        </Container>
       </div>
 
       {/* Modals */}
