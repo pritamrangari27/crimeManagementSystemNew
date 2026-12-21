@@ -898,6 +898,17 @@ async function runMigrations(db) {
         await new Promise(r => db.run(`UPDATE firs SET complainant_phone = ? WHERE complainant_phone = ?`, [newP, oldP], r));
       }
 
+      // Unconditionally clean any leftover dummy complainant_phone in firs (e.g. 8888888888)
+      const testUser = users.find(u => u.username === 'testuser123');
+      const fallbackRealPhone = (testUser && !isDummyPhone(testUser.phone)) ? testUser.phone : '9819234501';
+      await new Promise(r => db.run(
+        `UPDATE firs SET complainant_phone = ? WHERE complainant_phone IN ('8888888888','9999999999','1111111111','7777777777','6666666666')`,
+        [fallbackRealPhone],
+        r
+      ));
+      await new Promise(r => db.run(`UPDATE firs SET complainant_phone = '9819234502' WHERE complainant_phone = '8888888887'`, [], r));
+      await new Promise(r => db.run(`UPDATE firs SET complainant_phone = '9819234503' WHERE complainant_phone = '8888888886'`, [], r));
+
       // Ensure police table also has realistic unique phone numbers
       db.all(`SELECT id, police_id, phone FROM police ORDER BY id ASC`, [], async (pErr, officers) => {
         if (!pErr && officers) {
