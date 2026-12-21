@@ -190,6 +190,9 @@
    HERO SECTION (Asymmetric 2-Column Laptop -> Stacked Mobile)
    ============================================================ */
 .landing-page .lp-hero {
+  flex: 1;
+  display: flex;
+  align-items: center;
   background:
     radial-gradient(circle at 85% 15%, rgba(29, 78, 216, 0.08), transparent 45%),
     radial-gradient(circle at 15% 85%, rgba(217, 119, 6, 0.06), transparent 40%),
