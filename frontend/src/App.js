@@ -356,6 +356,16 @@ function AppLayout() {
           {/* Redirect */}
           <Route path="*" element={<Navigate to="/" />} />
         </Routes>
+        {!isAuthPage && (
+          <footer className="with-sidebar app-global-footer">
+            <span>
+              @2026 made by{' '}
+              <a href="https://pritamrangari.me" target="_blank" rel="noopener noreferrer">
+                Pritam Rangari
+              </a>
+            </span>
+          </footer>
+        )}
         {!isAuthPage && <Chatbot />}
       </>
     );

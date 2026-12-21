@@ -254,6 +254,23 @@
 .mgmt-badge.info    { background: rgba(6,182,212,0.12);   color: #0891b2; }
 .mgmt-badge.warning { background: rgba(245,158,11,0.12);  color: #d97706; }
 
+.app-global-footer {
+  text-align: center;
+  padding: 12px 16px;
+  font-size: 0.78rem;
+  color: #64748B;
+  border-top: 1px solid #E2E8F0;
+  background: #F8FAFC;
+}
+.app-global-footer a {
+  color: #1D4ED8;
+  font-weight: 700;
+  text-decoration: none;
+}
+.app-global-footer a:hover {
+  text-decoration: underline;
+}
+
 /* ── Primary action button (Add New) ── */
 .mgmt-btn-primary {
   background: linear-gradient(135deg, #10b981 0%, #059669 100%);
