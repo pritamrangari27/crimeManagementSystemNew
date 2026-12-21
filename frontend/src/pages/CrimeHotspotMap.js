@@ -62,11 +62,25 @@ const HeatmapLayer = ({ points, visible }) => {
 
     if (points.length === 0) return;
 
-    const heatData = points.map(p => [p.latitude, p.longitude, 0.6]);
+    const heatData = points
+      .map(p => [Number(p.latitude), Number(p.longitude), 0.9])
+      .filter(([lat, lng]) => Number.isFinite(lat) && Number.isFinite(lng));
+    if (heatData.length === 0) return;
+
     if (heatRef.current) map.removeLayer(heatRef.current);
     heatRef.current = L.heatLayer(heatData, {
-      radius: 30, blur: 20, maxZoom: 17, max: 1.0,
-      gradient: { 0.2: '#2ecc71', 0.4: '#f1c40f', 0.6: '#e67e22', 0.8: '#e74c3c', 1.0: '#8e44ad' }
+      radius: 34,
+      blur: 18,
+      minOpacity: 0.45,
+      maxZoom: 12,
+      max: 0.8,
+      gradient: {
+        0.15: '#3b82f6',
+        0.35: '#22c55e',
+        0.55: '#eab308',
+        0.75: '#f97316',
+        0.95: '#ef4444'
+      }
     }).addTo(map);
 
     return () => {
