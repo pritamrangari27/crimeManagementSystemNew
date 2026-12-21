@@ -4,8 +4,11 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import Sidebar from '../components/Sidebar';
+import ShareLocationModal from '../components/ShareLocationModal';
 import { firsAPI, stationsAPI } from '../api/client';
 import { CRIME_TYPES } from '../constants/crimeTypes';
+import { downloadCSV } from '../utils/csvExport';
+import { downloadRecordPDF } from '../utils/pdfExport';
 import '../styles/forms.css';
 import '../styles/dashboard.css';
 
@@ -22,6 +25,7 @@ const UserFIRList = () => {
   const [sortBy, setSortBy] = useState('date');
   const [viewingFIR, setViewingFIR] = useState(null);
   const [showViewModal, setShowViewModal] = useState(false);
+  const [showGpsModal, setShowGpsModal] = useState(false);
 
   // FIR Form state
   const [showFIRModal, setShowFIRModal] = useState(false);
@@ -231,6 +235,40 @@ const UserFIRList = () => {
     { label: 'Rejected',    value: stats.rejected,   color: '#ef4444', icon: 'fas fa-times-circle', bg: 'rgba(239,68,68,0.10)' },
   ];
 
+  const firColumns = [
+    { label: 'FIR Number', value: (f) => f.fir_number || `FIR-${String(f.id).padStart(4, '0')}` },
+    { label: 'Crime Type', key: 'crime_type' },
+    { label: 'Status', key: 'status' },
+    { label: 'Complainant', value: (f) => f.name || f.complainant_name || '' },
+    { label: 'Accused', value: (f) => f.accused || f.accused_name || '' },
+    { label: 'Location', key: 'location' },
+    { label: 'Station', key: 'station_name' },
+    { label: 'Crime Date', key: 'crime_date' },
+    { label: 'Crime Time', key: 'crime_time' },
+    { label: 'Description', key: 'crime_description' },
+  ];
+
+  const handleDownloadAllCSV = () => {
+    if (filteredFirs.length === 0) {
+      toast.info('No FIR records to download');
+      return;
+    }
+    downloadCSV(filteredFirs, firColumns, 'my_firs_data.csv');
+    toast.success(`Downloaded ${filteredFirs.length} FIR records`);
+  };
+
+  const handleDownloadOnePDF = (fir) => {
+    const code = fir.fir_number || `FIR-${String(fir.id).padStart(4, '0')}`;
+    const safeName = code.replace(/[^a-z0-9_-]+/gi, '_');
+    downloadRecordPDF({
+      title: `FIR Report — ${code}`,
+      subtitle: `Crime Type: ${fir.crime_type || 'N/A'} | Status: ${fir.status || 'Pending'}`,
+      row: fir,
+      columns: firColumns,
+      filename: `${safeName}_record.pdf`,
+    });
+  };
+
   return (
     <>
       <Sidebar />
@@ -263,6 +301,22 @@ const UserFIRList = () => {
               style={{ padding: '6px 12px', fontSize: '0.85rem' }}
             >
               <i className="fas fa-arrow-left me-1"></i> Back
+            </button>
+            <button
+              className="mgmt-btn-back"
+              onClick={() => setShowGpsModal(true)}
+              style={{ padding: '6px 12px', fontSize: '0.85rem' }}
+              title="Update Location & Live GPS"
+            >
+              <i className="fas fa-map-marker-alt me-1" style={{ color: '#1D4ED8' }}></i> Location
+            </button>
+            <button
+              className="mgmt-btn-back"
+              onClick={handleDownloadAllCSV}
+              style={{ padding: '6px 12px', fontSize: '0.85rem' }}
+              title="Download all displayed FIRs as CSV"
+            >
+              <i className="fas fa-download me-1"></i> Download CSV
             </button>
             <button
               className="mgmt-btn-primary"
@@ -416,10 +470,17 @@ const UserFIRList = () => {
                         </span>
                       </td>
                       <td>
-                        <Button onClick={() => handleViewFIR(fir)} variant="info" size="sm"
-                          style={{ fontSize: '0.75rem', padding: '3px 10px', borderRadius: 6 }}>
-                          <i className="fas fa-eye me-1"></i>View
-                        </Button>
+                        <div className="mgmt-actions">
+                          <Button onClick={() => handleViewFIR(fir)} variant="info" size="sm"
+                            style={{ fontSize: '0.75rem', padding: '3px 10px', borderRadius: 6 }}>
+                            <i className="fas fa-eye me-1"></i>View
+                          </Button>
+                          <Button onClick={() => handleDownloadOnePDF(fir)} variant="outline-secondary" size="sm"
+                            title="Download FIR as PDF"
+                            style={{ fontSize: '0.75rem', padding: '3px 10px', borderRadius: 6 }}>
+                            <i className="fas fa-file-pdf me-1"></i>PDF
+                          </Button>
+                        </div>
                       </td>
                     </tr>
                   ))}
@@ -611,6 +672,7 @@ const UserFIRList = () => {
         </Modal>
       </Container>
       </div>
+      <ShareLocationModal show={showGpsModal} onHide={() => setShowGpsModal(false)} user={user} />
       <ToastContainer position="top-right" autoClose={3000} />
     </>
   );
