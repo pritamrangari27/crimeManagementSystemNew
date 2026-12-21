@@ -408,7 +408,7 @@ const CrimeHotspotMap = () => {
               background-color: #FFFFFF;
             }
             .chm-map-wrap {
-              height: clamp(380px, calc(100vh - 295px), 620px);
+              height: clamp(300px, calc(100vh - 315px), 540px);
               width: 100%;
             }
             @media (max-width: 640px) {
