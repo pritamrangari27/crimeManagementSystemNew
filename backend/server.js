@@ -18,6 +18,7 @@ const chatbotRouter = require('./routes/chatbot');
 const notificationsRouter = require('./routes/notifications').router;
 const advancedRouter = require('./routes/advanced');
 const vehicleRouter = require('./routes/vehicle');
+const digilockerRouter = require('./routes/digilocker');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -100,6 +101,7 @@ app.use('/api/chatbot', chatbotRouter);
 app.use('/api/notifications', notificationsRouter);
 app.use('/api/advanced', advancedRouter);
 app.use('/api/vehicle', vehicleRouter);
+app.use('/api/digilocker', digilockerRouter);
 
 // Health check
 app.get('/api/health', (req, res) => {

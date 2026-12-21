@@ -1,0 +1,339 @@
+const express = require('express');
+const crypto = require('crypto');
+const router = express.Router();
+const { verifyToken, requireRole } = require('../utils/jwtAuth');
+
+// =========================================================================
+// Official API Setu / DigiLocker Sandbox OAuth 2.0 Configuration
+// Set real credentials in backend .env / Render Environment Variables
+// =========================================================================
+const DIGILOCKER_CLIENT_ID = process.env.DIGILOCKER_CLIENT_ID || '';
+const DIGILOCKER_CLIENT_SECRET = process.env.DIGILOCKER_CLIENT_SECRET || '';
+const DIGILOCKER_REDIRECT_URI = process.env.DIGILOCKER_REDIRECT_URI || '';
+const DIGILOCKER_AUTH_URL =
+  process.env.DIGILOCKER_AUTH_URL || 'https://digilocker.meripehchaan.gov.in/public/oauth2/1/authorize';
+const DIGILOCKER_TOKEN_URL =
+  process.env.DIGILOCKER_TOKEN_URL || 'https://digilocker.meripehchaan.gov.in/public/oauth2/2/token';
+const DIGILOCKER_ISSUED_DOCS_URL =
+  process.env.DIGILOCKER_ISSUED_DOCS_URL || 'https://digilocker.meripehchaan.gov.in/public/oauth2/2/files/issued';
+const DIGILOCKER_EKYC_URL =
+  process.env.DIGILOCKER_EKYC_URL || 'https://digilocker.meripehchaan.gov.in/public/oauth2/3/xml/eaadhaar';
+const FRONTEND_URL = process.env.FRONTEND_URL || 'https://crime-management-system-new.vercel.app';
+
+const isConfigured = () =>
+  Boolean(DIGILOCKER_CLIENT_ID && DIGILOCKER_CLIENT_SECRET && DIGILOCKER_REDIRECT_URI);
+
+let schemaInitialized = false;
+let schemaPromise = null;
+
+const ensureDigiLockerSchema = (db, cb) => {
+  if (schemaInitialized) return cb(null);
+  if (!schemaPromise) {
+    schemaPromise = new Promise((resolve, reject) => {
+      db.run(
+        `CREATE TABLE IF NOT EXISTS digilocker_states (
+          state VARCHAR(120) PRIMARY KEY,
+          user_id INTEGER NOT NULL,
+          code_verifier VARCHAR(180) NOT NULL,
+          return_to VARCHAR(255) DEFAULT '/profile',
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`,
+        (err1) => {
+          if (err1) {
+            schemaPromise = null;
+            return reject(err1);
+          }
+          db.run(
+            `CREATE TABLE IF NOT EXISTS digilocker_documents (
+              id SERIAL PRIMARY KEY,
+              user_id INTEGER NOT NULL,
+              doc_type VARCHAR(40) NOT NULL DEFAULT 'AADHAAR',
+              doc_uri VARCHAR(255),
+              doc_number_masked VARCHAR(60),
+              holder_name VARCHAR(180),
+              dob VARCHAR(40),
+              gender VARCHAR(20),
+              address TEXT,
+              file_link TEXT,
+              verification_status VARCHAR(40) DEFAULT 'Verified',
+              raw_metadata TEXT,
+              verified_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+              UNIQUE(user_id, doc_type)
+            )`,
+            (err2) => {
+              if (err2) {
+                schemaPromise = null;
+                return reject(err2);
+              }
+              schemaInitialized = true;
+              resolve();
+            }
+          );
+        }
+      );
+    });
+  }
+  schemaPromise.then(() => cb(null)).catch((err) => cb(err));
+};
+
+const base64UrlEncode = (buf) =>
+  buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+const createPKCE = () => {
+  const verifier = base64UrlEncode(crypto.randomBytes(32));
+  const challenge = base64UrlEncode(crypto.createHash('sha256').update(verifier).digest());
+  return { verifier, challenge };
+};
+
+// Simple XML attribute / tag parser for eAadhaar XML returned by DigiLocker
+const extractXMLValue = (xml, pattern) => {
+  const match = String(xml || '').match(pattern);
+  return match && match[1] ? match[1].trim() : '';
+};
+
+const parseEAadhaarXML = (xml) => {
+  const uid = extractXMLValue(xml, /uid="([^"]+)"/i);
+  const name = extractXMLValue(xml, /<Poi[^>]*name="([^"]+)"/i);
+  const dob = extractXMLValue(xml, /<Poi[^>]*dob="([^"]+)"/i);
+  const gender = extractXMLValue(xml, /<Poi[^>]*gender="([^"]+)"/i);
+  const poaParts = [
+    extractXMLValue(xml, /<Poa[^>]*house="([^"]+)"/i),
+    extractXMLValue(xml, /<Poa[^>]*street="([^"]+)"/i),
+    extractXMLValue(xml, /<Poa[^>]*loc="([^"]+)"/i),
+    extractXMLValue(xml, /<Poa[^>]*vtc="([^"]+)"/i),
+    extractXMLValue(xml, /<Poa[^>]*dist="([^"]+)"/i),
+    extractXMLValue(xml, /<Poa[^>]*state="([^"]+)"/i),
+    extractXMLValue(xml, /<Poa[^>]*pc="([^"]+)"/i),
+  ].filter(Boolean);
+
+  return {
+    doc_number_masked: uid ? `XXXX-XXXX-${uid.slice(-4)}` : 'Verified via DigiLocker',
+    holder_name: name || 'Verified Holder',
+    dob,
+    gender,
+    address: poaParts.join(', '),
+  };
+};
+
+// GET /api/digilocker/status — check if real API Setu credentials are configured
+router.get('/status', verifyToken, (req, res) => {
+  res.json({
+    status: 'success',
+    configured: isConfigured(),
+    mode: 'api_setu_oauth2',
+    supportedDocuments: ['AADHAAR'],
+  });
+});
+
+// POST /api/digilocker/authorize — generate official OAuth 2.0 PKCE consent URL
+router.post('/authorize', verifyToken, (req, res) => {
+  if (!isConfigured()) {
+    return res.status(503).json({
+      status: 'error',
+      code: 'DIGILOCKER_NOT_CONFIGURED',
+      message:
+        'DigiLocker API Setu OAuth credentials are not configured on the server yet. Set DIGILOCKER_CLIENT_ID, DIGILOCKER_CLIENT_SECRET, and DIGILOCKER_REDIRECT_URI in Render environment variables.',
+    });
+  }
+
+  ensureDigiLockerSchema(req.db, (tableErr) => {
+    if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+
+    const state = crypto.randomBytes(24).toString('hex');
+    const { verifier, challenge } = createPKCE();
+    const rawReturn = String(req.body?.returnTo || '/profile');
+    const returnTo = rawReturn.startsWith('/') ? rawReturn : '/profile';
+
+    req.db.run(
+      `INSERT INTO digilocker_states (state, user_id, code_verifier, return_to) VALUES (?, ?, ?, ?)`,
+      [state, req.user.id, verifier, returnTo],
+      (err) => {
+        if (err) return res.status(500).json({ status: 'error', message: 'Failed to initialize OAuth state' });
+
+        const params = new URLSearchParams({
+          response_type: 'code',
+          client_id: DIGILOCKER_CLIENT_ID,
+          redirect_uri: DIGILOCKER_REDIRECT_URI,
+          state,
+          code_challenge: challenge,
+          code_challenge_method: 'S256',
+          acr: 'aadhaar',
+        });
+
+        res.json({
+          status: 'success',
+          authUrl: `${DIGILOCKER_AUTH_URL}?${params.toString()}`,
+        });
+      }
+    );
+  });
+});
+
+// GET /api/digilocker/callback — OAuth 2.0 callback token exchange + eAadhaar fetch
+router.get('/callback', (req, res) => {
+  const { code, state, error, error_description } = req.query;
+
+  const redirectWith = (path, query) => {
+    const target = `${FRONTEND_URL}${path.startsWith('/') ? path : '/profile'}?${new URLSearchParams(query).toString()}`;
+    return res.redirect(target);
+  };
+
+  if (error) {
+    return redirectWith('/profile', {
+      digilocker: 'error',
+      reason: String(error_description || error),
+    });
+  }
+
+  if (!code || !state) {
+    return redirectWith('/profile', { digilocker: 'error', reason: 'Missing authorization code or state.' });
+  }
+
+  if (!isConfigured()) {
+    return redirectWith('/profile', { digilocker: 'error', reason: 'DigiLocker credentials not configured.' });
+  }
+
+  ensureDigiLockerSchema(req.db, (tableErr) => {
+    if (tableErr) {
+      return redirectWith('/profile', { digilocker: 'error', reason: 'Database error.' });
+    }
+
+    req.db.get(
+      `SELECT state, user_id, code_verifier, return_to FROM digilocker_states WHERE state = ?`,
+      [String(state)],
+      async (stErr, stateRow) => {
+        if (stErr || !stateRow) {
+          return redirectWith('/profile', { digilocker: 'error', reason: 'Invalid or expired OAuth state.' });
+        }
+
+        // One-time use state token
+        req.db.run(`DELETE FROM digilocker_states WHERE state = ?`, [String(state)]);
+
+        try {
+          // 1. Exchange authorization code for access token
+          const tokenBody = new URLSearchParams({
+            grant_type: 'authorization_code',
+            code: String(code),
+            client_id: DIGILOCKER_CLIENT_ID,
+            client_secret: DIGILOCKER_CLIENT_SECRET,
+            redirect_uri: DIGILOCKER_REDIRECT_URI,
+            code_verifier: stateRow.code_verifier,
+          });
+
+          const tokenRes = await fetch(DIGILOCKER_TOKEN_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+            body: tokenBody.toString(),
+          });
+          const tokenData = await tokenRes.json();
+
+          if (!tokenRes.ok || !tokenData.access_token) {
+            throw new Error(tokenData.error_description || tokenData.error || 'Token exchange failed');
+          }
+
+          const accessToken = tokenData.access_token;
+
+          // 2. Fetch issued documents list to locate Aadhaar URI
+          let aadhaarUri = '';
+          try {
+            const issuedRes = await fetch(DIGILOCKER_ISSUED_DOCS_URL, {
+              headers: { Authorization: `Bearer ${accessToken}` },
+            });
+            if (issuedRes.ok) {
+              const issuedJson = await issuedRes.json();
+              const items = issuedJson?.items || issuedJson?.documents || [];
+              const aadhaarItem = items.find((i) =>
+                String(i.doctype || i.type || i.name || '').toUpperCase().includes('ADHAR') ||
+                String(i.doctype || i.type || i.name || '').toUpperCase().includes('AADHAAR')
+              );
+              if (aadhaarItem?.uri) aadhaarUri = aadhaarItem.uri;
+            }
+          } catch {
+            // Proceed to eAadhaar XML endpoint directly
+          }
+
+          // 3. Fetch verified eAadhaar XML
+          const ekycRes = await fetch(DIGILOCKER_EKYC_URL, {
+            headers: { Authorization: `Bearer ${accessToken}` },
+          });
+          if (!ekycRes.ok) {
+            throw new Error(`Failed to fetch eAadhaar XML (HTTP ${ekycRes.status})`);
+          }
+          const xmlText = await ekycRes.text();
+          const parsed = parseEAadhaarXML(xmlText);
+
+          // 4. Store verified document in PostgreSQL
+          req.db.run(
+            `INSERT INTO digilocker_documents (
+               user_id, doc_type, doc_uri, doc_number_masked, holder_name, dob, gender, address, file_link, verification_status, raw_metadata, verified_at
+             ) VALUES (?, 'AADHAAR', ?, ?, ?, ?, ?, ?, ?, 'Verified', ?, CURRENT_TIMESTAMP)
+             ON CONFLICT (user_id, doc_type) DO UPDATE SET
+               doc_uri = EXCLUDED.doc_uri,
+               doc_number_masked = EXCLUDED.doc_number_masked,
+               holder_name = EXCLUDED.holder_name,
+               dob = EXCLUDED.dob,
+               gender = EXCLUDED.gender,
+               address = EXCLUDED.address,
+               file_link = EXCLUDED.file_link,
+               verification_status = 'Verified',
+               raw_metadata = EXCLUDED.raw_metadata,
+               verified_at = CURRENT_TIMESTAMP`,
+            [
+              stateRow.user_id,
+              aadhaarUri || 'in.gov.uidai-ADHAR',
+              parsed.doc_number_masked,
+              parsed.holder_name,
+              parsed.dob,
+              parsed.gender,
+              parsed.address,
+              aadhaarUri ? `${DIGILOCKER_ISSUED_DOCS_URL}/${encodeURIComponent(aadhaarUri)}` : DIGILOCKER_EKYC_URL,
+              JSON.stringify({ source: 'API Setu / DigiLocker OAuth 2.0', token_type: tokenData.token_type || 'Bearer' }),
+            ],
+            () => {
+              return redirectWith(stateRow.return_to || '/profile', { digilocker: 'verified' });
+            }
+          );
+        } catch (err) {
+          return redirectWith(stateRow.return_to || '/profile', {
+            digilocker: 'error',
+            reason: err.message || 'DigiLocker verification failed',
+          });
+        }
+      }
+    );
+  });
+});
+
+// GET /api/digilocker/documents — current user's verified DigiLocker document(s)
+router.get('/documents', verifyToken, (req, res) => {
+  ensureDigiLockerSchema(req.db, (tableErr) => {
+    if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+    req.db.all(
+      `SELECT id, user_id, doc_type, doc_uri, doc_number_masked, holder_name, dob, gender, address, file_link, verification_status, verified_at
+       FROM digilocker_documents WHERE user_id = ? ORDER BY verified_at DESC`,
+      [req.user.id],
+      (err, rows) => {
+        if (err) return res.status(500).json({ status: 'error', message: 'Database error' });
+        res.json({ status: 'success', data: rows || [] });
+      }
+    );
+  });
+});
+
+// GET /api/digilocker/documents/:userId — Admin & Police view a citizen's verified Aadhaar
+router.get('/documents/:userId', verifyToken, requireRole('Admin', 'Police'), (req, res) => {
+  ensureDigiLockerSchema(req.db, (tableErr) => {
+    if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+    req.db.all(
+      `SELECT id, user_id, doc_type, doc_uri, doc_number_masked, holder_name, dob, gender, address, file_link, verification_status, verified_at
+       FROM digilocker_documents WHERE user_id = ? ORDER BY verified_at DESC`,
+      [req.params.userId],
+      (err, rows) => {
+        if (err) return res.status(500).json({ status: 'error', message: 'Database error' });
+        res.json({ status: 'success', data: rows || [] });
+      }
+    );
+  });
+});
+
+module.exports = router;

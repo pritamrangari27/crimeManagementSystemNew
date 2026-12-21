@@ -3,7 +3,8 @@ import { Modal, Form, Spinner, Row, Col } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import { ToastContainer, toast } from 'react-toastify';
 import Sidebar from '../components/Sidebar';
-import { advancedAPI } from '../api/client';
+import DigiLockerCard from '../components/DigiLockerCard';
+import { advancedAPI, digilockerAPI } from '../api/client';
 import { getCurrentUser, getUserRole } from '../utils/authService';
 import { downloadRecordPDF } from '../utils/pdfExport';
 import '../styles/dashboard.css';
@@ -60,8 +61,23 @@ const NOCCertificate = () => {
 
   // View / Review modal
   const [selected, setSelected] = useState(null);
+  const [selectedDigiDoc, setSelectedDigiDoc] = useState(null);
   const [reviewRemarks, setReviewRemarks] = useState('');
   const [reviewing, setReviewing] = useState(false);
+
+  useEffect(() => {
+    if (!selected?.user_id || isUser) {
+      setSelectedDigiDoc(null);
+      return;
+    }
+    digilockerAPI
+      .getUserDocuments(selected.user_id)
+      .then((res) => {
+        const docs = res.data?.data || [];
+        setSelectedDigiDoc(docs.find((d) => d.doc_type === 'AADHAAR') || null);
+      })
+      .catch(() => setSelectedDigiDoc(null));
+  }, [selected, isUser]);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -239,6 +255,13 @@ const NOCCertificate = () => {
               </div>
             </div>
           </div>
+
+          {/* DigiLocker Aadhaar Quick Verification (User) */}
+          {isUser && (
+            <div style={{ marginBottom: 12 }}>
+              <DigiLockerCard returnTo="/user/noc" compact />
+            </div>
+          )}
 
           {/* Filter Bar */}
           <div className="mgmt-controls" style={{ background: '#FFFFFF', border: '1.5px solid #E2E8F0', borderRadius: 10, padding: '8px 12px', marginBottom: 12, display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -450,6 +473,23 @@ const NOCCertificate = () => {
                 {(parsedMatches.firs || []).map((f) => (
                   <div key={`f-${f.id}`}>• FIR Record: <strong>{f.fir_number}</strong> — {f.crime} ({f.status})</div>
                 ))}
+              </div>
+            )}
+
+            {!isUser && (
+              <div style={{ background: selectedDigiDoc ? '#ECFDF5' : '#F8FAFC', border: `1px solid ${selectedDigiDoc ? '#6EE7B7' : '#CBD5E1'}`, borderRadius: 8, padding: '10px 14px', marginBottom: 12, fontSize: '0.8rem' }}>
+                {selectedDigiDoc ? (
+                  <div style={{ color: '#065F46' }}>
+                    <strong><i className="fas fa-check-circle me-1"></i>DigiLocker Aadhaar Verified:</strong>{' '}
+                    {selectedDigiDoc.holder_name} · {selectedDigiDoc.doc_number_masked}
+                    {selectedDigiDoc.dob ? ` · DOB: ${selectedDigiDoc.dob}` : ''}
+                    {selectedDigiDoc.address ? ` · ${selectedDigiDoc.address}` : ''}
+                  </div>
+                ) : (
+                  <div style={{ color: '#64748B' }}>
+                    <i className="fas fa-info-circle me-1"></i>Applicant has not verified Aadhaar via DigiLocker yet.
+                  </div>
+                )}
               </div>
             )}
 

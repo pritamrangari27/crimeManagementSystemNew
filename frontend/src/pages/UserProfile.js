@@ -5,6 +5,7 @@ import { getCurrentUser, getUserRole, updateAuthUser } from '../utils/authServic
 import { authAPI } from '../api/client';
 import Sidebar from '../components/Sidebar';
 import ChangePasswordModal from '../components/ChangePasswordModal';
+import DigiLockerCard from '../components/DigiLockerCard';
 import '../styles/forms.css';
 import '../styles/mobile-profile.css';
 
@@ -276,6 +277,8 @@ const UserProfile = () => {
                   </button>
                 </div>
               </div>
+
+              <DigiLockerCard returnTo="/profile" />
             </div>
           </div>
 

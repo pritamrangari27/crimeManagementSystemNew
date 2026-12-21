@@ -302,4 +302,12 @@ export const vehicleAPI = {
   lookupIMEI: (imei) => api.get(`/vehicle/imei/${encodeURIComponent(imei)}`),
 };
 
+// DigiLocker API Setu OAuth 2.0 Verification API
+export const digilockerAPI = {
+  getStatus: () => api.get('/digilocker/status'),
+  authorize: (returnTo = '/profile') => api.post('/digilocker/authorize', { returnTo }),
+  getMyDocuments: () => api.get('/digilocker/documents'),
+  getUserDocuments: (userId) => api.get(`/digilocker/documents/${encodeURIComponent(userId)}`),
+};
+
 export default api;
