@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { Modal, Form, Spinner } from 'react-bootstrap';
 import { advancedAPI } from '../api/client';
 
@@ -6,26 +6,52 @@ const ShareLocationModal = ({ show, onHide, user }) => {
   const [address, setAddress] = useState('');
   const [pincode, setPincode] = useState('');
   const [sharing, setSharing] = useState(false);
+  const [watching, setWatching] = useState(false);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [lastLoc, setLastLoc] = useState(null);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const watchIdRef = useRef(null);
+  const lastPushRef = useRef(0);
+
+  const fetchLatestLocation = useCallback(async (showSpinner = false) => {
+    if (showSpinner) setLoadingHistory(true);
+    try {
+      const res = await advancedAPI.getCheckIns();
+      if (res.data?.status === 'success' && Array.isArray(res.data.data)) {
+        const mine = res.data.data.find((c) => !user?.id || c.user_id === user.id) || res.data.data[0];
+        if (mine) setLastLoc(mine);
+      }
+    } catch {
+      // Silent
+    } finally {
+      if (showSpinner) setLoadingHistory(false);
+    }
+  }, [user?.id]);
+
+  const stopWatching = useCallback(() => {
+    if (watchIdRef.current !== null && navigator.geolocation) {
+      navigator.geolocation.clearWatch(watchIdRef.current);
+      watchIdRef.current = null;
+    }
+    setWatching(false);
+  }, []);
 
   useEffect(() => {
-    if (!show) return;
+    if (!show) {
+      stopWatching();
+      return;
+    }
     setError('');
     setSuccess('');
-    setLoadingHistory(true);
-    advancedAPI.getCheckIns()
-      .then((res) => {
-        if (res.data?.status === 'success' && Array.isArray(res.data.data)) {
-          const mine = res.data.data.find((c) => !user?.id || c.user_id === user.id) || res.data.data[0];
-          if (mine) setLastLoc(mine);
-        }
-      })
-      .catch(() => {})
-      .finally(() => setLoadingHistory(false));
-  }, [show, user?.id]);
+    fetchLatestLocation(true);
+
+    const pollInterval = setInterval(() => fetchLatestLocation(false), 10000);
+    return () => {
+      clearInterval(pollInterval);
+      stopWatching();
+    };
+  }, [show, fetchLatestLocation, stopWatching]);
 
   const phoneLabel = user?.phone ? `Mobile: ${user.phone}` : 'No mobile set';
 
@@ -99,27 +125,39 @@ const ShareLocationModal = ({ show, onHide, user }) => {
   const handleTrackLiveGPS = () => {
     setError('');
     setSuccess('');
+    if (watching) {
+      stopWatching();
+      setSuccess('Live GPS tracking stopped.');
+      return;
+    }
     if (!navigator.geolocation) {
       setError('Geolocation is not supported by this browser. Enter an address or pincode above.');
       return;
     }
 
     setSharing(true);
-    navigator.geolocation.getCurrentPosition(
+    setWatching(true);
+    lastPushRef.current = 0;
+
+    watchIdRef.current = navigator.geolocation.watchPosition(
       async (pos) => {
+        const now = Date.now();
+        // Throttle DB updates to once every 8 seconds while watching live
+        if (lastPushRef.current && now - lastPushRef.current < 8000) return;
+        lastPushRef.current = now;
         try {
           const acc = Math.round(pos.coords.accuracy);
           const noteText = acc > 5000
             ? `Browser IP Location (±${Math.round(acc / 1000)} km)`
-            : 'Live GPS Check-In';
+            : 'Live GPS Tracking';
           await saveCoordinates(
             pos.coords.latitude,
             pos.coords.longitude,
             acc,
             noteText,
             acc > 5000
-              ? `Saved coarse ISP location (±${Math.round(acc / 1000)} km). Enter address or pincode above for exact location.`
-              : `Live GPS location saved (±${acc}m).`
+              ? `Live tracking active — coarse ISP location (±${Math.round(acc / 1000)} km). Enter address or pincode for exact location.`
+              : `Live GPS updated (±${acc}m).`
           );
         } catch (err) {
           setError(err.response?.data?.message || 'Failed to save live GPS location.');
@@ -129,9 +167,10 @@ const ShareLocationModal = ({ show, onHide, user }) => {
       },
       (geoErr) => {
         setSharing(false);
+        stopWatching();
         setError(geoErr.message || 'Location permission denied. Enter your address or pincode above.');
       },
-      { enableHighAccuracy: true, timeout: 15000 }
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 5000 }
     );
   };
 
@@ -161,7 +200,7 @@ const ShareLocationModal = ({ show, onHide, user }) => {
             <Form.Control
               as="textarea"
               rows={2}
-              placeholder="House/Street, Area, City (e.g., Rajkamal Square, Amravati)"
+              placeholder="Enter complete address (Street, Area, City)"
               value={address}
               onChange={(e) => setAddress(e.target.value)}
               style={{ fontSize: '0.85rem', borderColor: '#CBD5E1', background: '#F8FAFC' }}
@@ -174,7 +213,7 @@ const ShareLocationModal = ({ show, onHide, user }) => {
             </Form.Label>
             <Form.Control
               type="text"
-              placeholder="e.g., 444601"
+              placeholder="Enter 6-digit pincode"
               maxLength={6}
               value={pincode}
               onChange={(e) => setPincode(e.target.value.replace(/\D/g, ''))}
@@ -189,7 +228,7 @@ const ShareLocationModal = ({ show, onHide, user }) => {
               className="mgmt-btn-primary"
               style={{ flex: 1, justifyContent: 'center', fontSize: '0.84rem' }}
             >
-              {sharing ? (
+              {sharing && !watching ? (
                 <><Spinner animation="border" size="sm" className="me-1" /> Saving...</>
               ) : (
                 <><i className="fas fa-map-pin me-1"></i> Save Address / Pincode</>
@@ -197,12 +236,17 @@ const ShareLocationModal = ({ show, onHide, user }) => {
             </button>
             <button
               type="button"
-              disabled={sharing}
               onClick={handleTrackLiveGPS}
               className="mgmt-btn-back"
-              style={{ flex: 1, justifyContent: 'center', fontSize: '0.84rem' }}
+              style={{
+                flex: 1,
+                justifyContent: 'center',
+                fontSize: '0.84rem',
+                ...(watching ? { background: '#ECFDF5', borderColor: '#059669', color: '#047857' } : {})
+              }}
             >
-              <i className="fas fa-crosshairs me-1" style={{ color: '#059669' }}></i> Track Live GPS
+              <i className={`fas ${watching ? 'fa-stop-circle' : 'fa-crosshairs'} me-1`} style={{ color: watching ? '#DC2626' : '#059669' }}></i>
+              {watching ? 'Stop Live Tracking' : 'Track Live GPS'}
             </button>
           </div>
         </Form>
