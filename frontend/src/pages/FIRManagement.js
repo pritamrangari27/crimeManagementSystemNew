@@ -3,7 +3,7 @@ import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Container, Modal, Form, Row, Col, Button, Badge, Table, Spinner } from 'react-bootstrap';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
-import { firsAPI } from '../api/client';
+import { firsAPI, advancedAPI } from '../api/client';
 import { downloadCSV } from '../utils/csvExport';
 import { downloadRecordPDF } from '../utils/pdfExport';
 import { CRIME_TYPES } from '../constants/crimeTypes';
@@ -21,6 +21,7 @@ const FIRManagement = () => {
   const [showForm, setShowForm] = useState(false);
   const [showViewModal, setShowViewModal] = useState(false);
   const [viewingFIR, setViewingFIR] = useState(null);
+  const [watchlistMap, setWatchlistMap] = useState({});
   const [formData, setFormData] = useState({
     crime_type: '',
     crime_date: '',
@@ -35,6 +36,20 @@ const FIRManagement = () => {
   useEffect(() => {
     fetchFIRs();
   }, [filterStatus]);
+
+  useEffect(() => {
+    advancedAPI.getWatchlist()
+      .then((res) => {
+        if (res.data?.status === 'success') {
+          const map = {};
+          (res.data.data?.suspects || []).forEach((s) => {
+            map[s.key] = s;
+          });
+          setWatchlistMap(map);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const fetchFIRs = async () => {
     try {
@@ -346,7 +361,27 @@ const FIRManagement = () => {
             firs.map((fir, idx) => (
               <tr key={fir.id}>
                 <td>{idx + 1}</td>
-                <td>FIR-{String(fir.id).padStart(4, '0')}</td>
+                <td>
+                  FIR-{String(fir.id).padStart(4, '0')}
+                  {fir.accused && watchlistMap[fir.accused.trim().toLowerCase()] && (
+                    <span
+                      title={`Repeat Offender (${watchlistMap[fir.accused.trim().toLowerCase()].count} linked records)`}
+                      style={{
+                        marginLeft: 6,
+                        padding: '1px 6px',
+                        borderRadius: 999,
+                        fontSize: '0.65rem',
+                        fontWeight: 700,
+                        background: '#FEE2E2',
+                        color: '#DC2626',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      <i className="fas fa-exclamation-triangle me-1"></i>
+                      {watchlistMap[fir.accused.trim().toLowerCase()].riskLevel}
+                    </span>
+                  )}
+                </td>
                 <td>{fir.crime_type}</td>
                 <td><span className="badge" style={{ background: fir.status === 'Open' ? '#ef4444' : fir.status === 'Under Investigation' ? '#f59e0b' : '#10b981' }}>{fir.status || 'Pending'}</span></td>
                 <td>

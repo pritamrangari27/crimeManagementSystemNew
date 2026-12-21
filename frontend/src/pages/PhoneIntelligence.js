@@ -147,6 +147,27 @@ const PhoneIntelligence = () => {
             </div>
           ) : data ? (
             <>
+              {data.isRepeatOffender && (
+                <div style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
+                  padding: '8px 14px', borderRadius: 8,
+                  background: data.riskLevel === 'Critical' ? '#FEF2F2' : '#FFF7ED',
+                  border: `1.5px solid ${data.riskLevel === 'Critical' ? '#FCA5A5' : '#FDBA74'}`,
+                  color: data.riskLevel === 'Critical' ? '#B91C1C' : '#C2410C',
+                  fontSize: '0.82rem', fontWeight: 700,
+                }}>
+                  <span>
+                    <i className="fas fa-exclamation-triangle me-2"></i>
+                    Watchlist Alert: {data.riskLevel} · Repeat Offender Number ({firs.length + criminals.length} linked cases)
+                  </span>
+                  <span style={{
+                    padding: '2px 9px', borderRadius: 999, fontSize: '0.7rem',
+                    background: data.riskLevel === 'Critical' ? '#DC2626' : '#EA580C', color: '#FFFFFF',
+                  }}>
+                    {data.riskLevel.toUpperCase()}
+                  </span>
+                </div>
+              )}
               <div className="bento-grid cols-4">
                 <div className="bento-card" style={{ padding: 'var(--card-pad-sm)', borderTop: '3px solid #059669' }}>
                   <div className="bento-stat-label">User Account</div>

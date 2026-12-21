@@ -143,6 +143,44 @@ router.post('/', verifyToken, (req, res) => {
 
       const newFirId = this.lastID;
 
+      // Watchlist Alert: check if accused name appears in 3+ FIRs or criminal records
+      const accusedName = (req.body.accused || '').trim();
+      if (accusedName) {
+        const watchSql = `
+          SELECT COUNT(*) AS cnt FROM (
+            SELECT accused AS name FROM firs WHERE LOWER(COALESCE(accused, '')) = LOWER(?)
+            UNION ALL
+            SELECT "Criminal_name" AS name FROM criminals WHERE LOWER(COALESCE("Criminal_name", '')) = LOWER(?)
+          ) w`;
+        req.db.get(watchSql, [accusedName, accusedName], (wErr, wRow) => {
+          const totalMatches = Number(wRow?.cnt || 0);
+          if (!wErr && totalMatches >= 3) {
+            const riskLabel = totalMatches >= 5 ? 'Critical Risk' : 'High Risk';
+            req.db.all(
+              `SELECT id FROM users WHERE role = 'Admin' OR (role = 'Police' AND station_id = ?)`,
+              [station_id],
+              (uErr, recipients) => {
+                if (!uErr && Array.isArray(recipients)) {
+                  recipients.forEach((u) => {
+                    req.db.run(
+                      `INSERT INTO notifications (user_id, title, message, type, entity_type, entity_id)
+                       VALUES (?, ?, ?, 'warning', 'FIR', ?)`,
+                      [
+                        u.id,
+                        `Watchlist Alert: ${accusedName} (${riskLabel})`,
+                        `${firNumber} names repeat offender "${accusedName}" (${totalMatches} total linked FIRs/records).`,
+                        newFirId
+                      ],
+                      () => {}
+                    );
+                  });
+                }
+              }
+            );
+          }
+        });
+      }
+
       // Auto-assign FIR to least-busy officer at station, preferring crime-type match
       const assignSql = `
         SELECT p.police_id, p.name, p.crime_type as specialty,

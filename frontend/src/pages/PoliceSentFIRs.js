@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { useNavigate, useLocation } from 'react-router-dom';
 import { Container, Row, Col, Button, Badge, Table, Modal, Form, Spinner, Alert } from 'react-bootstrap';
 import Sidebar from '../components/Sidebar';
-import { firsAPI } from '../api/client';
+import { firsAPI, advancedAPI } from '../api/client';
 import { downloadRecordPDF } from '../utils/pdfExport';
 import '../styles/forms.css';
 import '../styles/dashboard.css';
@@ -30,6 +30,21 @@ const PoliceSentFIRs = () => {
   const [actionLoading, setActionLoading] = useState(null);
   const [selectedFIR, setSelectedFIR] = useState(null);
   const [showViewModal, setShowViewModal] = useState(false);
+  const [watchlistMap, setWatchlistMap] = useState({});
+
+  useEffect(() => {
+    advancedAPI.getWatchlist()
+      .then((res) => {
+        if (res.data?.status === 'success') {
+          const map = {};
+          (res.data.data?.suspects || []).forEach((s) => {
+            map[s.key] = s;
+          });
+          setWatchlistMap(map);
+        }
+      })
+      .catch(() => {});
+  }, []);
 
   const firColumns = [
     { label: 'FIR Number', value: (f) => f.fir_number || `FIR-${String(f.id).padStart(4, '0')}` },
@@ -255,7 +270,28 @@ const PoliceSentFIRs = () => {
                           <span className="mgmt-badge info">{fir.crime_type}</span>
                         </td>
                         <td>{fir.location || '-'}</td>
-                        <td className="fw-bold">{fir.accused || '-'}</td>
+                        <td className="fw-bold">
+                          {fir.accused || '-'}
+                          {fir.accused && watchlistMap[fir.accused.trim().toLowerCase()] && (
+                            <span
+                              title={`Repeat Offender (${watchlistMap[fir.accused.trim().toLowerCase()].count} linked records)`}
+                              style={{
+                                display: 'inline-block',
+                                marginLeft: 5,
+                                padding: '1px 6px',
+                                borderRadius: 999,
+                                fontSize: '0.64rem',
+                                fontWeight: 700,
+                                background: '#FEE2E2',
+                                color: '#DC2626',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              <i className="fas fa-exclamation-triangle me-1"></i>
+                              {watchlistMap[fir.accused.trim().toLowerCase()].riskLevel}
+                            </span>
+                          )}
+                        </td>
                         <td>{fir.complainant_name || fir.name || '-'}</td>
                         <td>{fir.address || '-'}</td>
                         <td className="small text-muted">

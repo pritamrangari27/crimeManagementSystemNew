@@ -548,13 +548,19 @@ router.get('/suspect-history', verifyToken, requireRole('Admin', 'Police'), (req
       byArea[inc.area] = (byArea[inc.area] || 0) + 1;
     });
 
+    const totalCount = incidents.length;
+    const isRepeatOffender = totalCount >= 3;
+    const riskLevel = totalCount >= 5 ? 'Critical' : totalCount >= 3 ? 'High Risk' : 'Normal';
+
     res.json({
       status: 'success',
       data: {
         query: rawName,
-        totalIncidents: incidents.length,
+        totalIncidents: totalCount,
         firCount: firRows.length,
         criminalCount: crimRows.length,
+        isRepeatOffender,
+        riskLevel,
         incidents,
         byYear,
         byCrimeType,
@@ -573,6 +579,77 @@ router.get('/suspect-history', verifyToken, requireRole('Admin', 'Police'), (req
     if (err && !failed) { failed = true; return res.status(500).json({ status: 'error', message: 'Database error' }); }
     crimRows = rows || [];
     finalize();
+  });
+});
+
+router.get('/watchlist', verifyToken, requireRole('Admin', 'Police'), (req, res) => {
+  const isPolice = req.user.role === 'Police';
+  const suspectSql = `
+    SELECT LOWER(TRIM(name)) AS key_name, MIN(TRIM(name)) AS name,
+           COUNT(*) AS count,
+           SUM(CASE WHEN src = 'fir' THEN 1 ELSE 0 END) AS fir_count,
+           SUM(CASE WHEN src = 'criminal' THEN 1 ELSE 0 END) AS criminal_count
+    FROM (
+      SELECT accused AS name, 'fir' AS src FROM firs WHERE accused IS NOT NULL AND TRIM(accused) <> ''
+      UNION ALL
+      SELECT "Criminal_name" AS name, 'criminal' AS src FROM criminals WHERE "Criminal_name" IS NOT NULL AND TRIM("Criminal_name") <> ''
+    ) t
+    GROUP BY LOWER(TRIM(name))
+    HAVING COUNT(*) >= 3
+    ORDER BY COUNT(*) DESC, MIN(TRIM(name)) ASC
+  `;
+  const phoneFilter = isPolice
+    ? `WHERE REGEXP_REPLACE(phone, '[^0-9]', '', 'g') NOT IN (
+         SELECT REGEXP_REPLACE(COALESCE(phone, ''), '[^0-9]', '', 'g') FROM users WHERE role IN ('Admin', 'Police') AND phone IS NOT NULL AND TRIM(phone) <> ''
+         UNION
+         SELECT REGEXP_REPLACE(COALESCE(phone, ''), '[^0-9]', '', 'g') FROM police WHERE phone IS NOT NULL AND TRIM(phone) <> ''
+       )`
+    : '';
+  const phoneSql = `
+    SELECT REGEXP_REPLACE(phone, '[^0-9]', '', 'g') AS phone, COUNT(*) AS count
+    FROM (
+      SELECT COALESCE(complainant_phone, number) AS phone FROM firs WHERE COALESCE(complainant_phone, number) IS NOT NULL AND TRIM(COALESCE(complainant_phone, number)) <> ''
+      UNION ALL
+      SELECT contact AS phone FROM criminals WHERE contact IS NOT NULL AND TRIM(contact) <> ''
+    ) p
+    ${phoneFilter}
+    GROUP BY REGEXP_REPLACE(phone, '[^0-9]', '', 'g')
+    HAVING LENGTH(REGEXP_REPLACE(phone, '[^0-9]', '', 'g')) >= 10 AND COUNT(*) >= 3
+    ORDER BY COUNT(*) DESC
+  `;
+
+  let suspects = null, phones = null, failed = false;
+  const finish = () => {
+    if (failed || suspects === null || phones === null) return;
+    res.json({
+      status: 'success',
+      data: {
+        suspects: suspects.map(s => ({
+          name: s.name,
+          key: s.key_name,
+          count: Number(s.count),
+          firCount: Number(s.fir_count),
+          criminalCount: Number(s.criminal_count),
+          riskLevel: Number(s.count) >= 5 ? 'Critical' : 'High Risk'
+        })),
+        phones: phones.map(p => ({
+          phone: p.phone,
+          count: Number(p.count),
+          riskLevel: Number(p.count) >= 5 ? 'Critical' : 'High Risk'
+        }))
+      }
+    });
+  };
+
+  req.db.all(suspectSql, [], (err, rows) => {
+    if (err && !failed) { failed = true; return res.status(500).json({ status: 'error', message: 'Database error' }); }
+    suspects = rows || [];
+    finish();
+  });
+  req.db.all(phoneSql, [], (err, rows) => {
+    if (err && !failed) { failed = true; return res.status(500).json({ status: 'error', message: 'Database error' }); }
+    phones = rows || [];
+    finish();
   });
 });
 
@@ -675,12 +752,18 @@ router.get('/phone-intelligence', verifyToken, requireRole('Admin', 'Police'), (
         }))
       ];
 
+      const linkedCaseCount = firs.length + criminals.length;
+      const isRepeatOffender = linkedCaseCount >= 3;
+      const riskLevel = linkedCaseCount >= 5 ? 'Critical' : linkedCaseCount >= 3 ? 'High Risk' : 'Normal';
+
       const isTenDigitIndian = last10.length === 10 && /^[6-9]/.test(last10);
       res.json({
         status: 'success',
         data: {
           query: rawPhone,
           normalized: last10,
+          isRepeatOffender,
+          riskLevel,
           meta: {
             digits: digits.length,
             region: isTenDigitIndian ? 'India (+91 Mobile Series)' : 'General / International',

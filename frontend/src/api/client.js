@@ -256,6 +256,9 @@ export const advancedAPI = {
   getPhoneSuggestions: () => api.get('/advanced/phone-suggestions'),
   lookupPhone: (phone) => api.get(`/advanced/phone-intelligence?phone=${encodeURIComponent(phone)}`),
 
+  // Repeat-offender & watchlist alerts
+  getWatchlist: () => api.get('/advanced/watchlist'),
+
   // Consent-based live GPS check-ins
   submitCheckIn: (data) => api.post('/advanced/checkin', data),
   getCheckIns: () => api.get('/advanced/checkins'),

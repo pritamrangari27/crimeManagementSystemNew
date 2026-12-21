@@ -156,6 +156,27 @@ const SuspectGraph = () => {
             </div>
           ) : result ? (
             <>
+              {result.isRepeatOffender && (
+                <div style={{
+                  display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10,
+                  padding: '6px 12px', borderRadius: 8,
+                  background: result.riskLevel === 'Critical' ? '#FEF2F2' : '#FFF7ED',
+                  border: `1.5px solid ${result.riskLevel === 'Critical' ? '#FCA5A5' : '#FDBA74'}`,
+                  color: result.riskLevel === 'Critical' ? '#B91C1C' : '#C2410C',
+                  fontSize: '0.78rem', fontWeight: 700,
+                }}>
+                  <span>
+                    <i className="fas fa-exclamation-triangle me-2"></i>
+                    Watchlist Alert: {result.riskLevel} · Repeat Offender ({result.totalIncidents} linked FIRs/records)
+                  </span>
+                  <span style={{
+                    padding: '1px 8px', borderRadius: 999, fontSize: '0.68rem',
+                    background: result.riskLevel === 'Critical' ? '#DC2626' : '#EA580C', color: '#FFFFFF',
+                  }}>
+                    {result.riskLevel.toUpperCase()}
+                  </span>
+                </div>
+              )}
               {/* Compact 4-KPI Strip */}
               <div className="sg-kpi-strip">
                 <div className="sg-kpi-item" style={{ borderLeftColor: '#1D4ED8' }}>
