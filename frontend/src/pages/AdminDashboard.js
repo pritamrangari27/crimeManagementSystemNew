@@ -1,8 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { Modal } from 'react-bootstrap';
 import { dashboardAPI, firsAPI } from '../api/client';
 import Sidebar from '../components/Sidebar';
 import MailModal from '../components/MailModal';
+import ShareLocationCard from '../components/ShareLocationCard';
 import '../styles/dashboard.css';
 
 const AdminDashboard = () => {
@@ -20,6 +22,7 @@ const AdminDashboard = () => {
   const [loading, setLoading] = useState(true);
   const [showActivitiesModal, setShowActivitiesModal] = useState(false);
   const [showMailModal, setShowMailModal] = useState(false);
+  const [showGpsModal, setShowGpsModal] = useState(false);
   const [activities, setActivities] = useState([]);
   const [activitiesLoading, setActivitiesLoading] = useState(false);
   const [recentFIRs, setRecentFIRs] = useState([]);
@@ -115,6 +118,9 @@ const AdminDashboard = () => {
                 </p>
               </div>
               <div className="ad-header-actions">
+                <button type="button" className="ad-btn ad-btn-ghost" onClick={() => setShowGpsModal(true)} title="Share Live GPS or Pincode">
+                  <i className="fas fa-satellite-dish"></i> Live GPS
+                </button>
                 <button type="button" className="ad-btn ad-btn-ghost" onClick={() => setShowMailModal(true)}>
                   <i className="fas fa-envelope"></i> Mail
                 </button>
@@ -545,6 +551,18 @@ const AdminDashboard = () => {
           )}
 
           <MailModal show={showMailModal} onHide={() => setShowMailModal(false)} />
+
+          <Modal show={showGpsModal} onHide={() => setShowGpsModal(false)} centered size="md">
+            <Modal.Header closeButton style={{ background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)', color: '#FFFFFF', borderBottom: 'none', padding: '10px 16px' }}>
+              <Modal.Title style={{ fontSize: '0.95rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
+                <i className="fas fa-satellite-dish" style={{ color: '#60A5FA' }}></i>
+                <span>Live GPS Location</span>
+              </Modal.Title>
+            </Modal.Header>
+            <Modal.Body style={{ padding: 0, background: '#FFFFFF' }}>
+              <ShareLocationCard user={user} />
+            </Modal.Body>
+          </Modal>
         </div>
       </div>
     </>

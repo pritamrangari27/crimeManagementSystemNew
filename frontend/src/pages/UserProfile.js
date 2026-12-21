@@ -5,7 +5,6 @@ import { getCurrentUser, getUserRole, updateAuthUser } from '../utils/authServic
 import { authAPI } from '../api/client';
 import Sidebar from '../components/Sidebar';
 import ChangePasswordModal from '../components/ChangePasswordModal';
-import ShareLocationCard from '../components/ShareLocationCard';
 import '../styles/forms.css';
 import '../styles/mobile-profile.css';
 
@@ -277,8 +276,6 @@ const UserProfile = () => {
                   </button>
                 </div>
               </div>
-
-              <ShareLocationCard user={user} />
             </div>
           </div>
 
