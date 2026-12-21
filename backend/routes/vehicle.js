@@ -428,7 +428,7 @@ router.get('/dl/:dlNumber', verifyToken, (req, res) => {
         } else {
           dlData = buildSampleDLData(dlNumber, dob);
           source = 'sample_fallback';
-          fallbackReason = 'RAPIDAPI_DL_HOST not configured in .env — showing realistic demo data.';
+          fallbackReason = 'Service is coming soon — currently working on mock data.';
         }
 
         req.db.run(
@@ -552,7 +552,7 @@ router.get('/imei/:imei', verifyToken, (req, res) => {
 
             let device = buildSampleIMEIData(imei);
             let source = 'tac_fallback';
-            let fallbackReason = 'RAPIDAPI_IMEI_HOST not configured in .env — using Luhn validation + TAC device lookup.';
+            let fallbackReason = 'Service is coming soon — currently working on mock data.';
 
             if (hasRealIMEIAPI) {
               try {
@@ -699,7 +699,7 @@ router.get('/:plateNumber', verifyToken, (req, res) => {
           rc = sample.rc;
           challans = sample.challans;
           source = 'sample_fallback';
-          fallbackReason = 'RAPIDAPI_KEY / RTO endpoints not configured in .env — showing realistic demo data.';
+          fallbackReason = 'Service is coming soon — currently working on mock data.';
         }
 
         // 3. Upsert into 24-hour cache

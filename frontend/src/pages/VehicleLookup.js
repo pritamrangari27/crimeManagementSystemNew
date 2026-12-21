@@ -332,7 +332,7 @@ const VehicleLookup = () => {
                       title={rcResult.fallbackReason || ''}
                       style={{ background: rcResult.cached ? '#ECFDF5' : rcResult.source === 'rapidapi' ? '#DBEAFE' : '#FEF3C7', color: rcResult.cached ? '#047857' : rcResult.source === 'rapidapi' ? '#1D4ED8' : '#B45309', padding: '2px 10px', borderRadius: 99, fontSize: '0.7rem', fontWeight: 700 }}
                     >
-                      {rcResult.cached ? 'Cached (24h)' : rcResult.source === 'rapidapi' ? 'Live RapidAPI' : 'Demo Fallback'}
+                      {rcResult.cached ? 'Cached (24h)' : rcResult.source === 'rapidapi' ? 'Live Data' : 'Mock Data — Coming Soon'}
                     </span>
                   </div>
                   {pendingTotal > 0 && (
@@ -542,7 +542,7 @@ const VehicleLookup = () => {
                     title={dlResult.fallbackReason || ''}
                     style={{ background: dlResult.cached ? '#ECFDF5' : dlResult.source === 'rapidapi' ? '#DBEAFE' : '#FEF3C7', color: dlResult.cached ? '#047857' : dlResult.source === 'rapidapi' ? '#1D4ED8' : '#B45309', padding: '2px 10px', borderRadius: 99, fontSize: '0.7rem', fontWeight: 700 }}
                   >
-                    {dlResult.cached ? 'Cached (24h)' : dlResult.source === 'rapidapi' ? 'Live RapidAPI' : 'Demo Fallback'}
+                    {dlResult.cached ? 'Cached (24h)' : dlResult.source === 'rapidapi' ? 'Live Data' : 'Mock Data — Coming Soon'}
                   </span>
                 </div>
 
@@ -697,7 +697,7 @@ const VehicleLookup = () => {
                       title={imeiResult.fallbackReason || ''}
                       style={{ background: imeiResult.cached ? '#ECFDF5' : imeiResult.source === 'rapidapi' ? '#DBEAFE' : '#FEF3C7', color: imeiResult.cached ? '#047857' : imeiResult.source === 'rapidapi' ? '#1D4ED8' : '#B45309', padding: '2px 10px', borderRadius: 99, fontSize: '0.7rem', fontWeight: 700 }}
                     >
-                      {imeiResult.cached ? 'Cached (24h)' : imeiResult.source === 'rapidapi' ? 'Live RapidAPI' : 'Luhn + TAC'}
+                      {imeiResult.cached ? 'Cached (24h)' : imeiResult.source === 'rapidapi' ? 'Live Data' : 'Mock Data — Coming Soon'}
                     </span>
                   </div>
                   <a
