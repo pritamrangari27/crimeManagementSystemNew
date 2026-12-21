@@ -632,6 +632,17 @@
   margin: 0;
 }
 
+.landing-page .lp-footer-inner p a {
+  color: #93C5FD;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.landing-page .lp-footer-inner p a:hover {
+  color: #FFFFFF;
+  text-decoration: underline;
+}
+
 .landing-page .lp-footer-links {
   display: flex;
   flex-wrap: wrap;

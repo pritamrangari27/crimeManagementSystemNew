@@ -795,7 +795,13 @@ const LandingPage = () => {
       {/* Footer */}
       <footer className="lp-footer">
         <div className="lp-container lp-footer-inner">
-          <p>&copy; 2026 Crime Management System. Public Safety &amp; FIR Operations.</p>
+          <p>
+            &copy; 2026{' '}
+            <a href="https://pritamrangari.me" target="_blank" rel="noopener noreferrer">
+              Pritam Rangari
+            </a>
+            . Crime Management System.
+          </p>
           <div className="lp-footer-links">
             <button type="button" onClick={() => { setActiveLoginTab('user'); openLoginModal(); }}>Citizen Portal</button>
             <button type="button" onClick={() => { setActiveLoginTab('police'); openLoginModal(); }}>Police Portal</button>
