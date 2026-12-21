@@ -84,9 +84,7 @@ const Sidebar = () => {
 
   const policeMenuItems = [
     { path: '/police/dashboard', label: 'Dashboard', icon: 'fas fa-tachometer-alt' },
-    { path: '/police/firs/sent', label: 'New FIRs', icon: 'fas fa-inbox' },
-    { path: '/police/firs/approved', label: 'Approved FIRs', icon: 'fas fa-check-circle' },
-    { path: '/police/firs/rejected', label: 'Rejected FIRs', icon: 'fas fa-times-circle' },
+    { path: '/police/firs', label: 'FIR Management', icon: 'fas fa-file-alt' },
     { path: '/police/criminals', label: 'Criminal Records', icon: 'fas fa-user-secret' },
     { path: '/police/workflow', label: 'Case Workflow', icon: 'fas fa-project-diagram' },
     { path: '/police/suspect-graph', label: 'Suspect Graph', icon: 'fas fa-share-alt' },

@@ -238,6 +238,14 @@ function AppLayout() {
             }
           />
           <Route
+            path="/police/firs"
+            element={
+              <PrivateRoute>
+                <PoliceSentFIRs />
+              </PrivateRoute>
+            }
+          />
+          <Route
             path="/police/firs/sent"
             element={
               <PrivateRoute>
