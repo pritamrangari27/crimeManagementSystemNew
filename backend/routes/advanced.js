@@ -435,5 +435,146 @@ router.get('/export/json', verifyToken, requireRole('Admin'), (req, res) => {
   });
 });
 
+// ══════════════════════════════════════════════════════════════
+//  8. SUSPECT CRIME TIMELINE & CONNECTION GRAPH
+// ══════════════════════════════════════════════════════════════
+
+router.get('/suspect-suggestions', verifyToken, requireRole('Admin', 'Police'), (req, res) => {
+  const sql = `
+    SELECT name, COUNT(*) AS cnt FROM (
+      SELECT TRIM(accused) AS name FROM firs WHERE accused IS NOT NULL AND TRIM(accused) <> ''
+      UNION ALL
+      SELECT TRIM("Criminal_name") AS name FROM criminals WHERE "Criminal_name" IS NOT NULL AND TRIM("Criminal_name") <> ''
+    ) t
+    GROUP BY name
+    ORDER BY cnt DESC, name ASC
+    LIMIT 12
+  `;
+  req.db.all(sql, [], (err, rows) => {
+    if (err) return res.status(500).json({ status: 'error', message: 'Database error' });
+    res.json({ status: 'success', data: rows || [] });
+  });
+});
+
+router.get('/suspect-history', verifyToken, requireRole('Admin', 'Police'), (req, res) => {
+  const rawName = (req.query.name || '').trim();
+  if (!rawName) {
+    return res.status(400).json({ status: 'error', message: 'Suspect name query is required' });
+  }
+
+  const pattern = `%${rawName.toLowerCase()}%`;
+  const firSql = `
+    SELECT id, fir_number, crime_type, crime_description, accused, location, station_name,
+           status, workflow_stage, crime_date, crime_time, created_at
+    FROM firs
+    WHERE LOWER(COALESCE(accused, '')) LIKE ?
+    ORDER BY COALESCE(NULLIF(crime_date, ''), TO_CHAR(created_at, 'YYYY-MM-DD')) ASC, id ASC
+  `;
+  const crimSql = `
+    SELECT id, "Criminal_name" AS criminal_name, crime_type, crime_date, crime_time,
+           station_name, city, state, address, status, created_at
+    FROM criminals
+    WHERE LOWER(COALESCE("Criminal_name", '')) LIKE ?
+    ORDER BY COALESCE(NULLIF(crime_date, ''), TO_CHAR(created_at, 'YYYY-MM-DD')) ASC, id ASC
+  `;
+
+  let firRows = null;
+  let crimRows = null;
+  let failed = false;
+
+  const finalize = () => {
+    if (failed || firRows === null || crimRows === null) return;
+
+    const parseDate = (d, createdAt) => {
+      if (d && /^\d{4}-\d{2}-\d{2}/.test(d)) return d.slice(0, 10);
+      if (d) {
+        const dt = new Date(d);
+        if (!isNaN(dt.getTime())) return dt.toISOString().slice(0, 10);
+      }
+      if (createdAt) {
+        const dt = new Date(createdAt);
+        if (!isNaN(dt.getTime())) return dt.toISOString().slice(0, 10);
+      }
+      return 'Unknown';
+    };
+
+    const incidents = [
+      ...firRows.map((f) => {
+        const dateStr = parseDate(f.crime_date, f.created_at);
+        return {
+          uid: `fir-${f.id}`,
+          id: f.id,
+          source: 'FIR',
+          code: f.fir_number || `FIR-${String(f.id).padStart(4, '0')}`,
+          suspectName: f.accused || rawName,
+          crimeType: f.crime_type || 'Unknown',
+          date: dateStr,
+          year: dateStr !== 'Unknown' ? dateStr.slice(0, 4) : 'Unknown',
+          area: f.location || f.station_name || 'Unspecified Area',
+          station: f.station_name || 'Unassigned',
+          status: f.status || 'Sent',
+          workflowStage: f.workflow_stage || 'FIR Filed',
+          description: f.crime_description || '',
+        };
+      }),
+      ...crimRows.map((c) => {
+        const dateStr = parseDate(c.crime_date, c.created_at);
+        const area = [c.city, c.state].filter(Boolean).join(', ') || c.address || c.station_name || 'Unspecified Area';
+        return {
+          uid: `crim-${c.id}`,
+          id: c.id,
+          source: 'Criminal Record',
+          code: `CRIM-${String(c.id).padStart(4, '0')}`,
+          suspectName: c.criminal_name || rawName,
+          crimeType: c.crime_type || 'Unknown',
+          date: dateStr,
+          year: dateStr !== 'Unknown' ? dateStr.slice(0, 4) : 'Unknown',
+          area,
+          station: c.station_name || 'Unassigned',
+          status: c.status || 'Active',
+          workflowStage: c.status || 'Active',
+          description: c.address ? `Recorded at ${c.address}` : '',
+        };
+      }),
+    ].sort((a, b) => (a.date > b.date ? 1 : a.date < b.date ? -1 : 0));
+
+    const byYear = {};
+    const byCrimeType = {};
+    const byArea = {};
+
+    incidents.forEach((inc) => {
+      byYear[inc.year] = (byYear[inc.year] || 0) + 1;
+      byCrimeType[inc.crimeType] = (byCrimeType[inc.crimeType] || 0) + 1;
+      byArea[inc.area] = (byArea[inc.area] || 0) + 1;
+    });
+
+    res.json({
+      status: 'success',
+      data: {
+        query: rawName,
+        totalIncidents: incidents.length,
+        firCount: firRows.length,
+        criminalCount: crimRows.length,
+        incidents,
+        byYear,
+        byCrimeType,
+        byArea,
+      },
+    });
+  };
+
+  req.db.all(firSql, [pattern], (err, rows) => {
+    if (err && !failed) { failed = true; return res.status(500).json({ status: 'error', message: 'Database error' }); }
+    firRows = rows || [];
+    finalize();
+  });
+
+  req.db.all(crimSql, [pattern], (err, rows) => {
+    if (err && !failed) { failed = true; return res.status(500).json({ status: 'error', message: 'Database error' }); }
+    crimRows = rows || [];
+    finalize();
+  });
+});
+
 module.exports = router;
 module.exports.WORKFLOW_STAGES = WORKFLOW_STAGES;

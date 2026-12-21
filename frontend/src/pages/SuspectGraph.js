@@ -1,0 +1,569 @@
+import React, { useEffect, useState } from 'react';
+import { Container, Alert, Spinner } from 'react-bootstrap';
+import { useNavigate } from 'react-router-dom';
+import Sidebar from '../components/Sidebar';
+import { advancedAPI } from '../api/client';
+import '../styles/dashboard.css';
+
+const STAGE_COLOR = (stage, status) => {
+  const s = (stage || status || '').toLowerCase();
+  if (s.includes('closed') || s.includes('approved')) return '#059669';
+  if (s.includes('court') || s.includes('charge')) return '#7C3AED';
+  if (s.includes('investigation') || s.includes('review')) return '#1D4ED8';
+  if (s.includes('rejected')) return '#DC2626';
+  return '#D97706';
+};
+
+const formatGap = (prevDate, currDate) => {
+  if (!prevDate || !currDate || prevDate === 'Unknown' || currDate === 'Unknown') return null;
+  const d1 = new Date(prevDate);
+  const d2 = new Date(currDate);
+  if (isNaN(d1.getTime()) || isNaN(d2.getTime())) return null;
+  const diffDays = Math.round((d2 - d1) / (1000 * 60 * 60 * 24));
+  if (diffDays <= 0) return null;
+  if (diffDays < 30) return `+${diffDays}d later`;
+  const months = Math.round(diffDays / 30);
+  if (months < 12) return `+${months} mo${months > 1 ? 's' : ''} later`;
+  const years = (diffDays / 365).toFixed(1);
+  return `+${years} yrs later`;
+};
+
+const SuspectGraph = () => {
+  const navigate = useNavigate();
+  const [query, setQuery] = useState('');
+  const [suggestions, setSuggestions] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [result, setResult] = useState(null);
+  const [selectedNode, setSelectedNode] = useState(null);
+
+  useEffect(() => {
+    const loadSuggestions = async () => {
+      try {
+        const res = await advancedAPI.getSuspectSuggestions();
+        if (res.data?.status === 'success' && Array.isArray(res.data.data)) {
+          setSuggestions(res.data.data);
+          if (res.data.data.length > 0) {
+            const first = res.data.data[0].name;
+            setQuery(first);
+            runSearch(first);
+          }
+        }
+      } catch (e) {
+        // Silent fallback
+      }
+    };
+    loadSuggestions();
+  }, []);
+
+  const runSearch = async (nameToSearch) => {
+    const trimmed = (nameToSearch || '').trim();
+    if (!trimmed) {
+      setError('Enter a criminal or accused name to inspect their crime graph.');
+      return;
+    }
+    setLoading(true);
+    setError('');
+    try {
+      const res = await advancedAPI.getSuspectHistory(trimmed);
+      if (res.data?.status === 'success') {
+        setResult(res.data.data);
+        setSelectedNode(res.data.data.incidents?.[0] || null);
+      } else {
+        setError(res.data?.message || 'Failed to load suspect history');
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Error fetching suspect history');
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const handleSubmit = (e) => {
+    e.preventDefault();
+    runSearch(query);
+  };
+
+  const incidents = result?.incidents || [];
+  const years = Object.entries(result?.byYear || {}).sort((a, b) => a[0].localeCompare(b[0]));
+  const crimeTypes = Object.entries(result?.byCrimeType || {}).sort((a, b) => b[1] - a[1]);
+  const areasCount = Object.keys(result?.byArea || {}).length;
+
+  // Radial SVG coordinates for up to 12 incident nodes around center
+  const graphNodes = incidents.slice(0, 12);
+  const cx = 310;
+  const cy = 200;
+  const radius = 145;
+
+  return (
+    <>
+      <Sidebar />
+      <div className="with-sidebar">
+        <Container fluid className="dashboard-container sg-page">
+          {/* Header */}
+          <div className="dash-header">
+            <div>
+              <h2>
+                <i className="fas fa-project-diagram me-2" style={{ color: '#1D4ED8' }}></i>
+                Suspect Crime Graph &amp; Timeline
+              </h2>
+              <p>Search any criminal or accused name to trace connected FIRs, years, crime types, and locations.</p>
+            </div>
+            <button type="button" className="mgmt-btn-back" onClick={() => navigate(-1)}>
+              <i className="fas fa-arrow-left me-1"></i>Back
+            </button>
+          </div>
+
+          {/* Search Bar + Quick-Pick Chips */}
+          <div className="bento-card sg-search-card">
+            <form onSubmit={handleSubmit} className="sg-search-form">
+              <div className="sg-input-wrap">
+                <i className="fas fa-search sg-search-icon"></i>
+                <input
+                  type="text"
+                  className="sg-search-input"
+                  placeholder="Enter criminal or accused name (e.g., Pritam, Ramesh, Vikram...)"
+                  value={query}
+                  onChange={(e) => setQuery(e.target.value)}
+                />
+              </div>
+              <button type="submit" className="mgmt-btn-primary sg-search-btn" disabled={loading}>
+                {loading ? <><Spinner animation="border" size="sm" className="me-1" />Analyzing...</> : <><i className="fas fa-project-diagram me-1"></i>Trace History</>}
+              </button>
+            </form>
+
+            {suggestions.length > 0 && (
+              <div className="sg-chips">
+                <span className="sg-chips-label">Quick Lookup:</span>
+                {suggestions.slice(0, 8).map((s) => (
+                  <button
+                    key={s.name}
+                    type="button"
+                    className={`sg-chip ${query.toLowerCase() === s.name.toLowerCase() ? 'is-active' : ''}`}
+                    onClick={() => {
+                      setQuery(s.name);
+                      runSearch(s.name);
+                    }}
+                  >
+                    {s.name} <span>({s.cnt})</span>
+                  </button>
+                ))}
+              </div>
+            )}
+          </div>
+
+          {error && <Alert variant="danger" dismissible onClose={() => setError('')} className="mb-0">{error}</Alert>}
+
+          {loading ? (
+            <div className="bento-card cm-inline-loader" style={{ minHeight: 320 }}>
+              <Spinner animation="border" role="status" />
+              <span>Building suspect connection graph...</span>
+            </div>
+          ) : result ? (
+            <>
+              {/* 4 KPI Cards */}
+              <div className="bento-grid cols-4">
+                <div className="bento-card" style={{ padding: 'var(--card-pad-sm)', borderTop: '3px solid #1D4ED8' }}>
+                  <div className="bento-stat-label">Connected Cases</div>
+                  <div className="bento-stat-value" style={{ color: '#1D4ED8' }}>{result.totalIncidents}</div>
+                </div>
+                <div className="bento-card" style={{ padding: 'var(--card-pad-sm)', borderTop: '3px solid #DC2626' }}>
+                  <div className="bento-stat-label">Crime Types</div>
+                  <div className="bento-stat-value" style={{ color: '#DC2626' }}>{crimeTypes.length}</div>
+                </div>
+                <div className="bento-card" style={{ padding: 'var(--card-pad-sm)', borderTop: '3px solid #059669' }}>
+                  <div className="bento-stat-label">Areas / Stations</div>
+                  <div className="bento-stat-value" style={{ color: '#059669' }}>{areasCount}</div>
+                </div>
+                <div className="bento-card" style={{ padding: 'var(--card-pad-sm)', borderTop: '3px solid #D97706' }}>
+                  <div className="bento-stat-label">Active Years</div>
+                  <div className="bento-stat-value" style={{ color: '#D97706' }}>
+                    {years.length > 0 ? (years.length === 1 ? years[0][0] : `${years[0][0]}–${years[years.length - 1][0]}`) : '—'}
+                  </div>
+                </div>
+              </div>
+
+              {incidents.length === 0 ? (
+                <div className="bento-card text-center py-5" style={{ color: '#64748B' }}>
+                  <i className="fas fa-user-slash mb-2" style={{ fontSize: '2rem', opacity: 0.4 }}></i>
+                  <p className="mb-0">No FIRs or criminal records matched <strong>"{result.query}"</strong>.</p>
+                </div>
+              ) : (
+                <div className="sg-main-grid">
+                  {/* Left: Interactive Connection Graph */}
+                  <div className="bento-card" style={{ padding: 0, overflow: 'hidden' }}>
+                    <div className="sg-card-head">
+                      <span><i className="fas fa-share-alt me-2" style={{ color: '#1D4ED8' }}></i>Crime Connection Graph</span>
+                      <span className="sg-hint">Click any node to inspect case</span>
+                    </div>
+                    <div className="sg-svg-wrap">
+                      <svg viewBox="0 0 620 400" className="sg-svg" role="img" aria-label="Suspect Crime Connection Graph">
+                        <defs>
+                          <radialGradient id="sgCenterGrad" cx="50%" cy="50%" r="50%">
+                            <stop offset="0%" stopColor="#1E3A8A" />
+                            <stop offset="100%" stopColor="#0F172A" />
+                          </radialGradient>
+                        </defs>
+
+                        {/* Edges */}
+                        {graphNodes.map((inc, idx) => {
+                          const angle = (2 * Math.PI * idx) / graphNodes.length - Math.PI / 2;
+                          const nx = cx + radius * Math.cos(angle);
+                          const ny = cy + radius * Math.sin(angle);
+                          const isSelected = selectedNode?.uid === inc.uid;
+                          const color = STAGE_COLOR(inc.workflowStage, inc.status);
+                          return (
+                            <g key={`edge-${inc.uid}`}>
+                              <line
+                                x1={cx}
+                                y1={cy}
+                                x2={nx}
+                                y2={ny}
+                                stroke={isSelected ? color : '#CBD5E1'}
+                                strokeWidth={isSelected ? 2.8 : 1.6}
+                                strokeDasharray={inc.source === 'FIR' ? undefined : '5,4'}
+                              />
+                              <text
+                                x={(cx + nx) / 2}
+                                y={(cy + ny) / 2 - 4}
+                                textAnchor="middle"
+                                fontSize="9.5"
+                                fontWeight="700"
+                                fill="#475569"
+                              >
+                                {inc.year}
+                              </text>
+                            </g>
+                          );
+                        })}
+
+                        {/* Center Suspect Node */}
+                        <g>
+                          <circle cx={cx} cy={cy} r={42} fill="url(#sgCenterGrad)" stroke="#60A5FA" strokeWidth="3" />
+                          <text x={cx} y={cy - 4} textAnchor="middle" fill="#FFFFFF" fontSize="12" fontWeight="800">
+                            {result.query.length > 12 ? `${result.query.slice(0, 11)}…` : result.query}
+                          </text>
+                          <text x={cx} y={cy + 13} textAnchor="middle" fill="#93C5FD" fontSize="9.5" fontWeight="600">
+                            {result.totalIncidents} {result.totalIncidents === 1 ? 'case' : 'cases'}
+                          </text>
+                        </g>
+
+                        {/* Incident Nodes */}
+                        {graphNodes.map((inc, idx) => {
+                          const angle = (2 * Math.PI * idx) / graphNodes.length - Math.PI / 2;
+                          const nx = cx + radius * Math.cos(angle);
+                          const ny = cy + radius * Math.sin(angle);
+                          const color = STAGE_COLOR(inc.workflowStage, inc.status);
+                          const isSelected = selectedNode?.uid === inc.uid;
+                          const label = inc.crimeType.length > 14 ? `${inc.crimeType.slice(0, 13)}…` : inc.crimeType;
+                          return (
+                            <g
+                              key={inc.uid}
+                              style={{ cursor: 'pointer' }}
+                              onClick={() => setSelectedNode(inc)}
+                            >
+                              <circle
+                                cx={nx}
+                                cy={ny}
+                                r={isSelected ? 24 : 20}
+                                fill="#FFFFFF"
+                                stroke={color}
+                                strokeWidth={isSelected ? 3.5 : 2.2}
+                              />
+                              <text x={nx} y={ny + 3} textAnchor="middle" fill={color} fontSize="9" fontWeight="800">
+                                {inc.source === 'FIR' ? 'FIR' : 'REC'}
+                              </text>
+                              <text x={nx} y={ny + 35} textAnchor="middle" fill="#0F172A" fontSize="10" fontWeight="700">
+                                {label}
+                              </text>
+                              <text x={nx} y={ny + 47} textAnchor="middle" fill="#64748B" fontSize="8.5">
+                                {inc.date}
+                              </text>
+                            </g>
+                          );
+                        })}
+                      </svg>
+                    </div>
+                  </div>
+
+                  {/* Right: Selected Case Details + Year/Crime Breakdown */}
+                  <div className="sg-side-col">
+                    {selectedNode && (
+                      <div className="bento-card" style={{ padding: 0, overflow: 'hidden' }}>
+                        <div className="sg-card-head">
+                          <span><i className="fas fa-file-alt me-2" style={{ color: '#1D4ED8' }}></i>{selectedNode.code}</span>
+                          <span
+                            className="sg-stage-badge"
+                            style={{
+                              background: `${STAGE_COLOR(selectedNode.workflowStage, selectedNode.status)}18`,
+                              color: STAGE_COLOR(selectedNode.workflowStage, selectedNode.status),
+                            }}
+                          >
+                            {selectedNode.workflowStage || selectedNode.status}
+                          </span>
+                        </div>
+                        <div className="sg-detail-body">
+                          <div className="sg-detail-row"><span>Suspect</span><strong>{selectedNode.suspectName}</strong></div>
+                          <div className="sg-detail-row"><span>Crime Type</span><strong>{selectedNode.crimeType}</strong></div>
+                          <div className="sg-detail-row"><span>Date</span><strong>{selectedNode.date}</strong></div>
+                          <div className="sg-detail-row"><span>Area</span><strong>{selectedNode.area}</strong></div>
+                          <div className="sg-detail-row"><span>Station</span><strong>{selectedNode.station}</strong></div>
+                          {selectedNode.description && (
+                            <p className="sg-detail-desc">{selectedNode.description}</p>
+                          )}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Chronological Offense Timeline */}
+                    <div className="bento-card" style={{ padding: 0, overflow: 'hidden' }}>
+                      <div className="sg-card-head">
+                        <span><i className="fas fa-history me-2" style={{ color: '#D97706' }}></i>Chronological Timeline</span>
+                      </div>
+                      <div className="sg-timeline-list">
+                        {incidents.map((inc, idx) => {
+                          const gap = idx > 0 ? formatGap(incidents[idx - 1].date, inc.date) : null;
+                          const color = STAGE_COLOR(inc.workflowStage, inc.status);
+                          return (
+                            <div
+                              key={inc.uid}
+                              className={`sg-tl-item ${selectedNode?.uid === inc.uid ? 'is-selected' : ''}`}
+                              onClick={() => setSelectedNode(inc)}
+                            >
+                              {gap && <div className="sg-tl-gap">{gap}</div>}
+                              <div className="sg-tl-row">
+                                <span className="sg-tl-dot" style={{ background: color }} />
+                                <div className="sg-tl-info">
+                                  <div className="sg-tl-title">{inc.crimeType} · <span>{inc.code}</span></div>
+                                  <div className="sg-tl-sub">{inc.date} · {inc.area}</div>
+                                </div>
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </>
+          ) : null}
+
+          <style>{`
+            .sg-search-card {
+              padding: 14px 16px !important;
+            }
+            .sg-search-form {
+              display: flex;
+              gap: 10px;
+              align-items: center;
+            }
+            .sg-input-wrap {
+              position: relative;
+              flex: 1;
+            }
+            .sg-search-icon {
+              position: absolute;
+              left: 12px;
+              top: 50%;
+              transform: translateY(-50%);
+              color: #64748B;
+              font-size: 0.88rem;
+            }
+            .sg-search-input {
+              width: 100%;
+              padding: 9px 12px 9px 36px;
+              border: 1.5px solid #CBD5E1;
+              border-radius: 8px;
+              background: #F8FAFC;
+              color: #0F172A;
+              font-size: 0.88rem;
+              outline: none;
+            }
+            .sg-search-input:focus {
+              background: #FFFFFF;
+              border-color: #1D4ED8;
+            }
+            .sg-chips {
+              display: flex;
+              flex-wrap: wrap;
+              align-items: center;
+              gap: 6px;
+              margin-top: 10px;
+            }
+            .sg-chips-label {
+              font-size: 0.74rem;
+              font-weight: 700;
+              color: #64748B;
+              text-transform: uppercase;
+              letter-spacing: 0.04em;
+              margin-right: 4px;
+            }
+            .sg-chip {
+              padding: 4px 10px;
+              border-radius: 999px;
+              border: 1px solid #CBD5E1;
+              background: #F8FAFC;
+              color: #334155;
+              font-size: 0.76rem;
+              font-weight: 600;
+              cursor: pointer;
+              width: auto !important;
+            }
+            .sg-chip span {
+              color: #64748B;
+              font-weight: 500;
+            }
+            .sg-chip.is-active,
+            .sg-chip:hover {
+              background: #EFF6FF;
+              border-color: #1D4ED8;
+              color: #1D4ED8;
+            }
+            .sg-main-grid {
+              display: grid;
+              grid-template-columns: 1.35fr 1fr;
+              gap: 14px;
+              align-items: start;
+            }
+            .sg-side-col {
+              display: flex;
+              flex-direction: column;
+              gap: 14px;
+            }
+            .sg-card-head {
+              padding: 11px 16px;
+              background: #F8FAFC;
+              border-bottom: 1.5px solid #CBD5E1;
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              font-weight: 700;
+              font-size: 0.85rem;
+              color: #0F172A;
+            }
+            .sg-hint {
+              font-size: 0.74rem;
+              font-weight: 500;
+              color: #64748B;
+            }
+            .sg-svg-wrap {
+              padding: 8px;
+              background: #FFFFFF;
+            }
+            .sg-svg {
+              width: 100%;
+              height: auto;
+              max-height: 390px;
+              display: block;
+            }
+            .sg-stage-badge {
+              padding: 3px 10px;
+              border-radius: 999px;
+              font-size: 0.72rem;
+              font-weight: 700;
+            }
+            .sg-detail-body {
+              padding: 12px 16px;
+              display: flex;
+              flex-direction: column;
+              gap: 7px;
+            }
+            .sg-detail-row {
+              display: flex;
+              justify-content: space-between;
+              gap: 10px;
+              font-size: 0.82rem;
+              border-bottom: 1px solid #F1F5F9;
+              padding-bottom: 5px;
+            }
+            .sg-detail-row span {
+              color: #64748B;
+            }
+            .sg-detail-row strong {
+              color: #0F172A;
+              text-align: right;
+            }
+            .sg-detail-desc {
+              margin: 4px 0 0;
+              padding: 8px 10px;
+              background: #F8FAFC;
+              border-left: 3px solid #1D4ED8;
+              border-radius: 6px;
+              font-size: 0.8rem;
+              color: #334155;
+            }
+            .sg-timeline-list {
+              max-height: 230px;
+              overflow-y: auto;
+              padding: 10px 14px;
+              display: flex;
+              flex-direction: column;
+              gap: 8px;
+            }
+            .sg-tl-item {
+              padding: 8px 10px;
+              border-radius: 8px;
+              border: 1px solid #E2E8F0;
+              background: #FFFFFF;
+              cursor: pointer;
+              transition: border-color 0.15s ease, background 0.15s ease;
+            }
+            .sg-tl-item.is-selected,
+            .sg-tl-item:hover {
+              border-color: #93C5FD;
+              background: #EFF6FF;
+            }
+            .sg-tl-gap {
+              display: inline-block;
+              font-size: 0.68rem;
+              font-weight: 700;
+              color: #D97706;
+              background: #FEF3C7;
+              padding: 1px 7px;
+              border-radius: 999px;
+              margin-bottom: 5px;
+            }
+            .sg-tl-row {
+              display: flex;
+              align-items: center;
+              gap: 10px;
+            }
+            .sg-tl-dot {
+              width: 10px;
+              height: 10px;
+              border-radius: 50%;
+              flex-shrink: 0;
+            }
+            .sg-tl-title {
+              font-size: 0.82rem;
+              font-weight: 700;
+              color: #0F172A;
+            }
+            .sg-tl-title span {
+              color: #475569;
+              font-weight: 600;
+            }
+            .sg-tl-sub {
+              font-size: 0.74rem;
+              color: #64748B;
+            }
+            @media (max-width: 992px) {
+              .sg-main-grid {
+                grid-template-columns: 1fr;
+              }
+            }
+            @media (max-width: 600px) {
+              .sg-search-form {
+                flex-direction: column;
+                align-items: stretch;
+              }
+            }
+          `}</style>
+        </Container>
+      </div>
+    </>
+  );
+};
+
+export default SuspectGraph;

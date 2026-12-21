@@ -27,6 +27,7 @@ import CrimeHotspotMap from './pages/CrimeHotspotMap';
 import CaseWorkflow from './pages/CaseWorkflow';
 import CrimePatterns from './pages/CrimePatterns';
 import ExportReports from './pages/ExportReports';
+import SuspectGraph from './pages/SuspectGraph';
 import ChangePassword from './pages/ChangePassword';
 
 // Components
@@ -150,6 +151,14 @@ function AppLayout() {
               </PrivateRoute>
             }
           />
+          <Route
+            path="/admin/suspect-graph"
+            element={
+              <PrivateRoute>
+                <SuspectGraph />
+              </PrivateRoute>
+            }
+          />
           {/* User Routes */}
           <Route
             path="/user/dashboard"
@@ -222,6 +231,14 @@ function AppLayout() {
             element={
               <PrivateRoute>
                 <CaseWorkflow />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/police/suspect-graph"
+            element={
+              <PrivateRoute>
+                <SuspectGraph />
               </PrivateRoute>
             }
           />

@@ -217,6 +217,10 @@ export const advancedAPI = {
   addNetworkLink: (data) => api.post('/advanced/network/link', data),
   deleteNetworkLink: (id) => api.delete(`/advanced/network/link/${id}`),
 
+  // Suspect timeline & connection graph
+  getSuspectSuggestions: () => api.get('/advanced/suspect-suggestions'),
+  getSuspectHistory: (name) => api.get(`/advanced/suspect-history?name=${encodeURIComponent(name)}`),
+
   // Export
   exportCSV: (type) => api.get(`/advanced/export/csv?type=${type || 'firs'}`, { responseType: 'blob' }),
   exportJSON: (type) => api.get(`/advanced/export/json?type=${type || 'firs'}`),
