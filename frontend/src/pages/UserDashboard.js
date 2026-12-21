@@ -7,6 +7,7 @@ import Sidebar from '../components/Sidebar';
 import { firsAPI, stationsAPI } from '../api/client';
 import { CRIME_TYPES } from '../constants/crimeTypes';
 import '../styles/dashboard.css';
+import '../styles/modals.css';
 
 const UserDashboard = () => {
   const navigate = useNavigate();
@@ -329,10 +330,10 @@ const UserDashboard = () => {
           </div>
 
           {/* FIR View Modal */}
-          <Modal show={showViewModal} onHide={() => setShowViewModal(false)} centered size="md" dialogClassName="fir-view-modal animated-modal">
-            <Modal.Header closeButton style={{ background: 'linear-gradient(135deg, #0f172a 0%, #1e293b 100%)', padding: '14px 18px', borderBottom: 'none' }}>
-              <Modal.Title style={{ color: 'white', fontSize: '1rem', fontWeight: 700 }}>
-                <i className="fas fa-file-invoice me-2" style={{ color: '#10b981' }}></i>
+          <Modal show={showViewModal} onHide={() => setShowViewModal(false)} centered size="md" dialogClassName="fir-view-modal cm-modal animated-modal">
+            <Modal.Header closeButton>
+              <Modal.Title>
+                <i className="fas fa-file-invoice" style={{ color: '#93C5FD' }}></i>
                 FIR Details
                 {viewingFIR && (
                   <Badge bg={viewingFIR.status === 'Approved' ? 'success' : viewingFIR.status === 'Rejected' ? 'danger' : 'info'} className="ms-2"
@@ -406,13 +407,14 @@ const UserDashboard = () => {
           </Modal>
 
           {/* ── File New FIR Modal ── */}
-          <Modal show={showFIRModal} onHide={handleCloseFIRModal} centered size="lg" dialogClassName="fir-form-modal" backdrop="static">
-            <Modal.Header closeButton style={{ background: 'linear-gradient(135deg, #10b981 0%, #059669 100%)', padding: '14px 20px', borderBottom: 'none' }}>
-              <Modal.Title style={{ color: 'white', fontSize: '1.1rem', fontWeight: 700 }}>
-                <i className="fas fa-file-contract me-2"></i>File New FIR
+          <Modal show={showFIRModal} onHide={handleCloseFIRModal} centered size="lg" dialogClassName="fir-form-modal cm-modal" backdrop="static">
+            <Modal.Header closeButton>
+              <Modal.Title>
+                <i className="fas fa-file-contract" style={{ color: '#93C5FD' }}></i>
+                File New FIR
               </Modal.Title>
             </Modal.Header>
-            <Modal.Body style={{ padding: '24px', background: '#ffffff' }}>
+            <Modal.Body>
               {firError && (
                 <Alert variant="danger" onClose={() => setFirError('')} dismissible>
                   <i className="fas fa-exclamation-circle me-2"></i>{firError}
@@ -425,252 +427,215 @@ const UserDashboard = () => {
               )}
 
               <Form onSubmit={handleFIRSubmit}>
-                {/* Row 1: Station and Crime Type */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
-                  <Form.Group>
-                    <Form.Label className="fw-bold" style={{ fontSize: '0.85rem', color: '#0f172a', marginBottom: '8px' }}>
-                      <i className="fas fa-building me-2" style={{ color: '#10b981' }}></i>Police Station *
-                    </Form.Label>
-                    <Form.Select
-                      name="station_id"
-                      value={firForm.station_id}
-                      onChange={handleFIRInputChange}
-                      required
-                      style={{ borderRadius: '8px', fontSize: '0.9rem', borderColor: '#e2e8f0' }}
-                    >
-                      <option value="">-- Select Police Station --</option>
-                      {stations.map(station => (
-                        <option key={station.id} value={station.station_code || station.station_id || station.id}>
-                          {station.station_name}
-                        </option>
-                      ))}
-                    </Form.Select>
-                  </Form.Group>
+                {/* Section 1: Incident Details */}
+                <div className="cm-form-section">
+                  <div className="cm-form-section-title">
+                    <i className="fas fa-shield-alt" style={{ color: '#1D4ED8' }}></i>
+                    Incident Details
+                  </div>
 
-                  <Form.Group>
-                    <Form.Label className="fw-bold" style={{ fontSize: '0.85rem', color: '#0f172a', marginBottom: '8px' }}>
-                      <i className="fas fa-exclamation-triangle me-2" style={{ color: '#ef4444' }}></i>Crime Type *
-                    </Form.Label>
-                    <Form.Select
-                      name="crime_type"
-                      value={firForm.crime_type}
-                      onChange={handleFIRInputChange}
-                      required
-                      style={{ borderRadius: '8px', fontSize: '0.9rem', borderColor: '#e2e8f0' }}
-                    >
-                      <option value="">-- Select Crime Type --</option>
-                      {CRIME_TYPES.map((crime) => (
-                        <option key={crime.value} value={crime.value}>
-                          {crime.label}
-                        </option>
-                      ))}
-                    </Form.Select>
-                  </Form.Group>
-                </div>
+                  <div className="cm-form-grid-2 mb-3">
+                    <Form.Group>
+                      <Form.Label>Police Station *</Form.Label>
+                      <Form.Select
+                        name="station_id"
+                        value={firForm.station_id}
+                        onChange={handleFIRInputChange}
+                        required
+                      >
+                        <option value="">-- Select Police Station --</option>
+                        {stations.map(station => (
+                          <option key={station.id} value={station.station_code || station.station_id || station.id}>
+                            {station.station_name}
+                          </option>
+                        ))}
+                      </Form.Select>
+                    </Form.Group>
 
-                {/* Crime Details */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
-                  <Form.Group>
-                    <Form.Label className="fw-bold" style={{ fontSize: '0.85rem', color: '#0f172a', marginBottom: '8px' }}>
-                      <i className="fas fa-map-marker-alt me-2" style={{ color: '#f59e0b' }}></i>Crime Location *
-                    </Form.Label>
+                    <Form.Group>
+                      <Form.Label>Crime Type *</Form.Label>
+                      <Form.Select
+                        name="crime_type"
+                        value={firForm.crime_type}
+                        onChange={handleFIRInputChange}
+                        required
+                      >
+                        <option value="">-- Select Crime Type --</option>
+                        {CRIME_TYPES.map((crime) => (
+                          <option key={crime.value} value={crime.value}>
+                            {crime.label}
+                          </option>
+                        ))}
+                      </Form.Select>
+                    </Form.Group>
+                  </div>
+
+                  <Form.Group className="mb-3">
+                    <Form.Label>Crime Location *</Form.Label>
                     <Form.Control
                       type="text"
                       name="location"
                       value={firForm.location}
                       onChange={handleFIRInputChange}
-                      placeholder="Enter crime location"
+                      placeholder="Enter exact location or landmark"
                       required
-                      style={{ borderRadius: '8px', borderColor: '#e2e8f0' }}
                     />
                   </Form.Group>
+
+                  <div className="cm-form-grid-2 mb-3">
+                    <Form.Group>
+                      <Form.Label>Crime Date *</Form.Label>
+                      <Form.Control
+                        type="date"
+                        name="crime_date"
+                        value={firForm.crime_date}
+                        onChange={handleFIRInputChange}
+                        required
+                      />
+                    </Form.Group>
+
+                    <Form.Group>
+                      <Form.Label>Crime Time</Form.Label>
+                      <Form.Control
+                        type="time"
+                        name="crime_time"
+                        value={firForm.crime_time}
+                        onChange={handleFIRInputChange}
+                      />
+                    </Form.Group>
+                  </div>
+
                   <Form.Group>
-                    <Form.Label className="fw-bold" style={{ fontSize: '0.85rem', color: '#0f172a', marginBottom: '8px' }}>
-                      <i className="far fa-calendar me-2" style={{ color: '#3b82f6' }}></i>Crime Date *
-                    </Form.Label>
+                    <Form.Label>Crime Description *</Form.Label>
                     <Form.Control
-                      type="date"
-                      name="crime_date"
-                      value={firForm.crime_date}
+                      as="textarea"
+                      rows={3}
+                      name="crime_description"
+                      value={firForm.crime_description}
                       onChange={handleFIRInputChange}
+                      placeholder="Describe the incident in detail"
                       required
-                      style={{ borderRadius: '8px', borderColor: '#e2e8f0' }}
                     />
                   </Form.Group>
                 </div>
 
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
-                  <Form.Group>
-                    <Form.Label className="fw-bold" style={{ fontSize: '0.85rem', color: '#0f172a', marginBottom: '8px' }}>
-                      <i className="far fa-clock me-2" style={{ color: '#8b5cf6' }}></i>Crime Time
-                    </Form.Label>
-                    <Form.Control
-                      type="time"
-                      name="crime_time"
-                      value={firForm.crime_time}
-                      onChange={handleFIRInputChange}
-                      style={{ borderRadius: '8px', borderColor: '#e2e8f0' }}
-                    />
-                  </Form.Group>
-                  <div></div>
-                </div>
+                {/* Section 2: Accused & Complainant Information */}
+                <div className="cm-form-section mb-0">
+                  <div className="cm-form-section-title">
+                    <i className="fas fa-user-shield" style={{ color: '#D97706' }}></i>
+                    Accused &amp; Complainant Details
+                  </div>
 
-                <Form.Group className="mb-3">
-                  <Form.Label className="fw-bold" style={{ fontSize: '0.85rem', color: '#0f172a', marginBottom: '8px' }}>
-                    <i className="fas fa-align-left me-2" style={{ color: '#10b981' }}></i>Crime Description *
-                  </Form.Label>
-                  <Form.Control
-                    as="textarea"
-                    rows={3}
-                    name="crime_description"
-                    value={firForm.crime_description}
-                    onChange={handleFIRInputChange}
-                    placeholder="Describe the crime in detail"
-                    required
-                    style={{ borderRadius: '8px', borderColor: '#e2e8f0' }}
-                  />
-                </Form.Group>
-
-                {/* Accused Information */}
-                <div style={{ background: '#f8fafc', padding: '12px 16px', borderRadius: '8px', borderLeft: '3px solid #10b981', marginBottom: '16px' }}>
-                  <h6 style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0f172a', marginBottom: '0' }}>
-                    <i className="fas fa-user-secret me-2"></i>Accused Information
-                  </h6>
-                </div>
-
-                <Form.Group className="mb-3">
-                  <Form.Label className="fw-bold" style={{ fontSize: '0.85rem', color: '#0f172a', marginBottom: '8px' }}>
-                    Accused Name/Description *
-                  </Form.Label>
-                  <Form.Control
-                    type="text"
-                    name="accused"
-                    value={firForm.accused}
-                    onChange={handleFIRInputChange}
-                    placeholder="Enter name or description of accused"
-                    required
-                    style={{ borderRadius: '8px', borderColor: '#e2e8f0' }}
-                  />
-                </Form.Group>
-
-                {/* Row 2: Name and Age */}
-                <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr', gap: '16px', marginBottom: '16px' }}>
-                  <Form.Group>
-                    <Form.Label className="fw-bold" style={{ fontSize: '0.85rem', color: '#0f172a', marginBottom: '8px' }}>
-                      Full Name *
-                    </Form.Label>
+                  <Form.Group className="mb-3">
+                    <Form.Label>Accused Name / Description *</Form.Label>
                     <Form.Control
                       type="text"
-                      name="name"
-                      value={firForm.name}
+                      name="accused"
+                      value={firForm.accused}
                       onChange={handleFIRInputChange}
-                      placeholder="Your full name"
+                      placeholder="Enter name or description of accused"
                       required
-                      style={{ borderRadius: '8px', borderColor: '#e2e8f0' }}
                     />
                   </Form.Group>
 
-                  <Form.Group>
-                    <Form.Label className="fw-bold" style={{ fontSize: '0.85rem', color: '#0f172a', marginBottom: '8px' }}>
-                      Age *
-                    </Form.Label>
-                    <Form.Control
-                      type="number"
-                      name="age"
-                      value={firForm.age}
-                      onChange={handleFIRInputChange}
-                      placeholder="18"
-                      min="1"
-                      max="120"
-                      required
-                      style={{ borderRadius: '8px', borderColor: '#e2e8f0' }}
-                    />
-                  </Form.Group>
-                </div>
+                  <div className="cm-form-grid-3 mb-3">
+                    <Form.Group>
+                      <Form.Label>Your Full Name *</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="name"
+                        value={firForm.name}
+                        onChange={handleFIRInputChange}
+                        placeholder="Your full name"
+                        required
+                      />
+                    </Form.Group>
 
-                {/* Row 3: Phone and Address */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
-                  <Form.Group>
-                    <Form.Label className="fw-bold" style={{ fontSize: '0.85rem', color: '#0f172a', marginBottom: '8px' }}>
-                      <i className="fas fa-phone me-1" style={{ color: '#3b82f6' }}></i>Phone Number *
-                    </Form.Label>
-                    <Form.Control
-                      type="tel"
-                      name="number"
-                      value={firForm.number}
-                      onChange={handleFIRInputChange}
-                      placeholder="10-15 digits"
-                      required
-                      style={{ borderRadius: '8px', borderColor: '#e2e8f0' }}
-                    />
-                  </Form.Group>
+                    <Form.Group>
+                      <Form.Label>Age *</Form.Label>
+                      <Form.Control
+                        type="number"
+                        name="age"
+                        value={firForm.age}
+                        onChange={handleFIRInputChange}
+                        placeholder="18"
+                        min="1"
+                        max="120"
+                        required
+                      />
+                    </Form.Group>
+                  </div>
 
-                  <Form.Group>
-                    <Form.Label className="fw-bold" style={{ fontSize: '0.85rem', color: '#0f172a', marginBottom: '8px' }}>
-                      <i className="fas fa-map-pin me-1" style={{ color: '#f59e0b' }}></i>Address *
-                    </Form.Label>
-                    <Form.Control
-                      type="text"
-                      name="address"
-                      value={firForm.address}
-                      onChange={handleFIRInputChange}
-                      placeholder="Your address"
-                      required
-                      style={{ borderRadius: '8px', borderColor: '#e2e8f0' }}
-                    />
-                  </Form.Group>
-                </div>
+                  <div className="cm-form-grid-2 mb-3">
+                    <Form.Group>
+                      <Form.Label>Phone Number *</Form.Label>
+                      <Form.Control
+                        type="tel"
+                        name="number"
+                        value={firForm.number}
+                        onChange={handleFIRInputChange}
+                        placeholder="10-15 digits"
+                        required
+                      />
+                    </Form.Group>
 
-                {/* Row 4: Relation and Purpose */}
-                <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '16px', marginBottom: '16px' }}>
-                  <Form.Group>
-                    <Form.Label className="fw-bold" style={{ fontSize: '0.85rem', color: '#0f172a', marginBottom: '8px' }}>
-                      Relation to Accused *
-                    </Form.Label>
-                    <Form.Control
-                      type="text"
-                      name="relation"
-                      value={firForm.relation}
-                      onChange={handleFIRInputChange}
-                      placeholder="e.g., Friend, Neighbor, Stranger"
-                      required
-                      style={{ borderRadius: '8px', borderColor: '#e2e8f0' }}
-                    />
-                  </Form.Group>
+                    <Form.Group>
+                      <Form.Label>Your Address *</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="address"
+                        value={firForm.address}
+                        onChange={handleFIRInputChange}
+                        placeholder="Your residential address"
+                        required
+                      />
+                    </Form.Group>
+                  </div>
 
-                  <Form.Group>
-                    <Form.Label className="fw-bold" style={{ fontSize: '0.85rem', color: '#0f172a', marginBottom: '8px' }}>
-                      Purpose of FIR *
-                    </Form.Label>
-                    <Form.Control
-                      type="text"
-                      name="purpose"
-                      value={firForm.purpose}
-                      onChange={handleFIRInputChange}
-                      placeholder="e.g., Legal action, Investigation"
-                      required
-                      style={{ borderRadius: '8px', borderColor: '#e2e8f0' }}
-                    />
-                  </Form.Group>
+                  <div className="cm-form-grid-2">
+                    <Form.Group>
+                      <Form.Label>Relation to Accused *</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="relation"
+                        value={firForm.relation}
+                        onChange={handleFIRInputChange}
+                        placeholder="e.g., Neighbor, Stranger"
+                        required
+                      />
+                    </Form.Group>
+
+                    <Form.Group>
+                      <Form.Label>Purpose of FIR *</Form.Label>
+                      <Form.Control
+                        type="text"
+                        name="purpose"
+                        value={firForm.purpose}
+                        onChange={handleFIRInputChange}
+                        placeholder="e.g., Investigation, Legal action"
+                        required
+                      />
+                    </Form.Group>
+                  </div>
                 </div>
               </Form>
             </Modal.Body>
-            <Modal.Footer style={{ background: '#f8fafc', borderTop: '1px solid #e2e8f0', padding: '12px 20px', gap: '8px' }}>
-              <Button variant="outline-secondary" size="sm" onClick={handleCloseFIRModal} disabled={submitting} style={{ borderRadius: '8px', fontWeight: 600 }}>
-                <i className="fas fa-times me-1"></i>Cancel
-              </Button>
-              <Button variant="success" size="sm" onClick={handleFIRSubmit} disabled={submitting} style={{ borderRadius: '8px', fontWeight: 600, background: '#10b981', border: 'none' }}>
+            <Modal.Footer>
+              <button type="button" className="cm-btn cm-btn-cancel" onClick={handleCloseFIRModal} disabled={submitting}>
+                Cancel
+              </button>
+              <button type="button" className="cm-btn cm-btn-primary" onClick={handleFIRSubmit} disabled={submitting}>
                 {submitting ? (
                   <>
-                    <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" className="me-2" />
+                    <Spinner as="span" animation="border" size="sm" role="status" aria-hidden="true" />
                     Filing FIR...
                   </>
                 ) : (
                   <>
-                    <i className="fas fa-paper-plane me-1"></i>File FIR
+                    <i className="fas fa-paper-plane"></i> File FIR
                   </>
                 )}
-              </Button>
+              </button>
             </Modal.Footer>
           </Modal>
 

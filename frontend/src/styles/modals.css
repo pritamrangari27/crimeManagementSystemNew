@@ -332,3 +332,97 @@
     width: 100% !important;
   }
 }
+
+
+/* ============================================================
+   FIR FORM & VIEW MODALS (Compact Centered Width + Sections)
+   ============================================================ */
+.fir-form-modal.modal-dialog {
+  width: calc(100vw - 32px) !important;
+  max-width: 760px !important;
+  margin: 1.5rem auto !important;
+}
+
+.fir-view-modal.modal-dialog {
+  width: calc(100vw - 32px) !important;
+  max-width: 600px !important;
+  margin: 1.5rem auto !important;
+}
+
+.fir-form-modal .modal-body,
+.fir-view-modal .modal-body {
+  max-height: 74vh !important;
+  overflow-y: auto !important;
+}
+
+.cm-form-section {
+  background: #F8FAFC;
+  border: 1.5px solid #E2E8F0;
+  border-radius: 10px;
+  padding: 14px 16px;
+  margin-bottom: 14px;
+}
+
+.cm-form-section-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.82rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: #0F172A;
+  margin: 0 0 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #CBD5E1;
+}
+
+.cm-form-grid-2 {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px 16px;
+}
+
+.cm-form-grid-3 {
+  display: grid;
+  grid-template-columns: 2fr 1fr;
+  gap: 12px 16px;
+}
+
+.cm-modal .form-select {
+  background-color: #FFFFFF !important;
+  border: 1.5px solid #CBD5E1 !important;
+  border-radius: 8px !important;
+  color: #0F172A !important;
+  font-size: 0.9rem !important;
+  padding: 9px 12px !important;
+}
+
+.cm-modal .form-select:focus {
+  border-color: #1D4ED8 !important;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12) !important;
+}
+
+.cm-modal .modal-footer {
+  background: #F8FAFC !important;
+  border-top: 1.5px solid #E2E8F0 !important;
+  padding: 12px 22px !important;
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+
+@media (max-width: 640px) {
+  .cm-form-grid-2,
+  .cm-form-grid-3 {
+    grid-template-columns: 1fr;
+  }
+
+  .cm-modal .modal-footer {
+    flex-direction: column-reverse;
+  }
+
+  .cm-modal .modal-footer .cm-btn {
+    width: 100% !important;
+  }
+}
