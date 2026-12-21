@@ -43,11 +43,6 @@ const SuspectGraph = () => {
         const res = await advancedAPI.getSuspectSuggestions();
         if (res.data?.status === 'success' && Array.isArray(res.data.data)) {
           setSuggestions(res.data.data);
-          if (res.data.data.length > 0) {
-            const first = res.data.data[0].name;
-            setQuery(first);
-            runSearch(first);
-          }
         }
       } catch (e) {
         // Silent fallback

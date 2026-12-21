@@ -40,11 +40,6 @@ const PhoneIntelligence = () => {
         const res = await advancedAPI.getPhoneSuggestions();
         if (res.data?.status === 'success' && Array.isArray(res.data.data)) {
           setSuggestions(res.data.data);
-          if (res.data.data.length > 0) {
-            const first = res.data.data[0].phone;
-            setPhone(first);
-            runLookup(first);
-          }
         }
       } catch (e) {
         // Silent
