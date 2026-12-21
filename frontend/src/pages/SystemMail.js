@@ -18,6 +18,8 @@ const SystemMail = () => {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [formData, setFormData] = useState({ recipient_id: '', subject: '', body: '' });
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [recipientSearch, setRecipientSearch] = useState('');
 
   const loadMailData = async () => {
     setLoading(true);
@@ -99,6 +101,9 @@ const SystemMail = () => {
   const unreadCount = inbox.filter((m) => !m.is_read).length;
   const activeList = activeTab === 'inbox' ? inbox : sent;
   const selectedRecipient = recipients.find((u) => String(u.id) === String(formData.recipient_id));
+  const filteredRecipients = recipients.filter((u) =>
+    `${u.username} ${u.role}`.toLowerCase().includes(recipientSearch.toLowerCase())
+  );
 
   return (
     <>
@@ -127,21 +132,55 @@ const SystemMail = () => {
                 <span><i className="fas fa-paper-plane me-2" style={{ color: '#1D4ED8' }}></i>Compose Mail</span>
               </div>
               <Form onSubmit={handleSend} className="sm-compose-form">
-                <Form.Group>
+                <Form.Group style={{ position: 'relative' }}>
                   <Form.Label className="sm-label">To (System User) *</Form.Label>
-                  <Form.Select
-                    value={formData.recipient_id}
-                    onChange={(e) => setFormData({ ...formData, recipient_id: e.target.value })}
-                    required
-                    className="sm-input"
+                  <button
+                    type="button"
+                    className="sm-select-btn"
+                    onClick={() => setDropdownOpen((o) => !o)}
                   >
-                    <option value="">-- Select Recipient --</option>
-                    {recipients.map((u) => (
-                      <option key={u.id} value={u.id}>
-                        {u.username} ({u.role})
-                      </option>
-                    ))}
-                  </Form.Select>
+                    <span>
+                      {selectedRecipient
+                        ? `${selectedRecipient.username} (${selectedRecipient.role})`
+                        : '-- Select Recipient --'}
+                    </span>
+                    <i className={`fas fa-chevron-${dropdownOpen ? 'up' : 'down'}`} style={{ fontSize: '0.75rem', color: '#64748B' }}></i>
+                  </button>
+                  {dropdownOpen && (
+                    <div className="sm-dropdown-menu">
+                      <input
+                        type="text"
+                        className="sm-dropdown-search"
+                        placeholder="Search username or role..."
+                        value={recipientSearch}
+                        onChange={(e) => setRecipientSearch(e.target.value)}
+                        autoFocus
+                      />
+                      <div className="sm-dropdown-list">
+                        {filteredRecipients.length === 0 ? (
+                          <div style={{ padding: '10px 12px', fontSize: '0.8rem', color: '#64748B', textAlign: 'center' }}>
+                            No users found
+                          </div>
+                        ) : (
+                          filteredRecipients.map((u) => (
+                            <button
+                              key={u.id}
+                              type="button"
+                              className={`sm-dropdown-item ${String(formData.recipient_id) === String(u.id) ? 'is-active' : ''}`}
+                              onClick={() => {
+                                setFormData({ ...formData, recipient_id: String(u.id) });
+                                setDropdownOpen(false);
+                                setRecipientSearch('');
+                              }}
+                            >
+                              <span>{u.username}</span>
+                              <span className="sm-role-tag">{u.role}</span>
+                            </button>
+                          ))
+                        )}
+                      </div>
+                    </div>
+                  )}
                 </Form.Group>
 
                 {selectedRecipient ? (
@@ -310,6 +349,14 @@ const SystemMail = () => {
             .sm-compose-form { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
             .sm-label { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 4px; }
             .sm-input { background: #F8FAFC !important; border: 1.5px solid #CBD5E1 !important; border-radius: 8px !important; font-size: 0.86rem !important; }
+            .sm-select-btn { width: 100%; padding: 8px 12px; background: #F8FAFC; border: 1.5px solid #CBD5E1; border-radius: 8px; font-size: 0.85rem; color: #0F172A; display: flex; align-items: center; justify-content: space-between; cursor: pointer; text-align: left; }
+            .sm-select-btn:hover { border-color: #1D4ED8; background: #FFFFFF; }
+            .sm-dropdown-menu { position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: #FFFFFF; border: 1.5px solid #CBD5E1; border-radius: 10px; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14); z-index: 1050; overflow: hidden; }
+            .sm-dropdown-search { width: 100%; padding: 8px 10px; border: none; border-bottom: 1px solid #E2E8F0; font-size: 0.82rem; outline: none; background: #F8FAFC; }
+            .sm-dropdown-list { max-height: 190px; overflow-y: auto; display: flex; flex-direction: column; }
+            .sm-dropdown-item { width: 100%; padding: 8px 12px; border: none; background: #FFFFFF; color: #0F172A; font-size: 0.83rem; display: flex; align-items: center; justify-content: space-between; cursor: pointer; text-align: left; }
+            .sm-dropdown-item:hover, .sm-dropdown-item.is-active { background: #EFF6FF; color: #1D4ED8; }
+            .sm-role-tag { font-size: 0.7rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: #F1F5F9; color: #475569; }
             .sm-tabs { display: flex; gap: 6px; }
             .sm-tab { padding: 5px 12px; border-radius: 8px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #475569; font-size: 0.78rem; font-weight: 700; cursor: pointer; width: auto !important; }
             .sm-tab.is-active { background: #1D4ED8; border-color: #1D4ED8; color: #FFFFFF; }

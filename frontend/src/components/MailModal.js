@@ -13,6 +13,8 @@ const MailModal = ({ show, onHide }) => {
   const [sending, setSending] = useState(false);
   const [error, setError] = useState('');
   const [formData, setFormData] = useState({ recipient_id: '', subject: '', body: '' });
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const [recipientSearch, setRecipientSearch] = useState('');
 
   const loadMailData = async () => {
     setLoading(true);
@@ -96,6 +98,9 @@ const MailModal = ({ show, onHide }) => {
   const unreadCount = inbox.filter((m) => !m.is_read).length;
   const activeList = activeTab === 'inbox' ? inbox : sent;
   const selectedRecipient = recipients.find((u) => String(u.id) === String(formData.recipient_id));
+  const filteredRecipients = recipients.filter((u) =>
+    `${u.username} ${u.role}`.toLowerCase().includes(recipientSearch.toLowerCase())
+  );
 
   return (
     <Modal show={show} onHide={onHide} size="xl" centered dialogClassName="fir-view-modal">
@@ -115,21 +120,55 @@ const MailModal = ({ show, onHide }) => {
               <span><i className="fas fa-paper-plane me-2" style={{ color: '#1D4ED8' }}></i>Compose Mail</span>
             </div>
             <Form onSubmit={handleSend} className="mm-compose-form">
-              <Form.Group>
+              <Form.Group style={{ position: 'relative' }}>
                 <Form.Label className="mm-label">To *</Form.Label>
-                <Form.Select
-                  value={formData.recipient_id}
-                  onChange={(e) => setFormData({ ...formData, recipient_id: e.target.value })}
-                  required
-                  className="mm-input"
+                <button
+                  type="button"
+                  className="mm-select-btn"
+                  onClick={() => setDropdownOpen((o) => !o)}
                 >
-                  <option value="">-- Select Recipient --</option>
-                  {recipients.map((u) => (
-                    <option key={u.id} value={u.id}>
-                      {u.username} ({u.role})
-                    </option>
-                  ))}
-                </Form.Select>
+                  <span>
+                    {selectedRecipient
+                      ? `${selectedRecipient.username} (${selectedRecipient.role})`
+                      : '-- Select Recipient --'}
+                  </span>
+                  <i className={`fas fa-chevron-${dropdownOpen ? 'up' : 'down'}`} style={{ fontSize: '0.75rem', color: '#64748B' }}></i>
+                </button>
+                {dropdownOpen && (
+                  <div className="mm-dropdown-menu">
+                    <input
+                      type="text"
+                      className="mm-dropdown-search"
+                      placeholder="Search username or role..."
+                      value={recipientSearch}
+                      onChange={(e) => setRecipientSearch(e.target.value)}
+                      autoFocus
+                    />
+                    <div className="mm-dropdown-list">
+                      {filteredRecipients.length === 0 ? (
+                        <div style={{ padding: '10px 12px', fontSize: '0.8rem', color: '#64748B', textAlign: 'center' }}>
+                          No users found
+                        </div>
+                      ) : (
+                        filteredRecipients.map((u) => (
+                          <button
+                            key={u.id}
+                            type="button"
+                            className={`mm-dropdown-item ${String(formData.recipient_id) === String(u.id) ? 'is-active' : ''}`}
+                            onClick={() => {
+                              setFormData({ ...formData, recipient_id: String(u.id) });
+                              setDropdownOpen(false);
+                              setRecipientSearch('');
+                            }}
+                          >
+                            <span>{u.username}</span>
+                            <span className="mm-role-tag">{u.role}</span>
+                          </button>
+                        ))
+                      )}
+                    </div>
+                  </div>
+                )}
               </Form.Group>
 
               {selectedRecipient ? (
@@ -298,6 +337,14 @@ const MailModal = ({ show, onHide }) => {
           .mm-compose-form { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
           .mm-label { font-size: 0.72rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 4px; }
           .mm-input { background: #F8FAFC !important; border: 1.5px solid #CBD5E1 !important; border-radius: 8px !important; font-size: 0.85rem !important; }
+          .mm-select-btn { width: 100%; padding: 8px 12px; background: #F8FAFC; border: 1.5px solid #CBD5E1; border-radius: 8px; font-size: 0.85rem; color: #0F172A; display: flex; align-items: center; justify-content: space-between; cursor: pointer; text-align: left; }
+          .mm-select-btn:hover { border-color: #1D4ED8; background: #FFFFFF; }
+          .mm-dropdown-menu { position: absolute; top: 100%; left: 0; right: 0; margin-top: 4px; background: #FFFFFF; border: 1.5px solid #CBD5E1; border-radius: 10px; box-shadow: 0 10px 25px rgba(15, 23, 42, 0.14); z-index: 1050; overflow: hidden; }
+          .mm-dropdown-search { width: 100%; padding: 8px 10px; border: none; border-bottom: 1px solid #E2E8F0; font-size: 0.82rem; outline: none; background: #F8FAFC; }
+          .mm-dropdown-list { max-height: 190px; overflow-y: auto; display: flex; flex-direction: column; }
+          .mm-dropdown-item { width: 100%; padding: 8px 12px; border: none; background: #FFFFFF; color: #0F172A; font-size: 0.83rem; display: flex; align-items: center; justify-content: space-between; cursor: pointer; text-align: left; }
+          .mm-dropdown-item:hover, .mm-dropdown-item.is-active { background: #EFF6FF; color: #1D4ED8; }
+          .mm-role-tag { font-size: 0.7rem; font-weight: 700; padding: 1px 7px; border-radius: 999px; background: #F1F5F9; color: #475569; }
           .mm-tabs { display: flex; gap: 6px; }
           .mm-tab { padding: 5px 11px; border-radius: 8px; border: 1px solid #CBD5E1; background: #FFFFFF; color: #475569; font-size: 0.77rem; font-weight: 700; cursor: pointer; width: auto !important; }
           .mm-tab.is-active { background: #1D4ED8; border-color: #1D4ED8; color: #FFFFFF; }
