@@ -16,14 +16,20 @@
 
 .notification-bell-btn:hover { color: #059669; }
 
-.notification-badge {
+.notification-bell-btn .notification-badge {
   position: absolute !important;
-  top: 2px;
-  right: 2px;
-  font-size: 0.65rem;
-  padding: 2px 5px;
-  min-width: 18px;
-  border-radius: 10px;
+  top: 2px !important;
+  right: 4px !important;
+  font-size: 0.58rem !important;
+  line-height: 1 !important;
+  padding: 2px 4px !important;
+  min-width: 15px !important;
+  height: 15px !important;
+  display: inline-flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  border-radius: 999px !important;
+  font-weight: 700 !important;
 }
 
 .notification-dropdown {
