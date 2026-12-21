@@ -80,6 +80,7 @@ const Sidebar = () => {
     { path: '/admin/hearings', label: 'Court Hearings', icon: 'fas fa-gavel' },
     { path: '/admin/suspect-graph', label: 'Suspect Graph', icon: 'fas fa-share-alt' },
     { path: '/admin/phone-intel', label: 'Track Phone', icon: 'fas fa-phone-alt' },
+    { path: '/admin/vehicle-lookup', label: 'Vehicle Lookup', icon: 'fas fa-car' },
   ];
 
   const policeMenuItems = [
@@ -90,6 +91,7 @@ const Sidebar = () => {
     { path: '/police/hearings', label: 'Court Hearings', icon: 'fas fa-gavel' },
     { path: '/police/suspect-graph', label: 'Suspect Graph', icon: 'fas fa-share-alt' },
     { path: '/police/phone-intel', label: 'Track Phone', icon: 'fas fa-phone-alt' },
+    { path: '/police/vehicle-lookup', label: 'Vehicle Lookup', icon: 'fas fa-car' },
   ];
 
   const userMenuItems = [

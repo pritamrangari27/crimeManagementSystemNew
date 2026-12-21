@@ -31,6 +31,7 @@ import SuspectGraph from './pages/SuspectGraph';
 import PhoneIntelligence from './pages/PhoneIntelligence';
 import LiveCheckIns from './pages/LiveCheckIns';
 import CourtHearings from './pages/CourtHearings';
+import VehicleLookup from './pages/VehicleLookup';
 import SystemMail from './pages/SystemMail';
 import ChangePassword from './pages/ChangePassword';
 
@@ -189,6 +190,14 @@ function AppLayout() {
             }
           />
           <Route
+            path="/admin/vehicle-lookup"
+            element={
+              <PrivateRoute>
+                <VehicleLookup />
+              </PrivateRoute>
+            }
+          />
+          <Route
             path="/admin/mail"
             element={
               <PrivateRoute>
@@ -324,6 +333,14 @@ function AppLayout() {
             element={
               <PrivateRoute>
                 <CourtHearings />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/police/vehicle-lookup"
+            element={
+              <PrivateRoute>
+                <VehicleLookup />
               </PrivateRoute>
             }
           />

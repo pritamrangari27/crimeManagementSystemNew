@@ -288,4 +288,9 @@ export const advancedAPI = {
   exportJSON: (type) => api.get(`/advanced/export/json?type=${type || 'firs'}`),
 };
 
+// Vehicle RC & e-Challan Lookup API
+export const vehicleAPI = {
+  lookup: (plateNumber) => api.get(`/vehicle/${encodeURIComponent(plateNumber)}`),
+};
+
 export default api;

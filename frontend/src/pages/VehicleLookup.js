@@ -1,0 +1,380 @@
+import React, { useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { Spinner } from 'react-bootstrap';
+import { ToastContainer, toast } from 'react-toastify';
+import Sidebar from '../components/Sidebar';
+import { vehicleAPI } from '../api/client';
+import { getUserRole } from '../utils/authService';
+import '../styles/admin-management.css';
+
+const PLATE_REGEX = /^[A-Z]{2}\d{1,2}[A-Z]{0,3}\d{4}$/;
+
+const normalizePlate = (raw) =>
+  String(raw || '')
+    .toUpperCase()
+    .replace(/[\s-]+/g, '');
+
+const StatusBadge = ({ status }) => {
+  const isActive = String(status).toLowerCase() === 'active' || String(status).toLowerCase() === 'paid';
+  const isExpired = String(status).toLowerCase() === 'expired' || String(status).toLowerCase() === 'pending';
+  return (
+    <span
+      className="mgmt-badge"
+      style={{
+        background: isActive ? '#ECFDF5' : isExpired ? '#FEE2E2' : '#F1F5F9',
+        color: isActive ? '#047857' : isExpired ? '#B91C1C' : '#475569',
+        border: `1px solid ${isActive ? '#6EE7B7' : isExpired ? '#FCA5A5' : '#CBD5E1'}`,
+        whiteSpace: 'nowrap',
+        display: 'inline-block',
+      }}
+    >
+      {status}
+    </span>
+  );
+};
+
+const VehicleLookup = () => {
+  const navigate = useNavigate();
+  const userRole = getUserRole();
+  const [plateInput, setPlateInput] = useState('');
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [result, setResult] = useState(null);
+
+  const handleInputChange = (e) => {
+    const cleaned = normalizePlate(e.target.value);
+    setPlateInput(cleaned);
+    if (error) setError('');
+  };
+
+  const handleSearch = async (e) => {
+    e.preventDefault();
+    const cleaned = normalizePlate(plateInput);
+    setPlateInput(cleaned);
+    setError('');
+
+    if (!cleaned) {
+      setError('Enter a vehicle registration number to search.');
+      return;
+    }
+    if (!PLATE_REGEX.test(cleaned)) {
+      setError('Invalid format. Use standard Indian plate format (e.g., MH14AB1234).');
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await vehicleAPI.lookup(cleaned);
+      if (res.data?.status === 'success') {
+        setResult(res.data);
+      } else {
+        setError(res.data?.message || 'Unable to fetch vehicle details.');
+      }
+    } catch (err) {
+      const msg = err.response?.data?.message || 'Failed to fetch vehicle details.';
+      setError(msg);
+      toast.error(msg);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const rc = result?.data?.rc;
+  const challans = result?.data?.challans || [];
+  const pendingTotal = challans
+    .filter((c) => c.status === 'Pending')
+    .reduce((sum, c) => sum + Number(c.amount || 0), 0);
+
+  return (
+    <div className="mgmt-layout">
+      <Sidebar />
+      <ToastContainer position="top-right" autoClose={3000} />
+
+      <div className="mgmt-main">
+        {/* Header */}
+        <div className="mgmt-header">
+          <div>
+            <h2>
+              <i className="fas fa-car me-2" style={{ color: '#1D4ED8' }}></i>
+              Vehicle RC &amp; e-Challan Lookup
+            </h2>
+            <p className="mb-0" style={{ fontSize: '0.84rem', color: '#64748B' }}>
+              Verify Indian vehicle registration details, insurance/PUC validity, and live pending e-challans.
+            </p>
+          </div>
+          <button
+            type="button"
+            className="mgmt-btn-back"
+            onClick={() => navigate(userRole === 'Admin' ? '/admin/dashboard' : '/police/dashboard')}
+          >
+            <i className="fas fa-arrow-left me-1"></i>Back
+          </button>
+        </div>
+
+        {/* Search Bar */}
+        <form
+          onSubmit={handleSearch}
+          style={{
+            background: '#FFFFFF',
+            border: '1px solid #E2E8F0',
+            borderRadius: 12,
+            padding: '14px 16px',
+            marginBottom: 14,
+            display: 'flex',
+            gap: 10,
+            flexWrap: 'wrap',
+            alignItems: 'center',
+          }}
+        >
+          <div style={{ flex: 1, minWidth: 240, position: 'relative' }}>
+            <i
+              className="fas fa-id-card"
+              style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#64748B' }}
+            ></i>
+            <input
+              type="text"
+              value={plateInput}
+              onChange={handleInputChange}
+              placeholder="Enter registration number (spaces/hyphens auto-removed)"
+              maxLength={14}
+              style={{
+                width: '100%',
+                padding: '10px 12px 10px 36px',
+                borderRadius: 8,
+                border: '1px solid #CBD5E1',
+                fontSize: '0.94rem',
+                fontWeight: 700,
+                letterSpacing: '0.06em',
+                color: '#0F172A',
+                background: '#F8FAFC',
+              }}
+            />
+          </div>
+          <button type="submit" className="mgmt-btn-primary" disabled={loading} style={{ minWidth: 160 }}>
+            {loading ? (
+              <><Spinner animation="border" size="sm" className="me-2" />Checking...</>
+            ) : (
+              <><i className="fas fa-search me-1"></i>Search Vehicle</>
+            )}
+          </button>
+        </form>
+
+        {error && (
+          <div
+            style={{
+              background: '#FEF2F2',
+              border: '1px solid #FECACA',
+              color: '#B91C1C',
+              borderRadius: 10,
+              padding: '10px 14px',
+              marginBottom: 14,
+              fontSize: '0.84rem',
+              fontWeight: 600,
+            }}
+          >
+            <i className="fas fa-exclamation-circle me-2"></i>{error}
+          </div>
+        )}
+
+        {!result && !loading && (
+          <div
+            style={{
+              background: '#FFFFFF',
+              border: '1px solid #E2E8F0',
+              borderRadius: 12,
+              padding: '44px 20px',
+              textAlign: 'center',
+              color: '#64748B',
+            }}
+          >
+            <i className="fas fa-car fa-2x mb-2" style={{ color: '#1D4ED8', opacity: 0.45 }}></i>
+            <div style={{ fontWeight: 700, color: '#0F172A', fontSize: '0.98rem' }}>
+              Ready to Verify a Vehicle
+            </div>
+            <div style={{ fontSize: '0.84rem', marginTop: 4 }}>
+              Enter any Indian vehicle registration number (example format: <code>MH14AB1234</code>) to fetch RC details and e-challans.
+            </div>
+          </div>
+        )}
+
+        {rc && (
+          <>
+            {/* Source / Cache Indicator */}
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                <span
+                  style={{
+                    background: '#0F172A',
+                    color: '#FFFFFF',
+                    padding: '4px 12px',
+                    borderRadius: 6,
+                    fontWeight: 800,
+                    letterSpacing: '0.08em',
+                    fontSize: '0.88rem',
+                  }}
+                >
+                  {rc.plateNumber}
+                </span>
+                <span
+                  style={{
+                    background: result.cached ? '#ECFDF5' : result.source === 'rapidapi' ? '#DBEAFE' : '#FEF3C7',
+                    color: result.cached ? '#047857' : result.source === 'rapidapi' ? '#1D4ED8' : '#B45309',
+                    padding: '3px 10px',
+                    borderRadius: 99,
+                    fontSize: '0.72rem',
+                    fontWeight: 700,
+                  }}
+                >
+                  {result.cached
+                    ? 'Cached (24h DB Cache)'
+                    : result.source === 'rapidapi'
+                    ? 'Live RapidAPI'
+                    : 'Sample Fallback Data'}
+                </span>
+              </div>
+              {pendingTotal > 0 && (
+                <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#B91C1C' }}>
+                  Total Pending Challans: ₹{pendingTotal.toLocaleString('en-IN')}
+                </div>
+              )}
+            </div>
+
+            {result.fallbackReason && (
+              <div style={{ fontSize: '0.76rem', color: '#92400E', background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 8, padding: '7px 12px', marginBottom: 12 }}>
+                <i className="fas fa-info-circle me-1"></i>{result.fallbackReason}
+              </div>
+            )}
+
+            {/* Vehicle Info Card */}
+            <div
+              style={{
+                background: '#FFFFFF',
+                border: '1px solid #E2E8F0',
+                borderTop: '4px solid #1D4ED8',
+                borderRadius: 12,
+                padding: '16px 20px',
+                marginBottom: 14,
+              }}
+            >
+              <h5 style={{ fontSize: '0.96rem', fontWeight: 800, color: '#0F172A', marginBottom: 12 }}>
+                <i className="fas fa-file-contract me-2" style={{ color: '#1D4ED8' }}></i>
+                Vehicle RC Information
+              </h5>
+              <div className="row g-3">
+                <div className="col-6 col-md-3">
+                  <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Owner Name</div>
+                  <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0F172A' }}>{rc.ownerName}</div>
+                </div>
+                <div className="col-6 col-md-3">
+                  <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Maker / Model</div>
+                  <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0F172A' }}>{rc.makerModel}</div>
+                </div>
+                <div className="col-6 col-md-3">
+                  <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Fuel Type</div>
+                  <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0F172A' }}>{rc.fuelType}</div>
+                </div>
+                <div className="col-6 col-md-3">
+                  <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Registration Date</div>
+                  <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0F172A' }}>{rc.registrationDate}</div>
+                </div>
+                <div className="col-12 col-md-6">
+                  <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>RTO Name</div>
+                  <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0F172A' }}>{rc.rtoName}</div>
+                </div>
+                <div className="col-6 col-md-3">
+                  <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', marginBottom: 3 }}>Insurance Expiry</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '0.86rem', fontWeight: 700, color: '#0F172A' }}>{rc.insuranceExpiry}</span>
+                    <StatusBadge status={rc.insuranceStatus} />
+                  </div>
+                </div>
+                <div className="col-6 col-md-3">
+                  <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase', marginBottom: 3 }}>PUC Validity</div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+                    <span style={{ fontSize: '0.86rem', fontWeight: 700, color: '#0F172A' }}>{rc.pucExpiry}</span>
+                    <StatusBadge status={rc.pucStatus} />
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Live Challans Table */}
+            <div className="mgmt-table-card">
+              <div style={{ padding: '12px 16px', borderBottom: '1px solid #E2E8F0', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <h5 style={{ margin: 0, fontSize: '0.94rem', fontWeight: 800, color: '#0F172A' }}>
+                  <i className="fas fa-receipt me-2" style={{ color: '#D97706' }}></i>
+                  Live e-Challans ({challans.length})
+                </h5>
+              </div>
+              {challans.length === 0 ? (
+                <div style={{ padding: 32, textAlign: 'center', color: '#047857', fontWeight: 600 }}>
+                  <i className="fas fa-check-circle me-2"></i>No challans found for this vehicle.
+                </div>
+              ) : (
+                <div className="table-responsive">
+                  <table className="mgmt-table">
+                    <thead>
+                      <tr>
+                        <th>Challan ID</th>
+                        <th>Offense</th>
+                        <th>Date &amp; Location</th>
+                        <th>Fine Amount (₹)</th>
+                        <th>Status</th>
+                        <th style={{ textAlign: 'center' }}>Payment</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {challans.map((c) => (
+                        <tr key={c.challanId}>
+                          <td style={{ fontWeight: 700, color: '#0F172A', whiteSpace: 'nowrap' }}>{c.challanId}</td>
+                          <td style={{ color: '#334155' }}>{c.offense}</td>
+                          <td>
+                            <div style={{ fontWeight: 600, color: '#0F172A', fontSize: '0.82rem' }}>{c.date}</div>
+                            <div style={{ fontSize: '0.74rem', color: '#64748B' }}>{c.location}</div>
+                          </td>
+                          <td style={{ fontWeight: 700, color: '#0F172A', whiteSpace: 'nowrap' }}>
+                            ₹{Number(c.amount || 0).toLocaleString('en-IN')}
+                          </td>
+                          <td>
+                            <StatusBadge status={c.status} />
+                          </td>
+                          <td style={{ textAlign: 'center', whiteSpace: 'nowrap' }}>
+                            {c.status === 'Pending' ? (
+                              <a
+                                href="https://parivahan.gov.in"
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                style={{
+                                  display: 'inline-flex',
+                                  alignItems: 'center',
+                                  gap: 5,
+                                  padding: '5px 10px',
+                                  borderRadius: 6,
+                                  background: '#1D4ED8',
+                                  color: '#FFFFFF',
+                                  fontWeight: 700,
+                                  fontSize: '0.74rem',
+                                  textDecoration: 'none',
+                                }}
+                              >
+                                <i className="fas fa-external-link-alt"></i>Pay on Parivahan
+                              </a>
+                            ) : (
+                              <span style={{ fontSize: '0.75rem', color: '#047857', fontWeight: 600 }}>Settled</span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default VehicleLookup;
