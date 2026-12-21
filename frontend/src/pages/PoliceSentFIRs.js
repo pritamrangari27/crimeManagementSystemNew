@@ -3,6 +3,7 @@ import { useNavigate, useLocation } from 'react-router-dom';
 import { Container, Row, Col, Button, Badge, Table, Modal, Form, Spinner, Alert } from 'react-bootstrap';
 import Sidebar from '../components/Sidebar';
 import { firsAPI } from '../api/client';
+import { downloadRecordPDF } from '../utils/pdfExport';
 import '../styles/forms.css';
 import '../styles/dashboard.css';
 
@@ -27,6 +28,41 @@ const PoliceSentFIRs = () => {
   const [error, setError] = useState('');
   const [filterStatus, setFilterStatus] = useState(getInitialFilter());
   const [actionLoading, setActionLoading] = useState(null);
+  const [selectedFIR, setSelectedFIR] = useState(null);
+  const [showViewModal, setShowViewModal] = useState(false);
+
+  const firColumns = [
+    { label: 'FIR Number', value: (f) => f.fir_number || `FIR-${String(f.id).padStart(4, '0')}` },
+    { label: 'Crime Type', key: 'crime_type' },
+    { label: 'Status', key: 'status' },
+    { label: 'Workflow Stage', key: 'workflow_stage' },
+    { label: 'Complainant', value: (f) => f.complainant_name || f.name || '' },
+    { label: 'Complainant Phone', value: (f) => f.complainant_phone || f.number || '' },
+    { label: 'Accused', key: 'accused' },
+    { label: 'Station', key: 'station_name' },
+    { label: 'Location', key: 'location' },
+    { label: 'Address', key: 'address' },
+    { label: 'Crime Date', key: 'crime_date' },
+    { label: 'Crime Time', key: 'crime_time' },
+    { label: 'Description', key: 'crime_description' },
+  ];
+
+  const handleViewFIR = (fir) => {
+    setSelectedFIR(fir);
+    setShowViewModal(true);
+  };
+
+  const handleDownloadPDF = (fir) => {
+    const code = fir.fir_number || `FIR-${String(fir.id).padStart(4, '0')}`;
+    const safeName = code.replace(/[^a-z0-9_-]+/gi, '_');
+    downloadRecordPDF({
+      title: `FIR Report — ${code}`,
+      subtitle: `Crime Type: ${fir.crime_type || 'N/A'} | Status: ${fir.status || 'Sent'}`,
+      row: fir,
+      columns: firColumns,
+      filename: `${safeName}_record.pdf`,
+    });
+  };
 
   // Sync filter when URL changes (sidebar click)
   useEffect(() => {
@@ -239,7 +275,9 @@ const PoliceSentFIRs = () => {
                                 onChange={(e) => {
                                   const val = e.target.value;
                                   if (val === 'view') {
-                                    navigate(`/fir/${fir.id}`);
+                                    handleViewFIR(fir);
+                                  } else if (val === 'pdf') {
+                                    handleDownloadPDF(fir);
                                   } else if (val) {
                                     handleStatusChange(fir.id, val);
                                   }
@@ -248,16 +286,26 @@ const PoliceSentFIRs = () => {
                               >
                                 <option value="" disabled>Action...</option>
                                 <option value="view">View Details</option>
+                                <option value="pdf">Download PDF</option>
                                 <option value="Approved">Approve</option>
                                 <option value="Rejected">Reject</option>
                               </Form.Select>
                             ) : (
-                              <button
-                                className="view"
-                                onClick={() => navigate(`/fir/${fir.id}`)}
-                              >
-                                <i className="fas fa-eye me-1"></i> View
-                              </button>
+                              <>
+                                <button
+                                  className="view"
+                                  onClick={() => handleViewFIR(fir)}
+                                >
+                                  <i className="fas fa-eye me-1"></i> View
+                                </button>
+                                <button
+                                  className="view"
+                                  onClick={() => handleDownloadPDF(fir)}
+                                  title="Download FIR as PDF"
+                                >
+                                  <i className="fas fa-file-pdf me-1"></i> PDF
+                                </button>
+                              </>
                             )}
                             {actionLoading === fir.id && (
                               <Spinner animation="border" size="sm" />
@@ -274,6 +322,88 @@ const PoliceSentFIRs = () => {
       </Container>
       </div>
 
+      {/* FIR Details Modal */}
+      <Modal show={showViewModal} onHide={() => setShowViewModal(false)} centered size="md" dialogClassName="fir-view-modal">
+        <Modal.Header closeButton style={{ background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)', color: '#FFFFFF', borderBottom: 'none', padding: '12px 18px' }}>
+          <Modal.Title style={{ fontSize: '1rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <i className="fas fa-file-invoice" style={{ color: '#60A5FA' }}></i>
+            <span>{selectedFIR ? (selectedFIR.fir_number || `FIR-${String(selectedFIR.id).padStart(4, '0')}`) : 'FIR Details'}</span>
+            {selectedFIR && (
+              <Badge bg={getStatusVariant(selectedFIR.status)} style={{ fontSize: '0.7rem' }}>
+                {selectedFIR.status}
+              </Badge>
+            )}
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body style={{ padding: '16px 20px', background: '#FFFFFF' }}>
+          {selectedFIR && (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px 16px', fontSize: '0.85rem' }}>
+              <div>
+                <span style={{ color: '#64748B', fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase' }}>Crime Type</span>
+                <p style={{ margin: '2px 0 0', fontWeight: 600, color: '#0F172A' }}>{selectedFIR.crime_type || 'N/A'}</p>
+              </div>
+              <div>
+                <span style={{ color: '#64748B', fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase' }}>Workflow Stage</span>
+                <p style={{ margin: '2px 0 0', fontWeight: 600, color: '#0F172A' }}>{selectedFIR.workflow_stage || 'FIR Filed'}</p>
+              </div>
+              <div>
+                <span style={{ color: '#64748B', fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase' }}>Complainant</span>
+                <p style={{ margin: '2px 0 0', fontWeight: 600, color: '#0F172A' }}>{selectedFIR.complainant_name || selectedFIR.name || 'N/A'}</p>
+              </div>
+              <div>
+                <span style={{ color: '#64748B', fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase' }}>Phone</span>
+                <p style={{ margin: '2px 0 0', fontWeight: 600, color: '#0F172A' }}>{selectedFIR.complainant_phone || selectedFIR.number || 'N/A'}</p>
+              </div>
+              <div>
+                <span style={{ color: '#64748B', fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase' }}>Accused</span>
+                <p style={{ margin: '2px 0 0', fontWeight: 700, color: '#DC2626' }}>{selectedFIR.accused || 'Unknown'}</p>
+              </div>
+              <div>
+                <span style={{ color: '#64748B', fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase' }}>Crime Date</span>
+                <p style={{ margin: '2px 0 0', fontWeight: 600, color: '#0F172A' }}>{selectedFIR.crime_date || formatDate(selectedFIR.created_at)}</p>
+              </div>
+              <div style={{ gridColumn: '1 / -1' }}>
+                <span style={{ color: '#64748B', fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase' }}>Location</span>
+                <p style={{ margin: '2px 0 0', fontWeight: 600, color: '#0F172A' }}>{selectedFIR.location || 'N/A'}</p>
+              </div>
+              <div style={{ gridColumn: '1 / -1' }}>
+                <span style={{ color: '#64748B', fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase' }}>Address</span>
+                <p style={{ margin: '2px 0 0', fontWeight: 500, color: '#334155' }}>{selectedFIR.address || 'N/A'}</p>
+              </div>
+              {selectedFIR.crime_description && (
+                <div style={{ gridColumn: '1 / -1', background: '#F8FAFC', borderRadius: 8, padding: '8px 12px', borderLeft: '3px solid #1D4ED8' }}>
+                  <span style={{ color: '#64748B', fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase' }}>Description</span>
+                  <p style={{ margin: '2px 0 0', fontWeight: 500, color: '#334155', lineHeight: 1.4 }}>{selectedFIR.crime_description}</p>
+                </div>
+              )}
+            </div>
+          )}
+        </Modal.Body>
+        <Modal.Footer style={{ background: '#F8FAFC', borderTop: '1px solid #E2E8F0', padding: '10px 18px', justifyContent: 'space-between' }}>
+          <div>
+            {selectedFIR && (
+              <Button variant="outline-primary" size="sm" onClick={() => handleDownloadPDF(selectedFIR)} style={{ borderRadius: 8, fontWeight: 600 }}>
+                <i className="fas fa-file-pdf me-1"></i> Download PDF
+              </Button>
+            )}
+          </div>
+          <div style={{ display: 'flex', gap: 8 }}>
+            {selectedFIR?.status === 'Sent' && (
+              <>
+                <Button variant="success" size="sm" onClick={() => { handleStatusChange(selectedFIR.id, 'Approved'); setShowViewModal(false); }} style={{ borderRadius: 8, fontWeight: 600 }}>
+                  <i className="fas fa-check me-1"></i> Approve
+                </Button>
+                <Button variant="danger" size="sm" onClick={() => { handleStatusChange(selectedFIR.id, 'Rejected'); setShowViewModal(false); }} style={{ borderRadius: 8, fontWeight: 600 }}>
+                  <i className="fas fa-times me-1"></i> Reject
+                </Button>
+              </>
+            )}
+            <Button variant="outline-secondary" size="sm" onClick={() => setShowViewModal(false)} style={{ borderRadius: 8, fontWeight: 600 }}>
+              <i className="fas fa-times me-1"></i> Close
+            </Button>
+          </div>
+        </Modal.Footer>
+      </Modal>
     </>
   );
 };
