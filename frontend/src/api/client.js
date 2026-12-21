@@ -272,6 +272,12 @@ export const advancedAPI = {
   remindHearing: (id) => api.post(`/advanced/hearings/${id}/remind`),
   deleteHearing: (id) => api.delete(`/advanced/hearings/${id}`),
 
+  // NOC / Police Clearance Certificate
+  applyNOC: (data) => api.post('/advanced/noc/apply', data),
+  getMyNOC: () => api.get('/advanced/noc/my'),
+  getAllNOC: () => api.get('/advanced/noc/all'),
+  reviewNOC: (id, data) => api.put(`/advanced/noc/${id}/review`, data),
+
   // Consent-based live GPS check-ins
   submitCheckIn: (data) => api.post('/advanced/checkin', data),
   getCheckIns: () => api.get('/advanced/checkins'),

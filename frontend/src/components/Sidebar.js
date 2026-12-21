@@ -88,6 +88,7 @@ const Sidebar = () => {
     { path: '/admin/suspect-graph', label: 'Suspect Graph', icon: 'fas fa-share-alt' },
     { path: '/admin/phone-intel', label: 'Track Phone', icon: 'fas fa-phone-alt' },
     { path: '/admin/vehicle-lookup', label: 'RC / DL / IMEI', icon: 'fas fa-car' },
+    { path: '/admin/noc', label: 'NOC Requests', icon: 'fas fa-certificate' },
   ];
 
   const policeMenuItems = [
@@ -104,6 +105,7 @@ const Sidebar = () => {
   const userMenuItems = [
     { path: '/user/dashboard', label: 'Dashboard', icon: 'fas fa-tachometer-alt' },
     { path: '/fir/list', label: 'My FIRs', icon: 'fas fa-list' },
+    { path: '/user/noc', label: 'NOC Certificate', icon: 'fas fa-certificate' },
   ];
 
   const getMenuItems = () => {

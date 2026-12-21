@@ -1780,5 +1780,305 @@ router.delete('/hearings/:id', verifyToken, requireRole('Admin'), (req, res) => 
   });
 });
 
+// ==================== NOC / POLICE CLEARANCE CERTIFICATE ====================
+let nocTableInitialized = false;
+let nocTablePromise = null;
+
+const ensureNOCTable = (db, cb) => {
+  if (nocTableInitialized) return cb(null);
+  if (!nocTablePromise) {
+    nocTablePromise = new Promise((resolve, reject) => {
+      db.run(
+        `CREATE TABLE IF NOT EXISTS noc_applications (
+          id SERIAL PRIMARY KEY,
+          certificate_number VARCHAR(80) UNIQUE,
+          user_id INTEGER NOT NULL,
+          applicant_name VARCHAR(180) NOT NULL,
+          email VARCHAR(180),
+          phone VARCHAR(40),
+          address TEXT,
+          purpose VARCHAR(120) NOT NULL,
+          id_type VARCHAR(60) DEFAULT 'Aadhaar',
+          id_number VARCHAR(80),
+          verification_status VARCHAR(40) DEFAULT 'Cleared',
+          matched_criminals_count INTEGER DEFAULT 0,
+          matched_firs_count INTEGER DEFAULT 0,
+          matched_details TEXT,
+          status VARCHAR(40) DEFAULT 'Approved',
+          remarks TEXT,
+          verified_by VARCHAR(120) DEFAULT 'Automated System Verification',
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`,
+        (err) => {
+          if (err) {
+            nocTablePromise = null;
+            return reject(err);
+          }
+          nocTableInitialized = true;
+          resolve();
+        }
+      );
+    });
+  }
+  nocTablePromise.then(() => cb(null)).catch((err) => cb(err));
+};
+
+const sendNOCMailAndNotification = (db, senderLabel, userId, title, subject, body) => {
+  if (!userId) return;
+  createNotification(db, userId, title, subject, 'info', null);
+  ensureMailTable(db, (mailErr) => {
+    if (mailErr) return;
+    db.get(`SELECT id, username, role FROM users WHERE id = ?`, [userId], (uErr, recipient) => {
+      if (uErr || !recipient) return;
+      db.run(
+        `INSERT INTO system_messages (sender_id, sender_username, sender_role, recipient_id, recipient_username, recipient_role, subject, body)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [0, senderLabel || 'NOC Verification Desk', 'Admin', recipient.id, recipient.username, recipient.role, subject, body]
+      );
+    });
+  });
+};
+
+// POST /api/advanced/noc/apply — User applies & system auto-verifies
+router.post('/noc/apply', verifyToken, (req, res) => {
+  const { applicant_name, email, phone, address, purpose, id_type, id_number } = req.body;
+  if (!purpose || !String(purpose).trim()) {
+    return res.status(400).json({ status: 'error', message: 'Purpose of NOC is required.' });
+  }
+
+  ensureNOCTable(req.db, (tableErr) => {
+    if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+
+    req.db.get(`SELECT username, email, phone, address FROM users WHERE id = ?`, [req.user.id], (uErr, liveUser) => {
+      const name = String(applicant_name || liveUser?.username || req.user.username || '').trim();
+      const userEmail = String(email || liveUser?.email || '').trim();
+      const userPhone = String(phone || liveUser?.phone || '').replace(/\D/g, '').slice(-10);
+      const userAddress = String(address || liveUser?.address || '').trim();
+
+      if (!name) {
+        return res.status(400).json({ status: 'error', message: 'Applicant name is required.' });
+      }
+
+      const nameLike = `%${name.toLowerCase()}%`;
+      const phoneParam = userPhone && userPhone.length >= 10 ? userPhone : '__NO_PHONE__';
+      const emailLower = userEmail ? userEmail.toLowerCase() : '__NO_EMAIL__';
+
+      // Cross-check criminals table
+      req.db.all(
+        `SELECT id, Criminal_name, crime_type, status FROM criminals
+         WHERE LOWER(COALESCE(Criminal_name, '')) LIKE ?
+            OR LOWER(COALESCE(email, '')) = ?
+            OR RIGHT(REGEXP_REPLACE(COALESCE(contact, ''), '\\D', '', 'g'), 10) = ?`,
+        [nameLike, emailLower, phoneParam],
+        (cErr, criminalRows) => {
+          const matchedCriminals = !cErr && Array.isArray(criminalRows) ? criminalRows : [];
+
+          // Cross-check FIRs where applicant may be accused
+          req.db.all(
+            `SELECT id, fir_number, crime_type, status, accused FROM firs
+             WHERE LOWER(COALESCE(accused, '')) LIKE ?
+                OR RIGHT(REGEXP_REPLACE(COALESCE(number, ''), '\\D', '', 'g'), 10) = ?`,
+            [nameLike, phoneParam],
+            (fErr, firRows) => {
+              const matchedFirs = !fErr && Array.isArray(firRows) ? firRows : [];
+              const isFlagged = matchedCriminals.length > 0 || matchedFirs.length > 0;
+              const verificationStatus = isFlagged ? 'Flagged' : 'Cleared';
+              const status = isFlagged ? 'Under Review' : 'Approved';
+              const remarks = isFlagged
+                ? `System detected ${matchedCriminals.length} criminal record match(es) and ${matchedFirs.length} accused FIR match(es). Forwarded for manual Admin verification.`
+                : 'No criminal record or accused FIR match found across the system database. Automatically cleared for NOC issuance.';
+              const matchedDetails = JSON.stringify({
+                criminals: matchedCriminals.map((c) => ({ id: c.id, name: c.Criminal_name, crime: c.crime_type, status: c.status })),
+                firs: matchedFirs.map((f) => ({ id: f.id, fir_number: f.fir_number || `FIR-${f.id}`, crime: f.crime_type, status: f.status })),
+              });
+
+              req.db.get(`SELECT COALESCE(MAX(id), 0) AS max_id FROM noc_applications`, [], (mErr, maxRow) => {
+                const nextSeq = Number(maxRow?.max_id || 0) + 1;
+                const year = new Date().getFullYear();
+                const certNo = `NOC-${year}-MH-${String(nextSeq).padStart(5, '0')}`;
+
+                req.db.run(
+                  `INSERT INTO noc_applications (
+                    certificate_number, user_id, applicant_name, email, phone, address,
+                    purpose, id_type, id_number, verification_status,
+                    matched_criminals_count, matched_firs_count, matched_details,
+                    status, remarks, verified_by
+                  ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+                  [
+                    certNo,
+                    req.user.id,
+                    name,
+                    userEmail,
+                    userPhone,
+                    userAddress,
+                    String(purpose).trim(),
+                    String(id_type || 'Aadhaar').trim(),
+                    String(id_number || '').trim(),
+                    verificationStatus,
+                    matchedCriminals.length,
+                    matchedFirs.length,
+                    matchedDetails,
+                    status,
+                    remarks,
+                    'Automated System Verification',
+                  ],
+                  function(insErr) {
+                    if (insErr) {
+                      return res.status(500).json({ status: 'error', message: 'Failed to submit NOC application' });
+                    }
+                    const newId = this.lastID;
+
+                    const subject = isFlagged
+                      ? `NOC Application Under Review: ${certNo}`
+                      : `NOC Approved & Issued: ${certNo}`;
+                    const body = [
+                      `Hello ${name},`,
+                      ``,
+                      `Your NOC / Police Clearance application (${certNo}) for "${String(purpose).trim()}" has been verified against our system database.`,
+                      ``,
+                      `• Verification Result: ${verificationStatus}`,
+                      `• Application Status: ${status}`,
+                      `• Criminal Record Matches: ${matchedCriminals.length}`,
+                      `• Accused FIR Matches: ${matchedFirs.length}`,
+                      `• Remarks: ${remarks}`,
+                      ``,
+                      isFlagged
+                        ? `An administrator will review your application shortly and update you.`
+                        : `You can download your official NOC Certificate PDF from the NOC Certificate page.`,
+                    ].join('\n');
+
+                    sendNOCMailAndNotification(
+                      req.db,
+                      'NOC Verification System',
+                      req.user.id,
+                      isFlagged ? `NOC Under Review: ${certNo}` : `NOC Approved: ${certNo}`,
+                      subject,
+                      body
+                    );
+
+                    // Alert Admins when flagged
+                    if (isFlagged) {
+                      req.db.all(`SELECT id FROM users WHERE role = 'Admin'`, [], (aErr, admins) => {
+                        if (!aErr && Array.isArray(admins)) {
+                          admins.forEach((a) => {
+                            createNotification(
+                              req.db,
+                              a.id,
+                              `Flagged NOC Request: ${certNo}`,
+                              `${name} has ${matchedCriminals.length} criminal & ${matchedFirs.length} FIR match(es). Review required.`,
+                              'warning',
+                              null
+                            );
+                          });
+                        }
+                      });
+                    }
+
+                    res.json({
+                      status: 'success',
+                      message: isFlagged
+                        ? 'Application submitted — flagged records found, sent for Admin review.'
+                        : `NOC verified & approved! Certificate ${certNo} is ready to download.`,
+                      data: {
+                        id: newId,
+                        certificate_number: certNo,
+                        applicant_name: name,
+                        email: userEmail,
+                        phone: userPhone,
+                        address: userAddress,
+                        purpose: String(purpose).trim(),
+                        id_type: String(id_type || 'Aadhaar').trim(),
+                        id_number: String(id_number || '').trim(),
+                        verification_status: verificationStatus,
+                        matched_criminals_count: matchedCriminals.length,
+                        matched_firs_count: matchedFirs.length,
+                        matched_details: matchedDetails,
+                        status,
+                        remarks,
+                        verified_by: 'Automated System Verification',
+                        created_at: new Date().toISOString(),
+                      },
+                    });
+                  }
+                );
+              });
+            }
+          );
+        }
+      );
+    });
+  });
+});
+
+// GET /api/advanced/noc/my — Current user's NOC applications
+router.get('/noc/my', verifyToken, (req, res) => {
+  ensureNOCTable(req.db, (tableErr) => {
+    if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+    req.db.all(
+      `SELECT * FROM noc_applications WHERE user_id = ? ORDER BY id DESC`,
+      [req.user.id],
+      (err, rows) => {
+        if (err) return res.status(500).json({ status: 'error', message: 'Database error' });
+        res.json({ status: 'success', data: rows || [] });
+      }
+    );
+  });
+});
+
+// GET /api/advanced/noc/all — Admin & Police view all NOC applications
+router.get('/noc/all', verifyToken, requireRole('Admin', 'Police'), (req, res) => {
+  ensureNOCTable(req.db, (tableErr) => {
+    if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+    req.db.all(
+      `SELECT * FROM noc_applications ORDER BY CASE WHEN status = 'Under Review' THEN 0 ELSE 1 END, id DESC`,
+      [],
+      (err, rows) => {
+        if (err) return res.status(500).json({ status: 'error', message: 'Database error' });
+        res.json({ status: 'success', data: rows || [] });
+      }
+    );
+  });
+});
+
+// PUT /api/advanced/noc/:id/review — Admin approves/rejects flagged NOC
+router.put('/noc/:id/review', verifyToken, requireRole('Admin'), (req, res) => {
+  const { status, remarks } = req.body;
+  if (!['Approved', 'Rejected'].includes(status)) {
+    return res.status(400).json({ status: 'error', message: 'Status must be Approved or Rejected' });
+  }
+
+  ensureNOCTable(req.db, (tableErr) => {
+    if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+    req.db.get(`SELECT * FROM noc_applications WHERE id = ?`, [req.params.id], (gErr, row) => {
+      if (gErr || !row) return res.status(404).json({ status: 'error', message: 'NOC application not found' });
+
+      const finalRemarks = String(remarks || '').trim() ||
+        (status === 'Approved'
+          ? 'Manually reviewed and cleared by Administrator.'
+          : 'Application rejected after review of system records.');
+
+      req.db.run(
+        `UPDATE noc_applications SET status = ?, remarks = ?, verified_by = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`,
+        [status, finalRemarks, `${req.user.username} (Admin)`, req.params.id],
+        (uErr) => {
+          if (uErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+
+          sendNOCMailAndNotification(
+            req.db,
+            req.user.username,
+            row.user_id,
+            `NOC ${status}: ${row.certificate_number}`,
+            `NOC Application ${status}: ${row.certificate_number}`,
+            `Hello ${row.applicant_name},\n\nYour NOC application (${row.certificate_number}) has been ${status.toUpperCase()} by ${req.user.username} (Admin).\n\n• Remarks: ${finalRemarks}\n\nYou can view and download your verification report from the NOC Certificate page.`
+          );
+
+          res.json({ status: 'success', message: `NOC application marked as ${status}.` });
+        }
+      );
+    });
+  });
+});
+
 module.exports = router;
 module.exports.WORKFLOW_STAGES = WORKFLOW_STAGES;

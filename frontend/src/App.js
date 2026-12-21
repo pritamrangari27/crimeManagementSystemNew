@@ -33,6 +33,7 @@ import LiveCheckIns from './pages/LiveCheckIns';
 import CourtHearings from './pages/CourtHearings';
 import VehicleLookup from './pages/VehicleLookup';
 import RecordsHub from './pages/RecordsHub';
+import NOCCertificate from './pages/NOCCertificate';
 import SystemMail from './pages/SystemMail';
 import ChangePassword from './pages/ChangePassword';
 
@@ -207,6 +208,14 @@ function AppLayout() {
             }
           />
           <Route
+            path="/admin/noc"
+            element={
+              <PrivateRoute>
+                <NOCCertificate />
+              </PrivateRoute>
+            }
+          />
+          <Route
             path="/admin/mail"
             element={
               <PrivateRoute>
@@ -244,6 +253,14 @@ function AppLayout() {
             element={
               <PrivateRoute>
                 <LiveCheckIns />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/user/noc"
+            element={
+              <PrivateRoute>
+                <NOCCertificate />
               </PrivateRoute>
             }
           />
