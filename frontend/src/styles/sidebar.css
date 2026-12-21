@@ -1166,7 +1166,7 @@
 
 .sidebar {
   top: 0 !important;
-  height: 100vh !important;
+  height: calc(100vh - 42px) !important;
   background: #FFFFFF !important;
   border-right: 1.5px solid #CBD5E1 !important;
   box-shadow: 2px 0 14px rgba(15, 23, 42, 0.05) !important;

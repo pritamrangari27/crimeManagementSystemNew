@@ -257,9 +257,9 @@
 .app-global-footer {
   position: fixed;
   bottom: 0;
-  left: var(--sidebar-width, 260px);
+  left: 0;
   right: 0;
-  z-index: 900;
+  z-index: 1200;
   display: flex;
   align-items: center;
   justify-content: center;
