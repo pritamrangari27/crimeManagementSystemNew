@@ -91,9 +91,9 @@ const SuspectGraph = () => {
 
   // Radial SVG coordinates for up to 12 incident nodes around center
   const graphNodes = incidents.slice(0, 12);
-  const cx = 310;
-  const cy = 200;
-  const radius = 145;
+  const cx = 290;
+  const cy = 152;
+  const radius = 102;
 
   return (
     <>
@@ -197,7 +197,7 @@ const SuspectGraph = () => {
                       <span className="sg-hint">Click any node to inspect case</span>
                     </div>
                     <div className="sg-svg-wrap">
-                      <svg viewBox="0 0 620 400" className="sg-svg" role="img" aria-label="Suspect Crime Connection Graph">
+                      <svg viewBox="0 0 580 310" className="sg-svg" role="img" aria-label="Suspect Crime Connection Graph">
                         <defs>
                           <radialGradient id="sgCenterGrad" cx="50%" cy="50%" r="50%">
                             <stop offset="0%" stopColor="#1E3A8A" />
@@ -239,11 +239,11 @@ const SuspectGraph = () => {
 
                         {/* Center Suspect Node */}
                         <g>
-                          <circle cx={cx} cy={cy} r={42} fill="url(#sgCenterGrad)" stroke="#60A5FA" strokeWidth="3" />
-                          <text x={cx} y={cy - 4} textAnchor="middle" fill="#FFFFFF" fontSize="12" fontWeight="800">
+                          <circle cx={cx} cy={cy} r={34} fill="url(#sgCenterGrad)" stroke="#60A5FA" strokeWidth="2.5" />
+                          <text x={cx} y={cy - 3} textAnchor="middle" fill="#FFFFFF" fontSize="11" fontWeight="800">
                             {result.query.length > 12 ? `${result.query.slice(0, 11)}…` : result.query}
                           </text>
-                          <text x={cx} y={cy + 13} textAnchor="middle" fill="#93C5FD" fontSize="9.5" fontWeight="600">
+                          <text x={cx} y={cy + 12} textAnchor="middle" fill="#93C5FD" fontSize="9" fontWeight="600">
                             {result.totalIncidents} {result.totalIncidents === 1 ? 'case' : 'cases'}
                           </text>
                         </g>
@@ -265,18 +265,18 @@ const SuspectGraph = () => {
                               <circle
                                 cx={nx}
                                 cy={ny}
-                                r={isSelected ? 24 : 20}
+                                r={isSelected ? 19 : 16}
                                 fill="#FFFFFF"
                                 stroke={color}
-                                strokeWidth={isSelected ? 3.5 : 2.2}
+                                strokeWidth={isSelected ? 3 : 2}
                               />
-                              <text x={nx} y={ny + 3} textAnchor="middle" fill={color} fontSize="9" fontWeight="800">
+                              <text x={nx} y={ny + 3} textAnchor="middle" fill={color} fontSize="8" fontWeight="800">
                                 {inc.source === 'FIR' ? 'FIR' : 'REC'}
                               </text>
-                              <text x={nx} y={ny + 35} textAnchor="middle" fill="#0F172A" fontSize="10" fontWeight="700">
+                              <text x={nx} y={ny + 28} textAnchor="middle" fill="#0F172A" fontSize="9" fontWeight="700">
                                 {label}
                               </text>
-                              <text x={nx} y={ny + 47} textAnchor="middle" fill="#64748B" fontSize="8.5">
+                              <text x={nx} y={ny + 38} textAnchor="middle" fill="#64748B" fontSize="8">
                                 {inc.date}
                               </text>
                             </g>
@@ -351,7 +351,7 @@ const SuspectGraph = () => {
 
           <style>{`
             .sg-search-card {
-              padding: 14px 16px !important;
+              padding: 10px 14px !important;
             }
             .sg-search-form {
               display: flex;
@@ -454,7 +454,7 @@ const SuspectGraph = () => {
             .sg-svg {
               width: 100%;
               height: auto;
-              max-height: 390px;
+              max-height: 295px;
               display: block;
             }
             .sg-stage-badge {
@@ -494,12 +494,12 @@ const SuspectGraph = () => {
               color: #334155;
             }
             .sg-timeline-list {
-              max-height: 230px;
+              max-height: 135px;
               overflow-y: auto;
-              padding: 10px 14px;
+              padding: 8px 12px;
               display: flex;
               flex-direction: column;
-              gap: 8px;
+              gap: 6px;
             }
             .sg-tl-item {
               padding: 8px 10px;
