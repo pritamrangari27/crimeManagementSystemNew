@@ -197,13 +197,14 @@ const CaseWorkflow = () => {
                     <th>FIR #</th>
                     <th>Crime Type</th>
                     <th>Status</th>
-                    <th>Actions</th>
+                    <th>Timeline</th>
+                    <th>Action</th>
                   </tr>
                 </thead>
                 <tbody>
                   {(filterStage === 'All' ? firs : firs.filter(f => (f.workflow_stage || 'FIR Filed') === filterStage)).length === 0 ? (
                     <tr>
-                      <td colSpan={5} className="mgmt-empty">
+                      <td colSpan={6} className="mgmt-empty">
                         <i className="fas fa-inbox me-2"></i>No cases found
                       </td>
                     </tr>
@@ -219,11 +220,15 @@ const CaseWorkflow = () => {
                             <i className={`${STAGE_ICONS[stageIdx]} me-1`}></i>{fir.workflow_stage || 'FIR Filed'}
                           </Badge>
                         </td>
-                        <td style={{ textAlign: 'center' }}>
+                        <td>
                           <div className="mgmt-actions">
                             <button className="view" onClick={() => viewTimeline(fir)} title="View Timeline">
                               <i className="fas fa-history"></i> Timeline
                             </button>
+                          </div>
+                        </td>
+                        <td>
+                          <div className="mgmt-actions">
                             <button className="view" onClick={() => viewFIRDetails(fir)} title="View Details">
                               <i className="fas fa-eye"></i> View
                             </button>
