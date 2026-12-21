@@ -62,6 +62,16 @@ const Sidebar = () => {
   const isActive = (path) => {
     const current = location.pathname;
     if (current === path) return true;
+    if (
+      path === '/admin/records' &&
+      (current.startsWith('/admin/records') ||
+        current.startsWith('/admin/criminal') ||
+        current.startsWith('/admin/police') ||
+        current.startsWith('/admin/station') ||
+        current.startsWith('/admin/firs'))
+    ) {
+      return true;
+    }
     if (path === '/admin/criminals' && current.startsWith('/admin/criminal')) return true;
     if (path === '/admin/police' && current.startsWith('/admin/police/')) return true;
     if (path === '/admin/stations' && current.startsWith('/admin/station')) return true;
@@ -71,10 +81,7 @@ const Sidebar = () => {
 
   const adminMenuItems = [
     { path: '/admin/dashboard', label: 'Dashboard', icon: 'fas fa-tachometer-alt' },
-    { path: '/admin/criminals', label: 'Manage Criminals', icon: 'fas fa-user-secret' },
-    { path: '/admin/police', label: 'Manage Police', icon: 'fas fa-users-cog' },
-    { path: '/admin/stations', label: 'Manage Stations', icon: 'fas fa-building' },
-    { path: '/admin/firs', label: 'FIR Management', icon: 'fas fa-file-alt' },
+    { path: '/admin/records', label: 'Records & FIRs', icon: 'fas fa-folder-open' },
     { path: '/admin/hotspot-map', label: 'Crime Hotspot Map', icon: 'fas fa-map-marked-alt' },
     { path: '/admin/workflow', label: 'Case Workflow', icon: 'fas fa-project-diagram' },
     { path: '/admin/hearings', label: 'Court Hearings', icon: 'fas fa-gavel' },

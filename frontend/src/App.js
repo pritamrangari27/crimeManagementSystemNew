@@ -32,6 +32,7 @@ import PhoneIntelligence from './pages/PhoneIntelligence';
 import LiveCheckIns from './pages/LiveCheckIns';
 import CourtHearings from './pages/CourtHearings';
 import VehicleLookup from './pages/VehicleLookup';
+import RecordsHub from './pages/RecordsHub';
 import SystemMail from './pages/SystemMail';
 import ChangePassword from './pages/ChangePassword';
 
@@ -58,6 +59,14 @@ function AppLayout() {
             element={
               <PrivateRoute>
                 <AdminDashboard />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/admin/records"
+            element={
+              <PrivateRoute>
+                <RecordsHub />
               </PrivateRoute>
             }
           />
