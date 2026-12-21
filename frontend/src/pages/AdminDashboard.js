@@ -4,6 +4,7 @@ import { dashboardAPI, firsAPI } from '../api/client';
 import Sidebar from '../components/Sidebar';
 import MailModal from '../components/MailModal';
 import ShareLocationModal from '../components/ShareLocationModal';
+import AnalyticsModal from '../components/AnalyticsModal';
 import '../styles/dashboard.css';
 
 const AdminDashboard = () => {
@@ -22,6 +23,7 @@ const AdminDashboard = () => {
   const [showActivitiesModal, setShowActivitiesModal] = useState(false);
   const [showMailModal, setShowMailModal] = useState(false);
   const [showGpsModal, setShowGpsModal] = useState(false);
+  const [showAnalyticsModal, setShowAnalyticsModal] = useState(false);
   const [activities, setActivities] = useState([]);
   const [activitiesLoading, setActivitiesLoading] = useState(false);
   const [recentFIRs, setRecentFIRs] = useState([]);
@@ -126,7 +128,7 @@ const AdminDashboard = () => {
                 <button type="button" className="mgmt-btn-back" style={{ fontSize: '0.82rem', padding: '7px 12px', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '6px' }} onClick={handleShowRecentActivities}>
                   <i className="fas fa-history"></i> Activity
                 </button>
-                <button type="button" className="mgmt-btn-back" style={{ fontSize: '0.82rem', padding: '7px 12px', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '6px' }} onClick={() => navigate('/admin/analytics')}>
+                <button type="button" className="mgmt-btn-back" style={{ fontSize: '0.82rem', padding: '7px 12px', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '6px' }} onClick={() => setShowAnalyticsModal(true)}>
                   <i className="fas fa-chart-pie"></i> Analytics
                 </button>
                 <button type="button" className="mgmt-btn-primary" style={{ fontSize: '0.82rem', padding: '7px 12px', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '6px' }} onClick={() => navigate('/admin/export')}>
@@ -552,6 +554,8 @@ const AdminDashboard = () => {
           <MailModal show={showMailModal} onHide={() => setShowMailModal(false)} />
 
           <ShareLocationModal show={showGpsModal} onHide={() => setShowGpsModal(false)} user={user} />
+
+          <AnalyticsModal show={showAnalyticsModal} onHide={() => setShowAnalyticsModal(false)} />
         </div>
       </div>
     </>
