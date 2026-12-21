@@ -36,6 +36,7 @@ import ChangePassword from './pages/ChangePassword';
 // Components
 import PrivateRoute from './api/PrivateRoute';
 import Chatbot from './components/Chatbot';
+import GlobalLoaderOverlay from './components/GlobalLoaderOverlay';
 import { useLocation } from 'react-router-dom';
 
 // Layout wrapper to conditionally show navbar
@@ -371,6 +372,7 @@ function AppLayout() {
           </footer>
         )}
         {!isAuthPage && <Chatbot />}
+        <GlobalLoaderOverlay />
       </>
     );
   }

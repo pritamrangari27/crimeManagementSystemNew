@@ -32,9 +32,28 @@ const api = axios.create({
   }
 });
 
+// Global loading counter for full-screen blur loader
+let activeRequests = 0;
+const SILENT_PATHS = ['/notifications', '/advanced/checkins'];
+const shouldTrackLoading = (config) => {
+  if (!config || config.silent) return false;
+  const url = config.url || '';
+  return !SILENT_PATHS.some((p) => url.includes(p));
+};
+const emitLoadingChange = () => {
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent('cm-loading-change', { detail: { count: activeRequests } }));
+  }
+};
+
 // Request interceptor
 api.interceptors.request.use(
   (config) => {
+    if (shouldTrackLoading(config)) {
+      config._trackedLoading = true;
+      activeRequests++;
+      emitLoadingChange();
+    }
     // Add token to request headers if it exists
     const token = sessionStorage.getItem('authToken');
     if (token) {
@@ -44,6 +63,10 @@ api.interceptors.request.use(
     return config;
   },
   (error) => {
+    if (error.config?._trackedLoading) {
+      activeRequests = Math.max(0, activeRequests - 1);
+      emitLoadingChange();
+    }
     if (process.env.NODE_ENV === 'development') {
       console.error('[Request Error]', error);
     }
@@ -54,9 +77,17 @@ api.interceptors.request.use(
 // Response interceptor
 api.interceptors.response.use(
   (response) => {
+    if (response.config?._trackedLoading) {
+      activeRequests = Math.max(0, activeRequests - 1);
+      emitLoadingChange();
+    }
     return response;
   },
   (error) => {
+    if (error.config?._trackedLoading) {
+      activeRequests = Math.max(0, activeRequests - 1);
+      emitLoadingChange();
+    }
     // Only log actual errors (not 4xx status codes which are usually handled)
     if (error.response?.status >= 500 || !error.response) {
       console.error('[Response Error]', {
