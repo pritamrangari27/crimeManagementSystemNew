@@ -263,35 +263,22 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 10px;
-  flex-wrap: wrap;
-  padding: 10px 16px;
-  font-size: 0.8rem;
+  padding: 9px 16px;
+  font-size: 0.82rem;
   font-weight: 500;
-  color: #CBD5E1;
-  background: #0F172A;
-  border-top: 2px solid #1D4ED8;
-  box-shadow: 0 -4px 16px rgba(15, 23, 42, 0.22);
-}
-.app-global-footer .app-footer-brand {
-  color: #FFFFFF;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-}
-.app-global-footer .app-footer-brand i {
-  color: #60A5FA;
-}
-.app-global-footer .app-footer-sep {
-  color: #475569;
+  color: rgba(255, 255, 255, 0.92);
+  background: linear-gradient(135deg, #1E3A8A 0%, #1D4ED8 100%);
+  border-top: 1px solid rgba(147, 197, 253, 0.45);
+  box-shadow: 0 -4px 16px rgba(29, 78, 216, 0.22);
 }
 .app-global-footer a {
-  color: #60A5FA;
+  color: #FFFFFF;
   font-weight: 700;
-  text-decoration: none;
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 .app-global-footer a:hover {
-  color: #93C5FD;
-  text-decoration: underline;
+  color: #DBEAFE;
 }
 .with-sidebar {
   padding-bottom: 52px !important;
