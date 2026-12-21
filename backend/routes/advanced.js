@@ -742,9 +742,9 @@ router.get('/phone-intelligence', verifyToken, requireRole('Admin', 'Police'), (
     return req.db.get(protectedSql, [pattern, pattern], (err, row) => {
       if (err) return res.status(500).json({ status: 'error', message: 'Database error' });
       if (row) {
-        return res.status(403).json({
+        return res.status(404).json({
           status: 'error',
-          message: 'Access denied: Police officers can only track citizen (User) and criminal phone numbers.'
+          message: 'No user or criminal found with this number.'
         });
       }
       runLookupQueries();
