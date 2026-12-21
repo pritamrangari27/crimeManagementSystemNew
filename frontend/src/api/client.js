@@ -265,6 +265,13 @@ export const advancedAPI = {
   dispatchSOS: (id, data) => api.put(`/advanced/sos/${id}/dispatch`, data),
   resolveSOS: (id) => api.put(`/advanced/sos/${id}/resolve`),
 
+  // Court Hearing & Summons Tracker
+  getHearings: () => api.get('/advanced/hearings'),
+  createHearing: (data) => api.post('/advanced/hearings', data),
+  updateHearing: (id, data) => api.put(`/advanced/hearings/${id}`, data),
+  remindHearing: (id) => api.post(`/advanced/hearings/${id}/remind`),
+  deleteHearing: (id) => api.delete(`/advanced/hearings/${id}`),
+
   // Consent-based live GPS check-ins
   submitCheckIn: (data) => api.post('/advanced/checkin', data),
   getCheckIns: () => api.get('/advanced/checkins'),

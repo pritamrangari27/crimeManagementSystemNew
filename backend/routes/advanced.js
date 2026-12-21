@@ -1301,5 +1301,422 @@ router.put('/sos/:id/resolve', verifyToken, requireRole('Admin', 'Police'), (req
   });
 });
 
+// ==================== COURT HEARING & SUMMONS TRACKER ====================
+let courtHearingsInitialized = false;
+let courtHearingsPromise = null;
+
+const ensureCourtHearingsTable = (db, cb) => {
+  if (courtHearingsInitialized) return cb(null);
+  if (!courtHearingsPromise) {
+    courtHearingsPromise = new Promise((resolve, reject) => {
+      db.run(
+        `CREATE TABLE IF NOT EXISTS court_hearings (
+          id SERIAL PRIMARY KEY,
+          fir_id INTEGER NOT NULL,
+          fir_number VARCHAR(120) NOT NULL,
+          case_title VARCHAR(255) NOT NULL,
+          court_name VARCHAR(255) NOT NULL,
+          judge_name VARCHAR(160),
+          hearing_date VARCHAR(20) NOT NULL,
+          hearing_time VARCHAR(20) DEFAULT '10:30 AM',
+          hearing_type VARCHAR(80) DEFAULT 'Witness Testimony',
+          investigating_officer_id VARCHAR(80),
+          investigating_officer_name VARCHAR(160),
+          investigating_officer_phone VARCHAR(40),
+          investigating_officer_email VARCHAR(160),
+          witness_names TEXT,
+          witness_contacts TEXT,
+          status VARCHAR(40) DEFAULT 'Scheduled',
+          reminder_sent_at TIMESTAMP,
+          reminder_count INTEGER DEFAULT 0,
+          reminder_channels TEXT,
+          notes TEXT,
+          created_by INTEGER,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`,
+        (err) => {
+          if (err) {
+            courtHearingsPromise = null;
+            return reject(err);
+          }
+          // Seed initial upcoming hearings if empty
+          db.get(`SELECT COUNT(*) AS cnt FROM court_hearings`, [], (cntErr, row) => {
+            const count = Number(row?.cnt || 0);
+            if (cntErr || count > 0) {
+              courtHearingsInitialized = true;
+              return resolve();
+            }
+            db.all(
+              `SELECT id, fir_id, crime_type, accused_name, location FROM firs ORDER BY id DESC LIMIT 4`,
+              [],
+              (fErr, firs) => {
+                if (fErr || !Array.isArray(firs) || firs.length === 0) {
+                  courtHearingsInitialized = true;
+                  return resolve();
+                }
+                db.all(
+                  `SELECT police_id, name, phone, email FROM police ORDER BY id ASC LIMIT 4`,
+                  [],
+                  (pErr, officers) => {
+                    const officerPool = !pErr && Array.isArray(officers) ? officers : [];
+                    const courts = [
+                      { name: 'Sessions Court, Mumbai', judge: 'Hon. Justice R. K. Deshmukh', type: 'Witness Testimony', time: '10:30 AM', days: 2 },
+                      { name: 'District & Sessions Court, Pune', judge: 'Hon. Justice S. M. Kulkarni', type: 'Evidence Review', time: '11:00 AM', days: 5 },
+                      { name: 'Metropolitan Magistrate Court', judge: 'Hon. Judge A. P. Joshi', type: 'Charge Sheet Hearing', time: '02:30 PM', days: 9 },
+                      { name: 'High Court Bench, Nagpur', judge: 'Hon. Justice V. B. Patwardhan', type: 'Final Arguments', time: '10:00 AM', days: 14 },
+                    ];
+                    const sampleWitnesses = [
+                      { names: 'Rohan Mehta, Sunita Desai', contacts: '9820112233, 9820445566' },
+                      { names: 'Amit Kulkarni', contacts: '9765223344' },
+                      { names: 'Neha Sharma, Rajesh Patil', contacts: '9867334455, 9892556677' },
+                      { names: 'Prakash Jadhav', contacts: '9923667788' },
+                    ];
+
+                    let done = 0;
+                    firs.forEach((f, idx) => {
+                      const c = courts[idx % courts.length];
+                      const w = sampleWitnesses[idx % sampleWitnesses.length];
+                      const o = officerPool[idx % Math.max(1, officerPool.length)] || {};
+                      const d = new Date();
+                      d.setDate(d.getDate() + c.days);
+                      const isoDate = d.toISOString().split('T')[0];
+                      db.run(
+                        `INSERT INTO court_hearings (
+                          fir_id, fir_number, case_title, court_name, judge_name,
+                          hearing_date, hearing_time, hearing_type,
+                          investigating_officer_id, investigating_officer_name,
+                          investigating_officer_phone, investigating_officer_email,
+                          witness_names, witness_contacts, status, notes
+                        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Scheduled', ?)`,
+                        [
+                          f.id,
+                          f.fir_id || `FIR-${f.id}`,
+                          `${f.crime_type || 'Criminal Case'}${f.accused_name ? ` — State vs ${f.accused_name}` : ''}`,
+                          c.name,
+                          c.judge,
+                          isoDate,
+                          c.time,
+                          c.type,
+                          o.police_id || 'POL001',
+                          o.name || 'Inspector on Duty',
+                          o.phone || '',
+                          o.email || '',
+                          w.names,
+                          w.contacts,
+                          `Carry original case diary and exhibits from ${f.location || 'station records'}.`,
+                        ],
+                        () => {
+                          done += 1;
+                          if (done === firs.length) {
+                            courtHearingsInitialized = true;
+                            resolve();
+                          }
+                        }
+                      );
+                    });
+                  }
+                );
+              }
+            );
+          });
+        }
+      );
+    });
+  }
+  courtHearingsPromise.then(() => cb(null)).catch((err) => cb(err));
+};
+
+const sendHearingReminders = (db, senderUser, hearing, cb) => {
+  const subject = `Court Summons Reminder: ${hearing.fir_number} (${hearing.hearing_date})`;
+  const bodyLines = [
+    `SUMMONS & HEARING REMINDER`,
+    `Case / FIR: ${hearing.fir_number} — ${hearing.case_title}`,
+    `Court: ${hearing.court_name}${hearing.judge_name ? ` (${hearing.judge_name})` : ''}`,
+    `Date & Time: ${hearing.hearing_date} at ${hearing.hearing_time || '10:30 AM'}`,
+    `Hearing Type: ${hearing.hearing_type || 'Hearing'}`,
+    `Investigating Officer: ${hearing.investigating_officer_name || 'Assigned Officer'} (${hearing.investigating_officer_phone || 'N/A'})`,
+    hearing.witness_names ? `Witnesses Required: ${hearing.witness_names} (${hearing.witness_contacts || 'Contacts on file'})` : '',
+    hearing.notes ? `Notes: ${hearing.notes}` : '',
+    ``,
+    `Please report at least 30 minutes prior to the scheduled hearing time.`,
+  ].filter(Boolean);
+  const body = bodyLines.join('\n');
+
+  const channels = ['Bell Alert', 'System Mail'];
+  if (hearing.investigating_officer_phone || hearing.witness_contacts) {
+    channels.push('SMS Dispatch Log');
+  }
+  const channelStr = channels.join(', ');
+
+  ensureMailTable(db, () => {
+    // Notify matching Police users + Admins
+    const recipientQuery = `SELECT id, username, role, phone, email FROM users WHERE role IN ('Admin', 'Police')`;
+    db.all(recipientQuery, [], (uErr, users) => {
+      const targetUsers = !uErr && Array.isArray(users) ? users : [];
+      const officerNameLower = String(hearing.investigating_officer_name || '').toLowerCase();
+      const officerEmailLower = String(hearing.investigating_officer_email || '').toLowerCase();
+
+      const matchedOfficers = targetUsers.filter(
+        (u) =>
+          u.role === 'Police' &&
+          ((officerEmailLower && String(u.email || '').toLowerCase() === officerEmailLower) ||
+            (officerNameLower && String(u.username || '').toLowerCase().includes(officerNameLower.split(' ')[0])))
+      );
+      const notifyTargets = matchedOfficers.length > 0 ? matchedOfficers : targetUsers.filter((u) => u.role === 'Police').slice(0, 2);
+
+      // Always include admins in bell notifications
+      const bellTargets = [...notifyTargets, ...targetUsers.filter((u) => u.role === 'Admin')];
+      const seenBell = new Set();
+      bellTargets.forEach((u) => {
+        if (seenBell.has(u.id)) return;
+        seenBell.add(u.id);
+        createNotification(
+          db,
+          u.id,
+          `Court Hearing: ${hearing.fir_number} on ${hearing.hearing_date}`,
+          `${hearing.court_name} · ${hearing.hearing_time || '10:30 AM'} · Officer: ${hearing.investigating_officer_name || 'N/A'}`,
+          'warning',
+          null
+        );
+      });
+
+      // Send in-app System Mail to matched officer(s)
+      const mailTargets = notifyTargets.length > 0 ? notifyTargets : targetUsers.slice(0, 1);
+      mailTargets.forEach((u) => {
+        db.run(
+          `INSERT INTO system_messages (sender_id, sender_username, sender_role, recipient_id, recipient_username, recipient_role, subject, body)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+          [senderUser.id, senderUser.username, senderUser.role, u.id, u.username, u.role, subject, body]
+        );
+      });
+
+      db.run(
+        `UPDATE court_hearings
+         SET status = CASE WHEN status = 'Scheduled' THEN 'Reminded' ELSE status END,
+             reminder_sent_at = CURRENT_TIMESTAMP,
+             reminder_count = COALESCE(reminder_count, 0) + 1,
+             reminder_channels = ?,
+             updated_at = CURRENT_TIMESTAMP
+         WHERE id = ?`,
+        [channelStr, hearing.id],
+        (upErr) => {
+          cb(upErr, {
+            channels: channelStr,
+            notifiedOfficers: notifyTargets.length,
+            smsTargets: [
+              hearing.investigating_officer_phone,
+              ...(hearing.witness_contacts ? String(hearing.witness_contacts).split(',').map((s) => s.trim()) : []),
+            ].filter(Boolean).length,
+          });
+        }
+      );
+    });
+  });
+};
+
+// GET all court hearings synced with live FIR status
+router.get('/hearings', verifyToken, requireRole('Admin', 'Police'), (req, res) => {
+  ensureCourtHearingsTable(req.db, (tableErr) => {
+    if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+    const sql = `
+      SELECT h.*,
+             f.crime_type AS fir_crime_type,
+             f.status AS fir_status,
+             f.workflow_stage AS fir_workflow_stage,
+             f.location AS fir_location
+      FROM court_hearings h
+      LEFT JOIN firs f ON f.id = h.fir_id
+      ORDER BY h.hearing_date ASC, h.id DESC
+    `;
+    req.db.all(sql, [], (err, rows) => {
+      if (err) return res.status(500).json({ status: 'error', message: 'Database error' });
+      res.json({ status: 'success', data: rows || [] });
+    });
+  });
+});
+
+// POST schedule a new court hearing
+router.post('/hearings', verifyToken, requireRole('Admin', 'Police'), (req, res) => {
+  const {
+    fir_id,
+    court_name,
+    judge_name,
+    hearing_date,
+    hearing_time,
+    hearing_type,
+    investigating_officer_id,
+    investigating_officer_name,
+    investigating_officer_phone,
+    investigating_officer_email,
+    witness_names,
+    witness_contacts,
+    notes,
+    send_reminder,
+  } = req.body;
+
+  if (!fir_id || !court_name || !hearing_date) {
+    return res.status(400).json({ status: 'error', message: 'FIR case, court name, and hearing date are required' });
+  }
+
+  ensureCourtHearingsTable(req.db, (tableErr) => {
+    if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+
+    req.db.get(`SELECT id, fir_id, crime_type, accused_name FROM firs WHERE id = ?`, [fir_id], (fErr, fir) => {
+      if (fErr || !fir) {
+        return res.status(404).json({ status: 'error', message: 'Selected FIR not found' });
+      }
+      const firNumber = fir.fir_id || `FIR-${fir.id}`;
+      const caseTitle = `${fir.crime_type || 'Criminal Case'}${fir.accused_name ? ` — State vs ${fir.accused_name}` : ''}`;
+
+      req.db.run(
+        `INSERT INTO court_hearings (
+          fir_id, fir_number, case_title, court_name, judge_name,
+          hearing_date, hearing_time, hearing_type,
+          investigating_officer_id, investigating_officer_name,
+          investigating_officer_phone, investigating_officer_email,
+          witness_names, witness_contacts, status, notes, created_by
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Scheduled', ?, ?)`,
+        [
+          fir.id,
+          firNumber,
+          caseTitle,
+          court_name.trim(),
+          (judge_name || '').trim(),
+          hearing_date,
+          (hearing_time || '10:30 AM').trim(),
+          (hearing_type || 'Witness Testimony').trim(),
+          investigating_officer_id || '',
+          (investigating_officer_name || '').trim(),
+          (investigating_officer_phone || '').trim(),
+          (investigating_officer_email || '').trim(),
+          (witness_names || '').trim(),
+          (witness_contacts || '').trim(),
+          (notes || '').trim(),
+          req.user.id,
+        ],
+        function(insErr) {
+          if (insErr) return res.status(500).json({ status: 'error', message: 'Failed to schedule hearing' });
+          const hearingObj = {
+            id: this.lastID,
+            fir_id: fir.id,
+            fir_number: firNumber,
+            case_title: caseTitle,
+            court_name: court_name.trim(),
+            judge_name: (judge_name || '').trim(),
+            hearing_date,
+            hearing_time: (hearing_time || '10:30 AM').trim(),
+            hearing_type: (hearing_type || 'Witness Testimony').trim(),
+            investigating_officer_name: (investigating_officer_name || '').trim(),
+            investigating_officer_phone: (investigating_officer_phone || '').trim(),
+            investigating_officer_email: (investigating_officer_email || '').trim(),
+            witness_names: (witness_names || '').trim(),
+            witness_contacts: (witness_contacts || '').trim(),
+            notes: (notes || '').trim(),
+          };
+
+          if (send_reminder) {
+            sendHearingReminders(req.db, req.user, hearingObj, () => {
+              res.json({ status: 'success', message: 'Hearing scheduled and reminders sent!', id: hearingObj.id });
+            });
+          } else {
+            res.json({ status: 'success', message: 'Court hearing scheduled successfully!', id: hearingObj.id });
+          }
+        }
+      );
+    });
+  });
+});
+
+// PUT update court hearing
+router.put('/hearings/:id', verifyToken, requireRole('Admin', 'Police'), (req, res) => {
+  const {
+    court_name,
+    judge_name,
+    hearing_date,
+    hearing_time,
+    hearing_type,
+    investigating_officer_id,
+    investigating_officer_name,
+    investigating_officer_phone,
+    investigating_officer_email,
+    witness_names,
+    witness_contacts,
+    status,
+    notes,
+  } = req.body;
+
+  ensureCourtHearingsTable(req.db, (tableErr) => {
+    if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+    req.db.run(
+      `UPDATE court_hearings SET
+        court_name = COALESCE(NULLIF(?, ''), court_name),
+        judge_name = ?,
+        hearing_date = COALESCE(NULLIF(?, ''), hearing_date),
+        hearing_time = COALESCE(NULLIF(?, ''), hearing_time),
+        hearing_type = COALESCE(NULLIF(?, ''), hearing_type),
+        investigating_officer_id = ?,
+        investigating_officer_name = ?,
+        investigating_officer_phone = ?,
+        investigating_officer_email = ?,
+        witness_names = ?,
+        witness_contacts = ?,
+        status = COALESCE(NULLIF(?, ''), status),
+        notes = ?,
+        updated_at = CURRENT_TIMESTAMP
+       WHERE id = ?`,
+      [
+        court_name || '',
+        judge_name || '',
+        hearing_date || '',
+        hearing_time || '',
+        hearing_type || '',
+        investigating_officer_id || '',
+        investigating_officer_name || '',
+        investigating_officer_phone || '',
+        investigating_officer_email || '',
+        witness_names || '',
+        witness_contacts || '',
+        status || '',
+        notes || '',
+        req.params.id,
+      ],
+      (err) => {
+        if (err) return res.status(500).json({ status: 'error', message: 'Failed to update hearing' });
+        res.json({ status: 'success', message: 'Court hearing updated successfully!' });
+      }
+    );
+  });
+});
+
+// POST send SMS / System Mail / Bell reminders for a hearing
+router.post('/hearings/:id/remind', verifyToken, requireRole('Admin', 'Police'), (req, res) => {
+  ensureCourtHearingsTable(req.db, (tableErr) => {
+    if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+    req.db.get(`SELECT * FROM court_hearings WHERE id = ?`, [req.params.id], (err, hearing) => {
+      if (err || !hearing) return res.status(404).json({ status: 'error', message: 'Hearing not found' });
+      sendHearingReminders(req.db, req.user, hearing, (remErr, summary) => {
+        if (remErr) return res.status(500).json({ status: 'error', message: 'Failed to dispatch reminders' });
+        res.json({
+          status: 'success',
+          message: `Summons reminders sent (${summary.channels}) to officer & ${summary.smsTargets} contact(s).`,
+          data: summary,
+        });
+      });
+    });
+  });
+});
+
+// DELETE court hearing (Admin only)
+router.delete('/hearings/:id', verifyToken, requireRole('Admin'), (req, res) => {
+  ensureCourtHearingsTable(req.db, (tableErr) => {
+    if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+    req.db.run(`DELETE FROM court_hearings WHERE id = ?`, [req.params.id], (err) => {
+      if (err) return res.status(500).json({ status: 'error', message: 'Database error' });
+      res.json({ status: 'success', message: 'Court hearing deleted' });
+    });
+  });
+});
+
 module.exports = router;
 module.exports.WORKFLOW_STAGES = WORKFLOW_STAGES;

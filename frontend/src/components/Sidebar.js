@@ -77,6 +77,7 @@ const Sidebar = () => {
     { path: '/admin/firs', label: 'FIR Management', icon: 'fas fa-file-alt' },
     { path: '/admin/hotspot-map', label: 'Crime Hotspot Map', icon: 'fas fa-map-marked-alt' },
     { path: '/admin/workflow', label: 'Case Workflow', icon: 'fas fa-project-diagram' },
+    { path: '/admin/hearings', label: 'Court Hearings', icon: 'fas fa-gavel' },
     { path: '/admin/suspect-graph', label: 'Suspect Graph', icon: 'fas fa-share-alt' },
     { path: '/admin/phone-intel', label: 'Track Phone', icon: 'fas fa-phone-alt' },
   ];
@@ -86,6 +87,7 @@ const Sidebar = () => {
     { path: '/police/firs', label: 'FIR Management', icon: 'fas fa-file-alt' },
     { path: '/police/criminals', label: 'Criminal Records', icon: 'fas fa-user-secret' },
     { path: '/police/workflow', label: 'Case Workflow', icon: 'fas fa-project-diagram' },
+    { path: '/police/hearings', label: 'Court Hearings', icon: 'fas fa-gavel' },
     { path: '/police/suspect-graph', label: 'Suspect Graph', icon: 'fas fa-share-alt' },
     { path: '/police/phone-intel', label: 'Track Phone', icon: 'fas fa-phone-alt' },
   ];
