@@ -4,6 +4,7 @@ import { Container, Spinner, Alert, Badge, Form } from 'react-bootstrap';
 import { getCurrentUser, getUserRole, updateAuthUser } from '../utils/authService';
 import { authAPI } from '../api/client';
 import Sidebar from '../components/Sidebar';
+import ChangePasswordModal from '../components/ChangePasswordModal';
 import '../styles/forms.css';
 
 const AdminProfile = () => {
@@ -14,6 +15,7 @@ const AdminProfile = () => {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
   const [isEditing, setIsEditing] = useState(false);
+  const [showChangePassword, setShowChangePassword] = useState(false);
   const [formData, setFormData] = useState({
     username: user?.username || '',
     email: user?.email || '',
@@ -147,7 +149,7 @@ const AdminProfile = () => {
                   <button
                     type="button"
                     className="up-btn up-btn-outline"
-                    onClick={() => navigate('/change-password')}
+                    onClick={() => setShowChangePassword(true)}
                   >
                     <i className="fas fa-key"></i> Change Password
                   </button>
@@ -533,6 +535,10 @@ const AdminProfile = () => {
           `}</style>
         </Container>
       </div>
+      <ChangePasswordModal
+        show={showChangePassword}
+        onHide={() => setShowChangePassword(false)}
+      />
     </>
   );
 };

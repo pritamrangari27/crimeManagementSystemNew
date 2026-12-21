@@ -28,7 +28,10 @@ const PrivateRoute = ({ children }) => {
     const pathname = location.pathname;
     let isAllowed = false;
 
-    switch (role) {
+    if (pathname === '/change-password') {
+      isAllowed = ['Admin', 'Police', 'User'].includes(role);
+    } else {
+      switch (role) {
       case 'Admin':
         // Admin can access: /admin/*, /admin-profile, /profile
         isAllowed = pathname.startsWith('/admin') || 
@@ -52,6 +55,7 @@ const PrivateRoute = ({ children }) => {
 
       default:
         isAllowed = false;
+      }
     }
 
     setIsAuthorized(isAllowed);
