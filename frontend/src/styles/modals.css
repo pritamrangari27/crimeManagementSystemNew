@@ -201,3 +201,134 @@
     gap: 8px !important;
   }
 }
+
+
+/* ============================================================
+   CIVIC NAVY MODAL SYSTEM (.cm-modal)
+   ============================================================ */
+.cm-modal .modal-dialog {
+  width: calc(100vw - 24px) !important;
+  max-width: 520px !important;
+  margin: 1.75rem auto !important;
+}
+
+.change-password-modal.cm-modal .modal-dialog {
+  max-width: 440px !important;
+}
+
+.cm-modal .modal-content {
+  border: 1.5px solid #CBD5E1 !important;
+  border-radius: 14px !important;
+  overflow: hidden !important;
+  box-shadow: 0 24px 56px rgba(15, 23, 42, 0.28) !important;
+  background: #FFFFFF !important;
+}
+
+.cm-modal .modal-header {
+  background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%) !important;
+  color: #FFFFFF !important;
+  border-bottom: 1px solid #1E293B !important;
+  padding: 16px 22px !important;
+}
+
+.cm-modal .modal-title {
+  color: #FFFFFF !important;
+  font-size: 1.05rem !important;
+  font-weight: 700 !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.cm-modal .btn-close {
+  filter: invert(1) grayscale(100%) brightness(200%) !important;
+  opacity: 0.85 !important;
+}
+
+.cm-modal .modal-body {
+  padding: 20px 22px !important;
+  background: #FFFFFF !important;
+}
+
+.cm-modal .form-label {
+  color: #334155 !important;
+  font-size: 0.78rem !important;
+  font-weight: 700 !important;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  margin-bottom: 6px !important;
+}
+
+.cm-modal .form-control {
+  background: #F8FAFC !important;
+  border: 1.5px solid #CBD5E1 !important;
+  border-radius: 8px !important;
+  color: #0F172A !important;
+  font-size: 0.9rem !important;
+  padding: 9px 12px !important;
+}
+
+.cm-modal .form-control:focus {
+  background: #FFFFFF !important;
+  border-color: #1D4ED8 !important;
+  box-shadow: 0 0 0 3px rgba(29, 78, 216, 0.12) !important;
+}
+
+.cm-modal .cm-modal-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1.5px solid #E2E8F0;
+}
+
+.cm-modal .cm-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: auto !important;
+  min-width: 110px;
+  padding: 9px 16px !important;
+  border-radius: 8px !important;
+  font-size: 0.86rem !important;
+  font-weight: 600 !important;
+  text-transform: none !important;
+  cursor: pointer;
+  border: 1.5px solid transparent !important;
+  transition: all 0.2s ease;
+}
+
+.cm-modal .cm-btn-cancel {
+  background: #F8FAFC !important;
+  color: #334155 !important;
+  border-color: #CBD5E1 !important;
+}
+
+.cm-modal .cm-btn-cancel:hover:not(:disabled) {
+  background: #E2E8F0 !important;
+}
+
+.cm-modal .cm-btn-primary {
+  background: #1D4ED8 !important;
+  color: #FFFFFF !important;
+}
+
+.cm-modal .cm-btn-primary:hover:not(:disabled) {
+  background: #1E40AF !important;
+}
+
+.cm-modal .cm-btn:disabled {
+  opacity: 0.65;
+  cursor: not-allowed;
+}
+
+@media (max-width: 576px) {
+  .cm-modal .cm-modal-actions {
+    flex-direction: column-reverse;
+  }
+  .cm-modal .cm-btn {
+    width: 100% !important;
+  }
+}

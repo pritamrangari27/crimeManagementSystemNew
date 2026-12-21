@@ -1,7 +1,9 @@
 import React, { useState } from 'react';
-import { Modal, Button, Form, Alert, Spinner } from 'react-bootstrap';
+import { Modal, Form, Alert, Spinner } from 'react-bootstrap';
 import { authAPI } from '../api/client';
 import { validatePasswordChange } from '../utils/formValidators';
+
+import '../styles/modals.css';
 
 const ChangePasswordModal = ({ show, onHide }) => {
   const [formData, setFormData] = useState({ oldPassword: '', newPassword: '', confirmPassword: '' });
@@ -62,10 +64,10 @@ const ChangePasswordModal = ({ show, onHide }) => {
   };
 
   return (
-    <Modal show={show} onHide={handleClose} centered className="change-password-modal">
+    <Modal show={show} onHide={handleClose} centered className="change-password-modal cm-modal">
       <Modal.Header closeButton>
         <Modal.Title>
-          <i className="fas fa-key me-2" style={{ color: '#ef4444' }}></i>
+          <i className="fas fa-key" style={{ color: '#93C5FD' }}></i>
           Change Password
         </Modal.Title>
       </Modal.Header>
@@ -159,35 +161,32 @@ const ChangePasswordModal = ({ show, onHide }) => {
             </div>
           </Form.Group>
 
-          <div className="d-flex gap-2 mt-4">
-            <Button
+          <div className="cm-modal-actions">
+            <button
               type="button"
-              variant="outline-secondary"
-              className="fw-bold flex-grow-1"
+              className="cm-btn cm-btn-cancel"
               onClick={handleClose}
               disabled={loading}
-              style={{ borderRadius: 8 }}
             >
               Cancel
-            </Button>
-            <Button
+            </button>
+            <button
               type="submit"
-              className="fw-bold flex-grow-1"
+              className="cm-btn cm-btn-primary"
               disabled={loading}
-              style={{ background: 'linear-gradient(135deg, #ef4444, #dc2626)', border: 'none', borderRadius: 8 }}
             >
               {loading ? (
                 <>
-                  <Spinner as="span" animation="border" size="sm" className="me-2" />
+                  <Spinner as="span" animation="border" size="sm" />
                   Updating...
                 </>
               ) : (
                 <>
-                  <i className="fas fa-save me-1"></i>
+                  <i className="fas fa-check"></i>
                   Update Password
                 </>
               )}
-            </Button>
+            </button>
           </div>
         </Form>
       </Modal.Body>

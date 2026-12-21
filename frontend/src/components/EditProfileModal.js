@@ -1,8 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Modal, Button, Form, Alert, Spinner, Row, Col } from 'react-bootstrap';
+import { Modal, Form, Alert, Spinner, Row, Col } from 'react-bootstrap';
 import { authAPI } from '../api/client';
 import { updateAuthUser } from '../utils/authService';
 import { validateProfileForm } from '../utils/formValidators';
+
+import '../styles/modals.css';
 
 const EditProfileModal = ({ show, onHide, user, onSuccess }) => {
   const [formData, setFormData] = useState({
@@ -83,10 +85,10 @@ const EditProfileModal = ({ show, onHide, user, onSuccess }) => {
   };
 
   return (
-    <Modal show={show} onHide={handleClose} centered className="edit-profile-modal">
-      <Modal.Header closeButton style={{ borderBottom: 'none' }}>
+    <Modal show={show} onHide={handleClose} centered className="edit-profile-modal cm-modal">
+      <Modal.Header closeButton>
         <Modal.Title>
-          <i className="fas fa-edit me-2" style={{ color: '#0ea5e9' }}></i>
+          <i className="fas fa-user-edit" style={{ color: '#93C5FD' }}></i>
           Edit Profile
         </Modal.Title>
       </Modal.Header>
@@ -177,35 +179,32 @@ const EditProfileModal = ({ show, onHide, user, onSuccess }) => {
             </Col>
           </Row>
 
-          <div className="d-flex gap-2 mt-4 pt-2" style={{ borderTop: '1px solid #f0f0f0' }}>
-            <Button
+          <div className="cm-modal-actions">
+            <button
               type="button"
-              variant="outline-secondary"
-              className="fw-bold flex-grow-1"
+              className="cm-btn cm-btn-cancel"
               onClick={handleClose}
               disabled={loading}
-              style={{ borderRadius: 8 }}
             >
               Cancel
-            </Button>
-            <Button
+            </button>
+            <button
               type="submit"
-              className="fw-bold flex-grow-1"
+              className="cm-btn cm-btn-primary"
               disabled={loading}
-              style={{ background: 'linear-gradient(135deg, #0ea5e9, #0284c7)', border: 'none', borderRadius: 8 }}
             >
               {loading ? (
                 <>
-                  <Spinner as="span" animation="border" size="sm" className="me-2" />
+                  <Spinner as="span" animation="border" size="sm" />
                   Saving...
                 </>
               ) : (
                 <>
-                  <i className="fas fa-save me-1"></i>
+                  <i className="fas fa-save"></i>
                   Save Changes
                 </>
               )}
-            </Button>
+            </button>
           </div>
         </Form>
       </Modal.Body>
