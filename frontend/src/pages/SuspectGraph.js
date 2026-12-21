@@ -87,8 +87,8 @@ const SuspectGraph = () => {
   // Radial SVG coordinates for up to 12 incident nodes around center
   const graphNodes = incidents.slice(0, 12);
   const cx = 290;
-  const cy = 152;
-  const radius = 102;
+  const cy = 138;
+  const radius = 96;
 
   return (
     <>
@@ -150,49 +150,49 @@ const SuspectGraph = () => {
           {error && <Alert variant="danger" dismissible onClose={() => setError('')} className="mb-0">{error}</Alert>}
 
           {loading ? (
-            <div className="bento-card cm-inline-loader" style={{ minHeight: 320 }}>
+            <div className="bento-card cm-inline-loader" style={{ minHeight: 280 }}>
               <Spinner animation="border" role="status" />
               <span>Building suspect connection graph...</span>
             </div>
           ) : result ? (
             <>
-              {/* 4 KPI Cards */}
-              <div className="bento-grid cols-4">
-                <div className="bento-card" style={{ padding: 'var(--card-pad-sm)', borderTop: '3px solid #1D4ED8' }}>
-                  <div className="bento-stat-label">Connected Cases</div>
-                  <div className="bento-stat-value" style={{ color: '#1D4ED8' }}>{result.totalIncidents}</div>
+              {/* Compact 4-KPI Strip */}
+              <div className="sg-kpi-strip">
+                <div className="sg-kpi-item" style={{ borderLeftColor: '#1D4ED8' }}>
+                  <span className="sg-kpi-label">Connected Cases</span>
+                  <strong className="sg-kpi-val" style={{ color: '#1D4ED8' }}>{result.totalIncidents}</strong>
                 </div>
-                <div className="bento-card" style={{ padding: 'var(--card-pad-sm)', borderTop: '3px solid #DC2626' }}>
-                  <div className="bento-stat-label">Crime Types</div>
-                  <div className="bento-stat-value" style={{ color: '#DC2626' }}>{crimeTypes.length}</div>
+                <div className="sg-kpi-item" style={{ borderLeftColor: '#DC2626' }}>
+                  <span className="sg-kpi-label">Crime Types</span>
+                  <strong className="sg-kpi-val" style={{ color: '#DC2626' }}>{crimeTypes.length}</strong>
                 </div>
-                <div className="bento-card" style={{ padding: 'var(--card-pad-sm)', borderTop: '3px solid #059669' }}>
-                  <div className="bento-stat-label">Areas / Stations</div>
-                  <div className="bento-stat-value" style={{ color: '#059669' }}>{areasCount}</div>
+                <div className="sg-kpi-item" style={{ borderLeftColor: '#059669' }}>
+                  <span className="sg-kpi-label">Areas / Stations</span>
+                  <strong className="sg-kpi-val" style={{ color: '#059669' }}>{areasCount}</strong>
                 </div>
-                <div className="bento-card" style={{ padding: 'var(--card-pad-sm)', borderTop: '3px solid #D97706' }}>
-                  <div className="bento-stat-label">Active Years</div>
-                  <div className="bento-stat-value" style={{ color: '#D97706' }}>
+                <div className="sg-kpi-item" style={{ borderLeftColor: '#D97706' }}>
+                  <span className="sg-kpi-label">Active Years</span>
+                  <strong className="sg-kpi-val" style={{ color: '#D97706' }}>
                     {years.length > 0 ? (years.length === 1 ? years[0][0] : `${years[0][0]}–${years[years.length - 1][0]}`) : '—'}
-                  </div>
+                  </strong>
                 </div>
               </div>
 
               {incidents.length === 0 ? (
-                <div className="bento-card text-center py-5" style={{ color: '#64748B' }}>
-                  <i className="fas fa-user-slash mb-2" style={{ fontSize: '2rem', opacity: 0.4 }}></i>
+                <div className="bento-card text-center py-4" style={{ color: '#64748B' }}>
+                  <i className="fas fa-user-slash mb-2" style={{ fontSize: '1.8rem', opacity: 0.4 }}></i>
                   <p className="mb-0">No FIRs or criminal records matched <strong>"{result.query}"</strong>.</p>
                 </div>
               ) : (
                 <div className="sg-main-grid">
                   {/* Left: Interactive Connection Graph */}
-                  <div className="bento-card" style={{ padding: 0, overflow: 'hidden' }}>
+                  <div className="bento-card sg-graph-card" style={{ padding: 0, overflow: 'hidden' }}>
                     <div className="sg-card-head">
                       <span><i className="fas fa-share-alt me-2" style={{ color: '#1D4ED8' }}></i>Crime Connection Graph</span>
                       <span className="sg-hint">Click any node to inspect case</span>
                     </div>
                     <div className="sg-svg-wrap">
-                      <svg viewBox="0 0 580 310" className="sg-svg" role="img" aria-label="Suspect Crime Connection Graph">
+                      <svg viewBox="0 0 580 285" className="sg-svg" role="img" aria-label="Suspect Crime Connection Graph">
                         <defs>
                           <radialGradient id="sgCenterGrad" cx="50%" cy="50%" r="50%">
                             <stop offset="0%" stopColor="#1E3A8A" />
@@ -298,11 +298,13 @@ const SuspectGraph = () => {
                           </span>
                         </div>
                         <div className="sg-detail-body">
-                          <div className="sg-detail-row"><span>Suspect</span><strong>{selectedNode.suspectName}</strong></div>
-                          <div className="sg-detail-row"><span>Crime Type</span><strong>{selectedNode.crimeType}</strong></div>
-                          <div className="sg-detail-row"><span>Date</span><strong>{selectedNode.date}</strong></div>
-                          <div className="sg-detail-row"><span>Area</span><strong>{selectedNode.area}</strong></div>
-                          <div className="sg-detail-row"><span>Station</span><strong>{selectedNode.station}</strong></div>
+                          <div className="sg-detail-grid">
+                            <div className="sg-detail-cell"><span>Suspect</span><strong>{selectedNode.suspectName}</strong></div>
+                            <div className="sg-detail-cell"><span>Crime Type</span><strong>{selectedNode.crimeType}</strong></div>
+                            <div className="sg-detail-cell"><span>Date</span><strong>{selectedNode.date}</strong></div>
+                            <div className="sg-detail-cell"><span>Area</span><strong>{selectedNode.area}</strong></div>
+                            <div className="sg-detail-cell sg-detail-span2"><span>Station</span><strong>{selectedNode.station}</strong></div>
+                          </div>
                           {selectedNode.description && (
                             <p className="sg-detail-desc">{selectedNode.description}</p>
                           )}
@@ -346,7 +348,7 @@ const SuspectGraph = () => {
 
           <style>{`
             .sg-search-card {
-              padding: 10px 14px !important;
+              padding: 8px 12px !important;
             }
             .sg-search-form {
               display: flex;
@@ -363,16 +365,16 @@ const SuspectGraph = () => {
               top: 50%;
               transform: translateY(-50%);
               color: #64748B;
-              font-size: 0.88rem;
+              font-size: 0.85rem;
             }
             .sg-search-input {
               width: 100%;
-              padding: 9px 12px 9px 36px;
+              padding: 7px 12px 7px 34px;
               border: 1.5px solid #CBD5E1;
               border-radius: 8px;
               background: #F8FAFC;
               color: #0F172A;
-              font-size: 0.88rem;
+              font-size: 0.85rem;
               outline: none;
             }
             .sg-search-input:focus {
@@ -383,11 +385,11 @@ const SuspectGraph = () => {
               display: flex;
               flex-wrap: wrap;
               align-items: center;
-              gap: 6px;
-              margin-top: 10px;
+              gap: 5px;
+              margin-top: 7px;
             }
             .sg-chips-label {
-              font-size: 0.74rem;
+              font-size: 0.72rem;
               font-weight: 700;
               color: #64748B;
               text-transform: uppercase;
@@ -395,12 +397,12 @@ const SuspectGraph = () => {
               margin-right: 4px;
             }
             .sg-chip {
-              padding: 4px 10px;
+              padding: 3px 9px;
               border-radius: 999px;
               border: 1px solid #CBD5E1;
               background: #F8FAFC;
               color: #334155;
-              font-size: 0.76rem;
+              font-size: 0.74rem;
               font-weight: 600;
               cursor: pointer;
               width: auto !important;
@@ -415,81 +417,127 @@ const SuspectGraph = () => {
               border-color: #1D4ED8;
               color: #1D4ED8;
             }
+            .sg-kpi-strip {
+              display: grid;
+              grid-template-columns: repeat(4, 1fr);
+              gap: 10px;
+            }
+            .sg-kpi-item {
+              background: #FFFFFF;
+              border: 1.5px solid #CBD5E1;
+              border-left-width: 4px;
+              border-radius: 10px;
+              padding: 8px 12px;
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              gap: 8px;
+            }
+            .sg-kpi-label {
+              font-size: 0.74rem;
+              font-weight: 700;
+              text-transform: uppercase;
+              letter-spacing: 0.04em;
+              color: #64748B;
+            }
+            .sg-kpi-val {
+              font-size: 1.1rem;
+              font-weight: 800;
+            }
             .sg-main-grid {
               display: grid;
-              grid-template-columns: 1.35fr 1fr;
-              gap: 14px;
-              align-items: start;
+              grid-template-columns: 1.25fr 1fr;
+              gap: 12px;
+              align-items: stretch;
+            }
+            .sg-graph-card {
+              display: flex;
+              flex-direction: column;
             }
             .sg-side-col {
               display: flex;
               flex-direction: column;
-              gap: 14px;
+              gap: 10px;
             }
             .sg-card-head {
-              padding: 11px 16px;
+              padding: 9px 14px;
               background: #F8FAFC;
               border-bottom: 1.5px solid #CBD5E1;
               display: flex;
               justify-content: space-between;
               align-items: center;
               font-weight: 700;
-              font-size: 0.85rem;
+              font-size: 0.83rem;
               color: #0F172A;
             }
             .sg-hint {
-              font-size: 0.74rem;
+              font-size: 0.72rem;
               font-weight: 500;
               color: #64748B;
             }
             .sg-svg-wrap {
-              padding: 8px;
+              padding: 6px;
               background: #FFFFFF;
+              flex: 1;
+              display: flex;
+              align-items: center;
+              justify-content: center;
             }
             .sg-svg {
               width: 100%;
               height: auto;
-              max-height: 295px;
+              max-height: 270px;
               display: block;
             }
             .sg-stage-badge {
-              padding: 3px 10px;
+              padding: 2px 9px;
               border-radius: 999px;
-              font-size: 0.72rem;
+              font-size: 0.71rem;
               font-weight: 700;
             }
             .sg-detail-body {
-              padding: 12px 16px;
+              padding: 10px 14px;
               display: flex;
               flex-direction: column;
               gap: 7px;
             }
-            .sg-detail-row {
-              display: flex;
-              justify-content: space-between;
-              gap: 10px;
-              font-size: 0.82rem;
-              border-bottom: 1px solid #F1F5F9;
-              padding-bottom: 5px;
+            .sg-detail-grid {
+              display: grid;
+              grid-template-columns: repeat(2, 1fr);
+              gap: 6px 12px;
             }
-            .sg-detail-row span {
+            .sg-detail-cell {
+              display: flex;
+              flex-direction: column;
+              gap: 1px;
+              padding-bottom: 4px;
+              border-bottom: 1px solid #F1F5F9;
+            }
+            .sg-detail-cell span {
+              font-size: 0.68rem;
+              font-weight: 700;
+              text-transform: uppercase;
+              letter-spacing: 0.04em;
               color: #64748B;
             }
-            .sg-detail-row strong {
+            .sg-detail-cell strong {
+              font-size: 0.8rem;
               color: #0F172A;
-              text-align: right;
+            }
+            .sg-detail-span2 {
+              grid-column: span 2;
             }
             .sg-detail-desc {
-              margin: 4px 0 0;
-              padding: 8px 10px;
+              margin: 0;
+              padding: 6px 10px;
               background: #F8FAFC;
               border-left: 3px solid #1D4ED8;
               border-radius: 6px;
-              font-size: 0.8rem;
+              font-size: 0.78rem;
               color: #334155;
             }
             .sg-timeline-list {
-              max-height: 135px;
+              max-height: 140px;
               overflow-y: auto;
               padding: 8px 12px;
               display: flex;
@@ -544,6 +592,9 @@ const SuspectGraph = () => {
               color: #64748B;
             }
             @media (max-width: 992px) {
+              .sg-kpi-strip {
+                grid-template-columns: repeat(2, 1fr);
+              }
               .sg-main-grid {
                 grid-template-columns: 1fr;
               }
