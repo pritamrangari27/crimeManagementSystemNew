@@ -714,9 +714,8 @@ body {
 
 /* Page-level stagger: apply .page-stagger on page wrapper */
 .page-stagger > * {
-  opacity: 0;
-  transform: translateY(14px);
-  animation: pageFadeUp 0.45s cubic-bezier(0.4,0,0.2,1) forwards;
+  opacity: 1;
+  animation: pageFadeUp 0.35s cubic-bezier(0.4,0,0.2,1) both;
 }
 .page-stagger > *:nth-child(1) { animation-delay: 0.04s; }
 .page-stagger > *:nth-child(2) { animation-delay: 0.10s; }

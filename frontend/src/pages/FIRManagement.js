@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Container, Modal, Form, Row, Col, Button, Badge, Table } from 'react-bootstrap';
+import { Container, Modal, Form, Row, Col, Button, Badge, Table, Spinner } from 'react-bootstrap';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { firsAPI } from '../api/client';
@@ -119,10 +119,6 @@ const FIRManagement = () => {
     setViewingFIR(fir);
     setShowViewModal(true);
   };
-
-
-
-  if (loading) return <div className="text-center py-5">Loading...</div>;
 
   return (
     <>
@@ -286,6 +282,12 @@ const FIRManagement = () => {
       </div>
 
       <div className="mgmt-table-wrap">
+        {loading ? (
+          <div className="cm-inline-loader">
+            <Spinner animation="border" role="status" aria-label="Loading FIRs" />
+            <span>Loading FIR records...</span>
+          </div>
+        ) : (
         <div className="mgmt-table-scroll">
       <table className="mgmt-table">
         <thead>
@@ -327,6 +329,7 @@ const FIRManagement = () => {
         </tbody>
       </table>
       </div>
+        )}
       </div>
 
       <Modal show={showViewModal} onHide={() => setShowViewModal(false)} centered size="md" dialogClassName="fir-view-modal">

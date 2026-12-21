@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Container, Modal, Form, Row, Col, Button, Badge, Table } from 'react-bootstrap';
+import { Container, Modal, Form, Row, Col, Button, Badge, Table, Spinner } from 'react-bootstrap';
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { criminalsAPI } from '../api/client';
@@ -121,8 +121,6 @@ const CriminalsManagement = () => {
     setSelectedCriminal(criminal);
     setShowViewModal(true);
   };
-
-  if (loading) return <div className="text-center py-5">Loading...</div>;
 
   return (
     <>
@@ -371,6 +369,12 @@ const CriminalsManagement = () => {
       </div>
 
       <div className="mgmt-table-wrap">
+        {loading ? (
+          <div className="cm-inline-loader">
+            <Spinner animation="border" role="status" aria-label="Loading criminals" />
+            <span>Loading criminal records...</span>
+          </div>
+        ) : (
         <div className="mgmt-table-scroll">
       <table className="mgmt-table">
         <thead>
@@ -409,6 +413,7 @@ const CriminalsManagement = () => {
         </tbody>
       </table>
       </div>
+        )}
       </div>
         </Container>
       </div>

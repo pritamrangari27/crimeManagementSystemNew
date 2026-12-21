@@ -2470,3 +2470,89 @@
     padding: 12px 14px;
   }
 }
+
+
+/* ============================================================
+   ADMIN MANAGEMENT TABLES, VISIBILITY FIX & INLINE LOADER
+   ============================================================ */
+.page-stagger > *,
+.mgmt-header,
+.mgmt-controls,
+.mgmt-table-wrap {
+  opacity: 1 !important;
+}
+
+.mgmt-table thead th {
+  background: #1E293B !important;
+  color: #F8FAFC !important;
+  border: none !important;
+  border-bottom: 2px solid #0F172A !important;
+  text-align: left !important;
+  padding: 12px 16px !important;
+}
+
+.mgmt-table tbody td {
+  text-align: left !important;
+  padding: 12px 16px !important;
+  color: #1E293B !important;
+  border-bottom: 1px solid #E2E8F0 !important;
+}
+
+.mgmt-table tbody tr:nth-child(even) {
+  background-color: #F8FAFC !important;
+}
+
+.mgmt-table tbody tr:hover {
+  background-color: #EFF6FF !important;
+  box-shadow: inset 3px 0 0 #1D4ED8 !important;
+}
+
+.mgmt-btn-primary {
+  background: #1D4ED8 !important;
+  color: #FFFFFF !important;
+  border: 1.5px solid #1D4ED8 !important;
+  border-radius: 8px !important;
+  padding: 8px 14px !important;
+  font-size: 0.85rem !important;
+  font-weight: 600 !important;
+  width: auto !important;
+}
+
+.mgmt-btn-primary:hover {
+  background: #1E40AF !important;
+}
+
+.mgmt-btn-back {
+  background: #F8FAFC !important;
+  color: #1E293B !important;
+  border: 1.5px solid #CBD5E1 !important;
+  border-radius: 8px !important;
+  padding: 8px 14px !important;
+  font-size: 0.85rem !important;
+  font-weight: 600 !important;
+  width: auto !important;
+}
+
+.mgmt-btn-back:hover {
+  background: #E2E8F0 !important;
+}
+
+.cm-inline-loader {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  padding: 56px 20px;
+  color: #475569;
+  font-size: 0.88rem;
+  font-weight: 500;
+  background: #FFFFFF;
+}
+
+.cm-inline-loader .spinner-border {
+  width: 2.25rem;
+  height: 2.25rem;
+  color: #1D4ED8;
+  border-width: 0.22em;
+}
