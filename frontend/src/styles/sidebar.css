@@ -1153,76 +1153,96 @@
 
 
 /* ============================================================
-   CIVIC NAVY SIDEBAR OVERRIDES (Eye-Friendly Contrast)
+   CIVIC LIGHT SIDEBAR OVERRIDES (Matches Slate & Cobalt Theme)
    ============================================================ */
+:root {
+  --banner-height: 0px;
+}
+
+.with-sidebar {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+
 .sidebar {
-  background: #0F172A !important;
-  border-right: 1.5px solid #1E293B !important;
-  box-shadow: 4px 0 24px rgba(15, 23, 42, 0.16) !important;
+  top: 0 !important;
+  height: 100vh !important;
+  background: #FFFFFF !important;
+  border-right: 1.5px solid #CBD5E1 !important;
+  box-shadow: 2px 0 14px rgba(15, 23, 42, 0.05) !important;
+  padding: 14px 12px !important;
 }
 
 .sidebar-header {
-  border-bottom: 1.5px solid #1E293B !important;
-  padding-bottom: 10px !important;
-  margin-bottom: 8px !important;
+  border-bottom: 1.5px solid #E2E8F0 !important;
+  padding-bottom: 12px !important;
+  margin-bottom: 10px !important;
 }
 
 .sidebar-header h5 {
   background: none !important;
-  -webkit-text-fill-color: #F8FAFC !important;
-  color: #F8FAFC !important;
+  -webkit-text-fill-color: #0F172A !important;
+  color: #0F172A !important;
+  font-weight: 800 !important;
 }
 
 .sidebar-header i {
-  color: #60A5FA !important;
+  color: #1D4ED8 !important;
+  filter: none !important;
 }
 
 .sidebar-link {
-  color: #CBD5E1 !important;
+  color: #334155 !important;
+  background: transparent !important;
   border-left: 3px solid transparent !important;
   border-right: none !important;
   border-radius: 8px !important;
   margin-bottom: 4px !important;
-  padding: 9px 12px !important;
+  padding: 10px 12px !important;
+  font-weight: 600 !important;
 }
 
 .sidebar-link:hover {
-  background-color: #1E293B !important;
-  color: #FFFFFF !important;
-  border-left-color: #60A5FA !important;
+  background-color: #F1F5F9 !important;
+  color: #0F172A !important;
+  border-left-color: #94A3B8 !important;
   box-shadow: none !important;
-  transform: translateX(3px);
+  transform: translateX(2px);
 }
 
 .sidebar-link.active {
-  background-color: #1D4ED8 !important;
-  color: #FFFFFF !important;
-  border-left-color: #93C5FD !important;
-  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.35) !important;
+  background-color: #EFF6FF !important;
+  color: #1D4ED8 !important;
+  border-left-color: #1D4ED8 !important;
+  box-shadow: inset 0 0 0 1px #BFDBFE !important;
+  font-weight: 700 !important;
 }
 
-.sidebar-link i,
-.sidebar-link:hover i,
-.sidebar-link.active i {
-  color: #93C5FD !important;
+.sidebar-link i {
+  color: #64748B !important;
+}
+
+.sidebar-link:hover i {
+  color: #0F172A !important;
 }
 
 .sidebar-link.active i {
-  color: #FFFFFF !important;
+  color: #1D4ED8 !important;
 }
 
 .sidebar-footer {
-  border-top: 1.5px solid #1E293B !important;
-  padding-top: 10px !important;
+  border-top: 1.5px solid #E2E8F0 !important;
+  padding-top: 12px !important;
 }
 
 .sidebar-user-dropdown button {
-  background: #1E293B !important;
-  color: #F8FAFC !important;
-  border: 1px solid #334155 !important;
+  background: #F8FAFC !important;
+  color: #0F172A !important;
+  border: 1.5px solid #CBD5E1 !important;
   border-radius: 8px !important;
 }
 
 .sidebar-user-dropdown button:hover {
-  background: #334155 !important;
+  background: #EFF6FF !important;
+  border-color: #93C5FD !important;
 }
