@@ -426,7 +426,8 @@ const CriminalsManagement = () => {
                       <th>Name</th>
                       <th>Contact</th>
                       <th>Crime Type</th>
-                      <th>Actions</th>
+                      <th>Action</th>
+                      <th>Download</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -442,8 +443,12 @@ const CriminalsManagement = () => {
                               <button className="view" onClick={() => handleViewCriminal(criminal)}>
                                 <i className="fas fa-eye"></i> View
                               </button>
+                            </div>
+                          </td>
+                          <td>
+                            <div className="mgmt-actions">
                               <button className="view" onClick={() => handleDownloadOne(criminal)} title="Download criminal record as PDF">
-                                <i className="fas fa-file-pdf"></i> PDF
+                                <i className="fas fa-file-pdf"></i> Download
                               </button>
                             </div>
                           </td>
@@ -451,7 +456,7 @@ const CriminalsManagement = () => {
                       ))
                     ) : (
                       <tr>
-                        <td colSpan="5" className="mgmt-empty">
+                        <td colSpan="6" className="mgmt-empty">
                           No criminals found
                         </td>
                       </tr>
