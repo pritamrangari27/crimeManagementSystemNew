@@ -769,24 +769,40 @@ router.get('/checkins', verifyToken, requireRole('Admin', 'Police'), (req, res) 
 //  11. INTERNAL SYSTEM MAIL (IN-APP MESSAGING)
 // ══════════════════════════════════════════════════════════════
 
+let mailTableInitialized = false;
+let mailTablePromise = null;
+
 const ensureMailTable = (db, cb) => {
-  db.run(
-    `CREATE TABLE IF NOT EXISTS system_messages (
-      id SERIAL PRIMARY KEY,
-      sender_id INTEGER NOT NULL,
-      sender_username TEXT NOT NULL,
-      sender_role TEXT NOT NULL,
-      recipient_id INTEGER NOT NULL,
-      recipient_username TEXT NOT NULL,
-      recipient_role TEXT NOT NULL,
-      subject TEXT NOT NULL,
-      body TEXT NOT NULL,
-      is_read BOOLEAN DEFAULT FALSE,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )`,
-    [],
-    cb
-  );
+  if (mailTableInitialized) return cb(null);
+  if (!mailTablePromise) {
+    mailTablePromise = new Promise((resolve, reject) => {
+      db.run(
+        `CREATE TABLE IF NOT EXISTS system_messages (
+          id SERIAL PRIMARY KEY,
+          sender_id INTEGER NOT NULL,
+          sender_username TEXT NOT NULL,
+          sender_role TEXT NOT NULL,
+          recipient_id INTEGER NOT NULL,
+          recipient_username TEXT NOT NULL,
+          recipient_role TEXT NOT NULL,
+          subject TEXT NOT NULL,
+          body TEXT NOT NULL,
+          is_read BOOLEAN DEFAULT FALSE,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`,
+        [],
+        (err) => {
+          if (err) {
+            mailTablePromise = null;
+            return reject(err);
+          }
+          mailTableInitialized = true;
+          resolve();
+        }
+      );
+    });
+  }
+  mailTablePromise.then(() => cb(null)).catch((err) => cb(err));
 };
 
 router.get('/mail/recipients', verifyToken, (req, res) => {

@@ -21,17 +21,36 @@ const SystemMail = () => {
 
   const loadMailData = async () => {
     setLoading(true);
+    setError('');
     try {
-      const [recRes, inRes, sentRes] = await Promise.all([
+      const [recRes, inRes, sentRes] = await Promise.allSettled([
         advancedAPI.getMailRecipients(),
         advancedAPI.getInbox(),
         advancedAPI.getSentMail(),
       ]);
-      if (recRes.data?.status === 'success') setRecipients(recRes.data.data || []);
-      if (inRes.data?.status === 'success') setInbox(inRes.data.data || []);
-      if (sentRes.data?.status === 'success') setSent(sentRes.data.data || []);
+
+      let firstError = '';
+      if (recRes.status === 'fulfilled' && recRes.value.data?.status === 'success') {
+        setRecipients(recRes.value.data.data || []);
+      } else if (recRes.status === 'rejected') {
+        firstError = recRes.reason?.response?.data?.message || 'Failed to load recipients';
+      }
+
+      if (inRes.status === 'fulfilled' && inRes.value.data?.status === 'success') {
+        setInbox(inRes.value.data.data || []);
+      } else if (inRes.status === 'rejected' && !firstError) {
+        firstError = inRes.reason?.response?.data?.message || 'Failed to load inbox';
+      }
+
+      if (sentRes.status === 'fulfilled' && sentRes.value.data?.status === 'success') {
+        setSent(sentRes.value.data.data || []);
+      } else if (sentRes.status === 'rejected' && !firstError) {
+        firstError = sentRes.reason?.response?.data?.message || 'Failed to load sent mail';
+      }
+
+      if (firstError) setError(firstError);
     } catch (err) {
-      setError('Failed to load system mail');
+      setError(err.response?.data?.message || 'Failed to load system mail');
     } finally {
       setLoading(false);
     }
