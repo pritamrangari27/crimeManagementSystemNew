@@ -585,30 +585,14 @@ const LandingPage = () => {
             
             <div className="modal-header">
               <h2>Create Account</h2>
-              <p>Register for access</p>
-            </div>
-
-            <div className="register-type-toggle">
-              <button
-                className={`type-button ${registerType === 'user' ? 'active' : ''}`}
-                onClick={() => setRegisterType('user')}
-              >
-                User Registration
-              </button>
-              <button
-                className={`type-button ${registerType === 'police' ? 'active' : ''}`}
-                onClick={() => setRegisterType('police')}
-              >
-                Police Registration
-              </button>
+              <p>Citizen registration for FIR access</p>
             </div>
 
             {error && <div className="alert alert-error">{error}</div>}
             {success && <div className="alert alert-success">{success}</div>}
 
             {/* Citizen Register */}
-            {registerType === 'user' && (
-              <form onSubmit={handleUserRegister} className="premium-form">
+            <form onSubmit={handleUserRegister} className="premium-form">
                 <div className="form-group">
                   <label>Full Name</label>
                   <input
@@ -684,102 +668,6 @@ const LandingPage = () => {
                   {loading ? 'Creating account...' : 'Create Citizen Account'}
                 </button>
               </form>
-            )}
-
-            {/* Police Register */}
-            {registerType === 'police' && (
-              <form onSubmit={handlePoliceRegister} className="premium-form">
-                <div className="form-group">
-                  <label>Officer Name</label>
-                  <input
-                    type="text"
-                    className="form-input"
-                    placeholder="Officer Name"
-                    value={policeRegister.username}
-                    onChange={(e) => setPoliceRegister({ ...policeRegister, username: e.target.value })}
-                    required
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label>Email Address</label>
-                  <input
-                    type="email"
-                    className="form-input"
-                    placeholder="officer@station.com"
-                    value={policeRegister.email}
-                    onChange={(e) => setPoliceRegister({ ...policeRegister, email: e.target.value })}
-                    required
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label>Phone Number</label>
-                  <input
-                    type="tel"
-                    className="form-input"
-                    placeholder="+1 (555) 123-4567"
-                    value={policeRegister.phone}
-                    onChange={(e) => setPoliceRegister({ ...policeRegister, phone: e.target.value })}
-                  />
-                </div>
-
-                <div className="form-group">
-                  <label>Police Station</label>
-                  <select
-                    className="form-input"
-                    value={policeRegister.station_id}
-                    onChange={(e) => setPoliceRegister({ ...policeRegister, station_id: e.target.value })}
-                    required
-                  >
-                    <option value="">-- Select Your Station --</option>
-                    {stations.map((station) => (
-                      <option key={station.id} value={station.id}>{station.station_name}</option>
-                    ))}
-                  </select>
-                </div>
-
-                <div className="form-row">
-                  <div className="form-group">
-                    <label>Password</label>
-                    <div className="password-field">
-                      <input
-                        type={showPasswords.policeRegPass ? 'text' : 'password'}
-                        className="form-input"
-                        placeholder="••••••••"
-                        value={policeRegister.password}
-                        onChange={(e) => setPoliceRegister({ ...policeRegister, password: e.target.value })}
-                        required
-                      />
-                      <button type="button" className="eye-toggle" onClick={() => togglePassword('policeRegPass')} tabIndex={-1}>
-                        {showPasswords.policeRegPass ? '👁️' : '👁️‍🗨️'}
-                      </button>
-                    </div>
-                  </div>
-
-                  <div className="form-group">
-                    <label>Confirm Password</label>
-                    <div className="password-field">
-                      <input
-                        type={showPasswords.policeRegConfirm ? 'text' : 'password'}
-                        className="form-input"
-                        placeholder="••••••••"
-                        value={policeRegister.confirmPassword}
-                        onChange={(e) => setPoliceRegister({ ...policeRegister, confirmPassword: e.target.value })}
-                        required
-                      />
-                      <button type="button" className="eye-toggle" onClick={() => togglePassword('policeRegConfirm')} tabIndex={-1}>
-                        {showPasswords.policeRegConfirm ? '👁️' : '👁️‍🗨️'}
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <button type="submit" className="btn btn-primary-block" disabled={loading}>
-                  {loading ? 'Creating account...' : 'Create Officer Account'}
-                </button>
-              </form>
-            )}
 
             <div className="modal-footer">
               <p>Already have an account? 
