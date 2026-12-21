@@ -316,7 +316,7 @@ const LandingPage = () => {
                 openLoginModal();
               }}
             >
-              Sign In
+              Log In
             </button>
             <button
               type="button"
@@ -341,7 +341,7 @@ const LandingPage = () => {
               Report Incidents. <span className="lp-title-accent">Coordinate Investigations.</span>
             </h1>
             <p className="lp-hero-subtitle">
-              A unified platform for citizens to file geo-tagged FIRs online and for police stations to triage cases, track criminal records, and monitor crime hotspots in real time.
+              File geo-tagged FIRs online, trace phone numbers with live GPS &amp; pincode tracking, visualize suspect connection graphs, flag repeat offenders, and export official PDF/CSV reports — all in one unified platform.
             </p>
             <div className="lp-hero-cta">
               <button
@@ -359,13 +359,13 @@ const LandingPage = () => {
                   openLoginModal();
                 }}
               >
-                Officer / Admin Sign In
+                Officer / Admin Log In
               </button>
             </div>
             <div className="lp-trust-row">
-              <span><strong>Role-Based</strong> JWT Access</span>
-              <span><strong>AI-Assisted</strong> Crime Tagging</span>
-              <span><strong>Station-Scoped</strong> Case Routing</span>
+              <span><strong>Track Phone</strong> &amp; Live GPS</span>
+              <span><strong>Suspect Graph</strong> &amp; Watchlist Alerts</span>
+              <span><strong>Hotspot Map</strong> &amp; PDF/CSV Export</span>
             </div>
           </div>
 
@@ -386,11 +386,15 @@ const LandingPage = () => {
                   <span className="lp-meta-val lp-meta-cobalt">Cyber Fraud · 94% match</span>
                 </div>
                 <div className="lp-meta-item">
+                  <span className="lp-meta-key">Watchlist Alert</span>
+                  <span className="lp-meta-val" style={{ color: '#F87171', fontWeight: 700 }}>High Risk · Repeat Offender</span>
+                </div>
+                <div className="lp-meta-item">
                   <span className="lp-meta-key">Assigned Station</span>
                   <span className="lp-meta-val">Powai Police Station</span>
                 </div>
                 <div className="lp-meta-item">
-                  <span className="lp-meta-key">Geo-Coordinates</span>
+                  <span className="lp-meta-key">Live GPS / Pincode</span>
                   <span className="lp-meta-val lp-mono">19.1176° N, 72.9060° E</span>
                 </div>
               </div>
@@ -483,7 +487,7 @@ const LandingPage = () => {
                 </div>
 
                 <button type="submit" className="btn btn-primary-block" disabled={loading}>
-                  {loading ? 'Signing in...' : 'Sign In'}
+                  {loading ? 'Logging in...' : 'Log In'}
                 </button>
               </form>
             )}
@@ -521,7 +525,7 @@ const LandingPage = () => {
                 </div>
 
                 <button type="submit" className="btn btn-primary-block" disabled={loading}>
-                  {loading ? 'Signing in...' : 'Sign In'}
+                  {loading ? 'Logging in...' : 'Log In'}
                 </button>
               </form>
             )}
@@ -559,7 +563,7 @@ const LandingPage = () => {
                 </div>
 
                 <button type="submit" className="btn btn-primary-block" disabled={loading}>
-                  {loading ? 'Signing in...' : 'Sign In'}
+                  {loading ? 'Logging in...' : 'Log In'}
                 </button>
               </form>
             )}
@@ -672,7 +676,7 @@ const LandingPage = () => {
             <div className="modal-footer">
               <p>Already have an account? 
                 <button type="button" className="link-button" onClick={openLoginModal}>
-                  Sign in here
+                  Log in here
                 </button>
               </p>
             </div>
