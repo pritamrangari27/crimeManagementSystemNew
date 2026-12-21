@@ -11,7 +11,7 @@ if (!API_BASE_URL || API_BASE_URL === 'undefined') {
       API_BASE_URL = 'http://localhost:5000/api';
     } else if (window.location.hostname.includes('vercel')) {
       // Use production API only for Vercel deployments
-      API_BASE_URL = 'https://crime-management-api.onrender.com/api';
+      API_BASE_URL = 'https://rime-management-api.onrender.com/api';
     } else {
       // Default to localhost for development
       API_BASE_URL = 'http://localhost:5000/api';
