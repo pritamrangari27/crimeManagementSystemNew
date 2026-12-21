@@ -1171,6 +1171,11 @@
   border-right: 1.5px solid #CBD5E1 !important;
   box-shadow: 2px 0 14px rgba(15, 23, 42, 0.05) !important;
   padding: 14px 12px !important;
+  overflow-x: hidden !important;
+}
+
+.sidebar-nav {
+  overflow-x: hidden !important;
 }
 
 .sidebar-header {
@@ -1207,7 +1212,7 @@
   color: #0F172A !important;
   border-left-color: #94A3B8 !important;
   box-shadow: none !important;
-  transform: translateX(2px);
+  transform: none !important;
 }
 
 .sidebar-link.active {
