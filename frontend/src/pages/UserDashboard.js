@@ -5,6 +5,7 @@ import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import Sidebar from '../components/Sidebar';
 import MailModal from '../components/MailModal';
+import ShareLocationModal from '../components/ShareLocationModal';
 import { firsAPI, stationsAPI } from '../api/client';
 import { CRIME_TYPES } from '../constants/crimeTypes';
 import '../styles/dashboard.css';
@@ -20,6 +21,7 @@ const UserDashboard = () => {
   const [showViewModal, setShowViewModal] = useState(false);
   const [showFIRModal, setShowFIRModal] = useState(false);
   const [showMailModal, setShowMailModal] = useState(false);
+  const [showGpsModal, setShowGpsModal] = useState(false);
   const [stations, setStations] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [firError, setFirError] = useState('');
@@ -261,6 +263,10 @@ const UserDashboard = () => {
               <p>Welcome back! Manage your FIRs and track their status.</p>
             </div>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'nowrap', alignItems: 'center', justifyContent: 'flex-end' }}>
+              <button type="button" className="mgmt-btn-back" style={{ fontSize: '0.85rem', whiteSpace: 'nowrap' }}
+                onClick={() => setShowGpsModal(true)} title="Update Location & Live GPS">
+                <i className="fas fa-map-marker-alt me-1" style={{ color: '#1D4ED8' }}></i> Location
+              </button>
               <button type="button" className="mgmt-btn-back" style={{ fontSize: '0.85rem', whiteSpace: 'nowrap' }}
                 onClick={() => setShowMailModal(true)}>
                 <i className="fas fa-envelope me-1"></i> Mail
@@ -647,6 +653,7 @@ const UserDashboard = () => {
 
         </div>
         <MailModal show={showMailModal} onHide={() => setShowMailModal(false)} />
+        <ShareLocationModal show={showGpsModal} onHide={() => setShowGpsModal(false)} user={user} />
         <ToastContainer position="top-right" autoClose={3000} />
       </div>
     </>

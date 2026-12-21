@@ -79,7 +79,6 @@ const Sidebar = () => {
     { path: '/admin/workflow', label: 'Case Workflow', icon: 'fas fa-project-diagram' },
     { path: '/admin/suspect-graph', label: 'Suspect Graph', icon: 'fas fa-share-alt' },
     { path: '/admin/phone-intel', label: 'Track Phone', icon: 'fas fa-phone-alt' },
-    { path: '/admin/live-checkins', label: 'Live GPS', icon: 'fas fa-satellite-dish' },
   ];
 
   const policeMenuItems = [
@@ -89,13 +88,11 @@ const Sidebar = () => {
     { path: '/police/workflow', label: 'Case Workflow', icon: 'fas fa-project-diagram' },
     { path: '/police/suspect-graph', label: 'Suspect Graph', icon: 'fas fa-share-alt' },
     { path: '/police/phone-intel', label: 'Track Phone', icon: 'fas fa-phone-alt' },
-    { path: '/police/live-checkins', label: 'Live GPS', icon: 'fas fa-satellite-dish' },
   ];
 
   const userMenuItems = [
     { path: '/user/dashboard', label: 'Dashboard', icon: 'fas fa-tachometer-alt' },
     { path: '/fir/list', label: 'My FIRs', icon: 'fas fa-list' },
-    { path: '/user/live-checkins', label: 'Live GPS', icon: 'fas fa-satellite-dish' },
   ];
 
   const getMenuItems = () => {

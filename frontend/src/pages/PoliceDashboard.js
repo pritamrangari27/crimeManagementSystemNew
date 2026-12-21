@@ -5,6 +5,7 @@ import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import Sidebar from '../components/Sidebar';
 import MailModal from '../components/MailModal';
+import ShareLocationModal from '../components/ShareLocationModal';
 import { firsAPI, advancedAPI } from '../api/client';
 import useFIRRealtime from '../utils/useFIRRealtime';
 import '../styles/dashboard.css';
@@ -25,6 +26,7 @@ const PoliceDashboard = () => {
   const [realtimeFIRs, setRealtimeFIRs] = useState([]);
   const [updatingFirId, setUpdatingFirId] = useState(null);
   const [showMailModal, setShowMailModal] = useState(false);
+  const [showGpsModal, setShowGpsModal] = useState(false);
   const user = JSON.parse(sessionStorage.getItem('authUser'));
   const stationId = user?.station_id;
 
@@ -141,7 +143,11 @@ const PoliceDashboard = () => {
               <h2><i className="fas fa-shield-alt me-2" style={{ color: '#10b981' }}></i>Police Dashboard</h2>
               <p>Welcome back, {user?.username || 'Officer'}!</p>
             </div>
-            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'nowrap', alignItems: 'center', justifyContent: 'flex-end' }}>
+              <button className="mgmt-btn-back" style={{ fontSize: '0.85rem' }}
+                onClick={() => setShowGpsModal(true)} title="Update Location & Live GPS">
+                <i className="fas fa-map-marker-alt me-1" style={{ color: '#1D4ED8' }}></i> Location
+              </button>
               <button className="mgmt-btn-back" style={{ fontSize: '0.85rem' }}
                 onClick={() => setShowMailModal(true)}>
                 <i className="fas fa-envelope me-1"></i> Mail
@@ -358,6 +364,7 @@ const PoliceDashboard = () => {
 
         </div>
         <MailModal show={showMailModal} onHide={() => setShowMailModal(false)} />
+        <ShareLocationModal show={showGpsModal} onHide={() => setShowGpsModal(false)} user={user} />
         <ToastContainer />
       </div>
     </>

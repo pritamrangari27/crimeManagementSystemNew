@@ -1,10 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Modal } from 'react-bootstrap';
 import { dashboardAPI, firsAPI } from '../api/client';
 import Sidebar from '../components/Sidebar';
 import MailModal from '../components/MailModal';
-import ShareLocationCard from '../components/ShareLocationCard';
+import ShareLocationModal from '../components/ShareLocationModal';
 import '../styles/dashboard.css';
 
 const AdminDashboard = () => {
@@ -552,17 +551,7 @@ const AdminDashboard = () => {
 
           <MailModal show={showMailModal} onHide={() => setShowMailModal(false)} />
 
-          <Modal show={showGpsModal} onHide={() => setShowGpsModal(false)} centered size="md">
-            <Modal.Header closeButton style={{ background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)', color: '#FFFFFF', borderBottom: 'none', padding: '10px 16px' }}>
-              <Modal.Title style={{ fontSize: '0.95rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
-                <i className="fas fa-satellite-dish" style={{ color: '#60A5FA' }}></i>
-                <span>Live GPS Location</span>
-              </Modal.Title>
-            </Modal.Header>
-            <Modal.Body style={{ padding: 0, background: '#FFFFFF' }}>
-              <ShareLocationCard user={user} />
-            </Modal.Body>
-          </Modal>
+          <ShareLocationModal show={showGpsModal} onHide={() => setShowGpsModal(false)} user={user} />
         </div>
       </div>
     </>
