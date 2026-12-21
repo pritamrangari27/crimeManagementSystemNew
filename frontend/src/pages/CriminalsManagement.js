@@ -4,6 +4,7 @@ import { Container, Modal, Form, Row, Col, Button, Badge, Table, Spinner } from 
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { criminalsAPI } from '../api/client';
+import { downloadCSV } from '../utils/csvExport';
 import { CRIME_TYPES } from '../constants/crimeTypes';
 import ConfirmModal from '../components/ConfirmModal';
 import Sidebar from '../components/Sidebar';
@@ -122,6 +123,38 @@ const CriminalsManagement = () => {
     setShowViewModal(true);
   };
 
+  const criminalColumns = [
+    { label: 'ID', key: 'id' },
+    { label: 'Criminal Name', key: 'Criminal_name' },
+    { label: 'Crime Type', key: 'crime_type' },
+    { label: 'Email', key: 'email' },
+    { label: 'Contact', key: 'contact' },
+    { label: 'Crime Date', key: 'crime_date' },
+    { label: 'Date of Birth', key: 'DateOfBirth' },
+    { label: 'Gender', key: 'gender' },
+    { label: 'Station', key: 'station_name' },
+    { label: 'Prison', key: 'Prison_name' },
+    { label: 'Court', key: 'Court_name' },
+    { label: 'State', key: 'state' },
+    { label: 'City', key: 'city' },
+    { label: 'Address', key: 'address' },
+    { label: 'Status', key: 'status' },
+  ];
+
+  const handleDownloadAll = () => {
+    if (criminals.length === 0) {
+      toast.info('No criminal records to download');
+      return;
+    }
+    downloadCSV(criminals, criminalColumns, 'criminals_data.csv');
+    toast.success(`Downloaded ${criminals.length} criminal records`);
+  };
+
+  const handleDownloadOne = (criminal) => {
+    const safeName = (criminal.Criminal_name || `criminal_${criminal.id}`).replace(/[^a-z0-9_-]+/gi, '_');
+    downloadCSV([criminal], criminalColumns, `${safeName}_record.csv`);
+  };
+
   return (
     <>
       <Sidebar />
@@ -132,6 +165,9 @@ const CriminalsManagement = () => {
         <div className="mgmt-header-actions" style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
           <button className="mgmt-btn-back" onClick={() => navigate(-1)}>
             <i className="fas fa-arrow-left me-2"></i>Back
+          </button>
+          <button className="mgmt-btn-back" onClick={handleDownloadAll} title="Download all displayed criminals as CSV">
+            <i className="fas fa-download me-2"></i>Download CSV
           </button>
           <button className="mgmt-btn-primary" onClick={() => setShowForm(true)}>
             <i className="fas fa-plus me-2"></i>Add Criminal
@@ -398,6 +434,9 @@ const CriminalsManagement = () => {
                   <div className="mgmt-actions">
                     <button className="view" onClick={() => handleViewCriminal(criminal)}>
                       <i className="fas fa-eye"></i> View
+                    </button>
+                    <button className="view" onClick={() => handleDownloadOne(criminal)} title="Download criminal record">
+                      <i className="fas fa-download"></i> Download
                     </button>
                   </div>
                 </td>

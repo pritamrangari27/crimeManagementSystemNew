@@ -4,6 +4,7 @@ import { Container, Modal, Form, Row, Col, Button, Badge, Table, Spinner } from 
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { policeAPI } from '../api/client';
+import { downloadCSV } from '../utils/csvExport';
 import ConfirmModal from '../components/ConfirmModal';
 import Sidebar from '../components/Sidebar';
 import '../styles/dashboard.css';
@@ -159,6 +160,33 @@ const PoliceManagement = () => {
     setShowViewModal(true);
   };
 
+  const policeColumns = [
+    { label: 'ID', key: 'id' },
+    { label: 'Police ID', key: 'police_id' },
+    { label: 'Name', key: 'name' },
+    { label: 'Email', key: 'email' },
+    { label: 'Phone', key: 'phone' },
+    { label: 'Station Name', key: 'station_name' },
+    { label: 'Station ID', key: 'station_id' },
+    { label: 'Position', key: 'position' },
+    { label: 'Specialization', key: 'crime_type' },
+    { label: 'Address', key: 'address' },
+  ];
+
+  const handleDownloadAll = () => {
+    if (police.length === 0) {
+      toast.info('No police records to download');
+      return;
+    }
+    downloadCSV(police, policeColumns, 'police_data.csv');
+    toast.success(`Downloaded ${police.length} police records`);
+  };
+
+  const handleDownloadOne = (officer) => {
+    const safeName = (officer.police_id || officer.name || `officer_${officer.id}`).replace(/[^a-z0-9_-]+/gi, '_');
+    downloadCSV([officer], policeColumns, `${safeName}_record.csv`);
+  };
+
   return (
     <>
       <Sidebar />
@@ -169,6 +197,9 @@ const PoliceManagement = () => {
         <div className="mgmt-header-actions" style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
           <button className="mgmt-btn-back" onClick={() => navigate(-1)}>
             <i className="fas fa-arrow-left me-2"></i>Back
+          </button>
+          <button className="mgmt-btn-back" onClick={handleDownloadAll} title="Download all displayed police officers as CSV">
+            <i className="fas fa-download me-2"></i>Download CSV
           </button>
           <button className="mgmt-btn-primary" onClick={() => setShowForm(true)}>
             <i className="fas fa-plus me-2"></i>Add Police Officer
@@ -446,6 +477,9 @@ const PoliceManagement = () => {
                   <div className="mgmt-actions">
                     <button className="view" onClick={() => handleViewPolice(officer)}>
                       <i className="fas fa-eye"></i> View
+                    </button>
+                    <button className="view" onClick={() => handleDownloadOne(officer)} title="Download officer record">
+                      <i className="fas fa-download"></i> Download
                     </button>
                   </div>
                 </td>
