@@ -923,6 +923,46 @@ async function runMigrations(db) {
       });
     });
   });
+
+  // Migration 32: Seed multi-case history (3-5 cases) for key suspects so Quick Lookup & Suspect Graph show rich timelines
+  await new Promise((resolve) => {
+    const extraCases = [
+      // Vikram Singh (total 5)
+      ['FIR-2023-MH-MUM-00101', 6, 'Dadar Police Station', 'rahul_verma', '9876501001', 'Burglary', 'Commercial shop break-in near Dadar TT', '2023-06-14', '02:30', 'Dadar TT, Mumbai', 'CCTV footage', 'Approved', 'POL006', 6, 19.0178, 72.8478, 'Closed', 'High', 'Vikram Singh'],
+      ['FIR-2024-MH-MUM-00102', 3, 'Bandra Police Station', 'priya_nair', '9876501004', 'Vehicle Theft', 'Two-wheeler stolen outside Bandra Station', '2024-03-22', '18:10', 'Bandra West, Mumbai', 'Parking ticket & CCTV', 'Approved', 'POL004', 9, 19.0544, 72.8377, 'Charge Sheet Filed', 'Medium', 'Vikram Singh'],
+      ['FIR-2025-MH-MUM-00103', 4, 'Andheri Police Station', 'amit_joshi', '9876501003', 'Robbery', 'Late-night phone and wallet snatching near Andheri West', '2025-05-09', '23:15', 'SV Road, Andheri', 'Eyewitness statement', 'Approved', 'POL005', 8, 19.1197, 72.8464, 'Investigation', 'High', 'Vikram Singh'],
+      // Chhota Rajan (total 5)
+      ['FIR-2023-MH-MUM-00104', 1, 'Colaba Police Station', 'karan_shah', '9876501009', 'Extortion', 'Threatening calls to marine logistics contractor', '2023-09-12', '15:40', 'Colaba Market, Mumbai', 'Call recordings', 'Approved', 'POL001', 14, 18.9220, 72.8347, 'Court Proceedings', 'High', 'Chhota Rajan'],
+      ['FIR-2024-MH-MUM-00105', 2, 'Marine Drive Police Station', 'meera_pillai', '9876501010', 'Assault', 'Intimidation and physical assault at commercial complex', '2024-07-19', '20:05', 'Nariman Point, Mumbai', 'Medical report', 'Approved', 'POL003', 15, 18.9250, 72.8230, 'Charge Sheet Filed', 'High', 'Chhota Rajan'],
+      ['FIR-2026-MH-MUM-00106', 7, 'Kurla Police Station', 'rohan_patil', '9876501015', 'Fraud', 'Coerced property transfer using forged power of attorney', '2026-01-28', '11:20', 'BKC, Kurla', 'Land registry docs', 'Sent', 'POL008', 20, 19.0650, 72.8750, 'FIR Filed', 'High', 'Chhota Rajan'],
+      // Bharat Jadhav (total 4)
+      ['FIR-2024-MH-MUM-00107', 5, 'Dadar Police Station', 'siddharth_iyer', '9876501013', 'Fraud', 'Fake cheque clearing racket at cooperative bank', '2024-04-11', '12:00', 'Prabhadevi, Dadar', 'Bank audit trail', 'Approved', 'POL006', 18, 19.0145, 72.8300, 'Court Proceedings', 'High', 'Bharat Jadhav'],
+      ['FIR-2025-MH-MUM-00108', 8, 'Powai Police Station', 'deepika_rao', '9876501008', 'Cybercrime', 'Phishing invoices sent to IT vendors', '2025-08-03', '16:45', 'Hiranandani, Powai', 'Email headers & logs', 'Approved', 'POL009', 13, 19.1180, 72.9070, 'Investigation', 'Medium', 'Bharat Jadhav'],
+      // Bablu Shukla (total 4)
+      ['FIR-2023-MH-MUM-00109', 10, 'Juhu Police Station', 'ananya_singh', '9876501006', 'Extortion', 'Builder threatened at JVPD construction site', '2023-11-04', '14:15', 'JVPD Scheme, Juhu', 'Site CCTV', 'Approved', 'POL011', 11, 19.1050, 72.8300, 'Closed', 'High', 'Bablu Shukla'],
+      ['FIR-2024-MH-MUM-00110', 9, 'Vile Parle Police Station', 'vikash_gupta', '9876501005', 'Assault', 'Group altercation outside railway subway', '2024-09-25', '21:30', 'Vile Parle West', 'Injury certificate', 'Approved', 'POL010', 10, 19.0990, 72.8500, 'Charge Sheet Filed', 'Medium', 'Bablu Shukla'],
+      // Ajay Tiwari (total 4)
+      ['FIR-2024-MH-MUM-00111', 9, 'Vile Parle Police Station', 'neha_sharma', '9876501014', 'Theft', 'Electronic goods stolen from parked delivery van', '2024-02-17', '04:20', 'Irla Bridge, Vile Parle', 'Dashcam clip', 'Approved', 'POL010', 19, 19.1000, 72.8350, 'Closed', 'Low', 'Ajay Tiwari'],
+      ['FIR-2026-MH-MUM-00112', 4, 'Andheri Police Station', 'pooja_thakur', '9876501012', 'Domestic Violence', 'Verbal threats and harassment complaint', '2026-02-09', '19:50', 'Four Bungalows, Andheri', 'Audio evidence', 'Sent', 'POL005', 17, 19.1300, 72.8250, 'Under Review', 'Medium', 'Ajay Tiwari']
+    ];
+
+    let done = 0;
+    extraCases.forEach((c) => {
+      db.run(
+        `INSERT INTO firs (fir_number,station_id,station_name,complainant_name,complainant_phone,crime_type,crime_description,crime_date,crime_time,location,evidence,status,assigned_police_id,user_id,latitude,longitude,workflow_stage,priority,accused)
+         VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)
+         ON CONFLICT (fir_number) DO NOTHING`,
+        c,
+        () => {
+          done++;
+          if (done === extraCases.length) {
+            console.log('✓ Multi-case suspect history seeded (Vikram Singh, Chhota Rajan, Bharat Jadhav, Bablu Shukla, Ajay Tiwari)');
+            resolve();
+          }
+        }
+      );
+    });
+  });
 }
 
 async function createTables(db) {
