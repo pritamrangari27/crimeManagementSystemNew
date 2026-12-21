@@ -107,7 +107,7 @@ const AdminDashboard = () => {
           <div style={{ width: '100%' }}>
 
             {/* ── Header ── */}
-            <div className="dash-header">
+            <div className="dash-header" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: '12px', flexWrap: 'wrap' }}>
               <div>
                 <h2>
                   <i className="fas fa-chart-line me-2" style={{ color: '#1D4ED8' }}></i>Admin Dashboard
@@ -116,20 +116,20 @@ const AdminDashboard = () => {
                   Welcome back, <strong>{user?.username || 'Admin'}</strong>! Here's your system overview.
                 </p>
               </div>
-              <div className="ad-header-actions">
-                <button type="button" className="ad-btn ad-btn-ghost" onClick={() => setShowGpsModal(true)} title="Share Live GPS or Pincode">
-                  <i className="fas fa-satellite-dish"></i> Live GPS
+              <div style={{ display: 'flex', gap: '8px', flexWrap: 'nowrap', alignItems: 'center', justifyContent: 'flex-end', flexShrink: 0, position: 'relative', zIndex: 5 }}>
+                <button type="button" className="mgmt-btn-back" style={{ fontSize: '0.82rem', padding: '7px 12px', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '6px' }} onClick={() => setShowGpsModal(true)} title="Update Location & Live GPS">
+                  <i className="fas fa-map-marker-alt" style={{ color: '#1D4ED8' }}></i> Location
                 </button>
-                <button type="button" className="ad-btn ad-btn-ghost" onClick={() => setShowMailModal(true)}>
-                  <i className="fas fa-envelope"></i> Mail
+                <button type="button" className="mgmt-btn-back" style={{ fontSize: '0.82rem', padding: '7px 12px', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '6px' }} onClick={() => setShowMailModal(true)}>
+                  <i className="fas fa-envelope" style={{ color: '#1D4ED8' }}></i> Mail
                 </button>
-                <button type="button" className="ad-btn ad-btn-ghost" onClick={handleShowRecentActivities}>
+                <button type="button" className="mgmt-btn-back" style={{ fontSize: '0.82rem', padding: '7px 12px', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '6px' }} onClick={handleShowRecentActivities}>
                   <i className="fas fa-history"></i> Activity
                 </button>
-                <button type="button" className="ad-btn ad-btn-ghost" onClick={() => navigate('/admin/analytics')}>
+                <button type="button" className="mgmt-btn-back" style={{ fontSize: '0.82rem', padding: '7px 12px', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '6px' }} onClick={() => navigate('/admin/analytics')}>
                   <i className="fas fa-chart-pie"></i> Analytics
                 </button>
-                <button type="button" className="ad-btn ad-btn-primary" onClick={() => navigate('/admin/export')}>
+                <button type="button" className="mgmt-btn-primary" style={{ fontSize: '0.82rem', padding: '7px 12px', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '6px' }} onClick={() => navigate('/admin/export')}>
                   <i className="fas fa-download"></i> Export
                 </button>
               </div>
