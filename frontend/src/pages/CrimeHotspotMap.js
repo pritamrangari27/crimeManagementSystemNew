@@ -221,151 +221,211 @@ const CrimeHotspotMap = () => {
   const defaultCenter = [20.5937, 78.9629];
   const defaultZoom = 5;
 
-  if (loading) {
-    return (
-      <>
-        <Sidebar />
-        <div className="with-sidebar">
-          <div className="text-center py-5">
-            <Spinner animation="border" />
-            <p className="text-muted mt-3">Loading crime hotspot data...</p>
-          </div>
-        </div>
-      </>
-    );
-  }
+  const statCards = [
+    { label: 'Mapped Crimes', value: totalCrimes, color: '#DC2626', icon: 'fas fa-map-pin', bg: 'rgba(220,38,38,0.10)' },
+    { label: 'From FIRs', value: firCount, color: '#1D4ED8', icon: 'fas fa-file-alt', bg: 'rgba(29,78,216,0.10)' },
+    { label: 'Crime Records', value: criminalCount, color: '#059669', icon: 'fas fa-user-secret', bg: 'rgba(5,150,105,0.10)' },
+    { label: 'Crime Types', value: crimeTypes.length, color: '#D97706', icon: 'fas fa-layer-group', bg: 'rgba(217,119,6,0.10)' },
+  ];
 
   return (
     <>
       <Sidebar />
       <div className="with-sidebar">
-        <Container fluid className="dashboard-container py-3 px-3">
-          {/* Header - Single Line */}
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 20, gap: 12 }}>
+        <Container fluid className="dashboard-container">
+          {/* Header */}
+          <div className="dash-header">
             <div>
-              <h2 className="fw-bold mb-0" style={{ fontSize: '1.2rem', color: '#1a202c' }}>
-                <i className="fas fa-map-marked-alt me-2" style={{ color: '#e74c3c' }}></i>
+              <h2>
+                <i className="fas fa-map-marked-alt me-2" style={{ color: '#1D4ED8' }}></i>
                 Crime Hotspot Map
               </h2>
+              <p>Interactive geospatial distribution of FIRs and criminal records.</p>
             </div>
-            <button className="mgmt-btn-back" onClick={() => navigate(-1)}>
-              <i className="fas fa-arrow-left me-2"></i>Back
+            <button type="button" className="mgmt-btn-back" onClick={() => navigate(-1)}>
+              <i className="fas fa-arrow-left me-1"></i>Back
             </button>
           </div>
 
           {error && <Alert variant="danger" className="mb-3" style={{ borderRadius: '10px' }}>{error}</Alert>}
 
-          {/* Stats Grid - 2x2 */}
-          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 12, marginBottom: 20 }}>
-            <Card className="border-0 shadow-sm" style={{ borderLeft: '5px solid #e74c3c' }}>
-              <Card.Body className="py-3 px-3">
-                <p className="text-muted text-uppercase fw-bold mb-1" style={{ fontSize: '0.7rem' }}>Mapped Crimes</p>
-                <h3 className="fw-bold mb-0" style={{ fontSize: '1.3rem', color: '#e74c3c' }}>{totalCrimes}</h3>
-              </Card.Body>
-            </Card>
-            <Card className="border-0 shadow-sm" style={{ borderLeft: '5px solid #4e73df' }}>
-              <Card.Body className="py-3 px-3">
-                <p className="text-muted text-uppercase fw-bold mb-1" style={{ fontSize: '0.7rem' }}>From FIRs</p>
-                <h3 className="fw-bold mb-0" style={{ fontSize: '1.3rem', color: '#4e73df' }}>{firCount}</h3>
-              </Card.Body>
-            </Card>
-            <Card className="border-0 shadow-sm" style={{ borderLeft: '5px solid #1cc88a' }}>
-              <Card.Body className="py-3 px-3">
-                <p className="text-muted text-uppercase fw-bold mb-1" style={{ fontSize: '0.7rem' }}>Crime Record</p>
-                <h3 className="fw-bold mb-0" style={{ fontSize: '1.3rem', color: '#1cc88a' }}>{criminalCount}</h3>
-              </Card.Body>
-            </Card>
-            <Card className="border-0 shadow-sm" style={{ borderLeft: '5px solid #f6c23e' }}>
-              <Card.Body className="py-3 px-3">
-                <p className="text-muted text-uppercase fw-bold mb-1" style={{ fontSize: '0.7rem' }}>Crime Types</p>
-                <h3 className="fw-bold mb-0" style={{ fontSize: '1.3rem', color: '#f6c23e' }}>{crimeTypes.length}</h3>
-              </Card.Body>
-            </Card>
+          {/* Compact 4-Column KPI Strip */}
+          <div className="bento-grid cols-4" style={{ marginBottom: '16px' }}>
+            {statCards.map((s, i) => (
+              <div key={i} className="bento-card" style={{ padding: 'var(--card-pad-sm)', borderTop: `3px solid ${s.color}` }}>
+                <div className="d-flex justify-content-between align-items-center">
+                  <div>
+                    <div className="bento-stat-label">{s.label}</div>
+                    <div className="bento-stat-value" style={{ color: s.color }}>{s.value}</div>
+                  </div>
+                  <div className="bento-stat-icon" style={{ background: s.bg, color: s.color }}>
+                    <i className={s.icon}></i>
+                  </div>
+                </div>
+              </div>
+            ))}
           </div>
 
-          {/* Map Container with Filters on Right */}
-          <div style={{ display: 'flex', gap: 12, marginBottom: 20 }}>
-            {/* Map */}
-            <div style={{ flex: 1 }}>
-              <Card className="border-0 shadow-sm">
-                <Card.Body className="p-0" style={{ borderRadius: '10px', overflow: 'hidden' }}>
-                  {filteredLocations.length === 0 ? (
-                    <div className="text-center py-5">
-                      <i className="fas fa-map-marked-alt" style={{ fontSize: '3rem', opacity: 0.15 }}></i>
-                      <p className="text-muted mt-3">
-                        No geo-tagged crime data found. Add latitude and longitude when filing FIRs or adding criminal records to see them on the map.
-                      </p>
-                    </div>
-                  ) : (
-                    <div style={{ height: '280px', width: '100%' }}>
-                      <MapContainer
-                        center={defaultCenter}
-                        zoom={defaultZoom}
-                        style={{ height: '100%', width: '100%' }}
-                        scrollWheelZoom={false}
-                        dragging={false}
-                      >
-                        <TileLayer
-                          attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
-                          url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
-                        />
-                        <FitBounds points={filteredLocations} />
-                        <MarkerClusterGroup
-                          points={filteredLocations}
-                          visible={viewMode === 'cluster' || viewMode === 'both'}
-                        />
-                        <HeatmapLayer
-                          points={filteredLocations}
-                          visible={viewMode === 'heatmap' || viewMode === 'both'}
-                        />
-                      </MapContainer>
-                    </div>
-                  )}
-                </Card.Body>
-              </Card>
-            </div>
-
-            {/* Filters on Right */}
-            <div style={{ width: '220px', display: 'flex', flexDirection: 'column', gap: 10 }}>
-              <div>
-                <Form.Label style={{ fontSize: '0.75rem', fontWeight: '600', color: '#0f172a', marginBottom: '4px' }}>
-                  <i className="fas fa-layer-group me-1" style={{ color: '#667eea' }}></i>Map View
-                </Form.Label>
-                <Form.Select
-                  size="sm"
-                  value={viewMode}
-                  onChange={(e) => setViewMode(e.target.value)}
-                  style={{ borderRadius: '6px', border: '1.5px solid #e0e0e0', fontSize: '0.75rem', padding: '5px 8px' }}
-                >
-                  <option value="cluster">Cluster</option>
-                  <option value="heatmap">Heatmap</option>
-                  <option value="both">Both</option>
-                </Form.Select>
-              </div>
-              <div>
-                <Form.Label style={{ fontSize: '0.75rem', fontWeight: '600', color: '#0f172a', marginBottom: '4px' }}>
-                  <i className="fas fa-filter me-1" style={{ color: '#f59e0b' }}></i>Filter Crime
-                </Form.Label>
-                <Form.Select
-                  size="sm"
-                  value={filterType}
-                  onChange={(e) => setFilterType(e.target.value)}
-                  style={{ borderRadius: '6px', border: '1.5px solid #e0e0e0', fontSize: '0.75rem', padding: '5px 8px' }}
-                >
-                  <option value="">All ({crimeLocations.length})</option>
-                  {crimeTypes.map(t => {
-                    const count = crimeLocations.filter(c => c.crime_type === t).length;
-                    return <option key={t} value={t}>{t}</option>;
-                  })}
-                </Form.Select>
-              </div>
-              <div style={{ padding: '10px 8px', background: '#f8f9fa', borderRadius: '6px', textAlign: 'center' }}>
-                <Badge bg="secondary" style={{ fontSize: '0.7rem', display: 'block' }}>
+          {/* Full-Width Map Card with Integrated Toolbar */}
+          <div className="bento-card chm-map-card" style={{ padding: 0, overflow: 'hidden' }}>
+            <div className="chm-toolbar">
+              <div className="chm-toolbar-title">
+                <i className="fas fa-globe-asia me-2" style={{ color: '#1D4ED8' }}></i>
+                Live Incident Map
+                <span className="chm-marker-pill">
                   <i className="fas fa-map-marker-alt me-1"></i>{filteredLocations.length} markers
-                </Badge>
+                </span>
+              </div>
+
+              <div className="chm-controls">
+                <div className="chm-control-item">
+                  <label htmlFor="chm-view">Map View</label>
+                  <Form.Select
+                    id="chm-view"
+                    size="sm"
+                    value={viewMode}
+                    onChange={(e) => setViewMode(e.target.value)}
+                  >
+                    <option value="cluster">Cluster</option>
+                    <option value="heatmap">Heatmap</option>
+                    <option value="both">Both</option>
+                  </Form.Select>
+                </div>
+
+                <div className="chm-control-item">
+                  <label htmlFor="chm-filter">Filter Crime</label>
+                  <Form.Select
+                    id="chm-filter"
+                    size="sm"
+                    value={filterType}
+                    onChange={(e) => setFilterType(e.target.value)}
+                  >
+                    <option value="">All ({crimeLocations.length})</option>
+                    {crimeTypes.map(t => (
+                      <option key={t} value={t}>{t}</option>
+                    ))}
+                  </Form.Select>
+                </div>
               </div>
             </div>
+
+            {loading ? (
+              <div className="cm-inline-loader" style={{ minHeight: 380 }}>
+                <Spinner animation="border" role="status" aria-label="Loading map" />
+                <span>Loading crime hotspot data...</span>
+              </div>
+            ) : filteredLocations.length === 0 ? (
+              <div className="text-center py-5 px-3">
+                <i className="fas fa-map-marked-alt" style={{ fontSize: '3rem', opacity: 0.15 }}></i>
+                <p className="text-muted mt-3 mb-0">
+                  No geo-tagged crime data found. Add latitude and longitude when filing FIRs or adding criminal records to see them on the map.
+                </p>
+              </div>
+            ) : (
+              <div className="chm-map-wrap">
+                <MapContainer
+                  center={defaultCenter}
+                  zoom={defaultZoom}
+                  style={{ height: '100%', width: '100%' }}
+                  scrollWheelZoom={true}
+                  dragging={true}
+                >
+                  <TileLayer
+                    attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
+                    url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
+                  />
+                  <FitBounds points={filteredLocations} />
+                  <MarkerClusterGroup
+                    points={filteredLocations}
+                    visible={viewMode === 'cluster' || viewMode === 'both'}
+                  />
+                  <HeatmapLayer
+                    points={filteredLocations}
+                    visible={viewMode === 'heatmap' || viewMode === 'both'}
+                  />
+                </MapContainer>
+              </div>
+            )}
           </div>
+
+          <style>{`
+            .chm-toolbar {
+              display: flex;
+              align-items: center;
+              justify-content: space-between;
+              flex-wrap: wrap;
+              gap: 12px;
+              padding: 12px 16px;
+              background: #F8FAFC;
+              border-bottom: 1.5px solid #CBD5E1;
+            }
+            .chm-toolbar-title {
+              display: flex;
+              align-items: center;
+              gap: 8px;
+              font-weight: 700;
+              font-size: 0.9rem;
+              color: #0F172A;
+            }
+            .chm-marker-pill {
+              display: inline-flex;
+              align-items: center;
+              padding: 3px 10px;
+              border-radius: 999px;
+              background: #EFF6FF;
+              border: 1px solid #BFDBFE;
+              color: #1D4ED8;
+              font-size: 0.74rem;
+              font-weight: 700;
+            }
+            .chm-controls {
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              flex-wrap: wrap;
+            }
+            .chm-control-item {
+              display: flex;
+              align-items: center;
+              gap: 8px;
+            }
+            .chm-control-item label {
+              font-size: 0.76rem;
+              font-weight: 700;
+              text-transform: uppercase;
+              letter-spacing: 0.04em;
+              color: #475569;
+              margin: 0;
+              white-space: nowrap;
+            }
+            .chm-control-item .form-select {
+              min-width: 145px;
+              border-radius: 8px;
+              border: 1.5px solid #CBD5E1;
+              font-size: 0.82rem;
+              font-weight: 600;
+              color: #0F172A;
+              background-color: #FFFFFF;
+            }
+            .chm-map-wrap {
+              height: clamp(380px, calc(100vh - 295px), 620px);
+              width: 100%;
+            }
+            @media (max-width: 640px) {
+              .chm-controls {
+                width: 100%;
+              }
+              .chm-control-item {
+                flex: 1;
+                flex-direction: column;
+                align-items: stretch;
+                gap: 4px;
+              }
+              .chm-map-wrap {
+                height: 360px;
+              }
+            }
+          `}</style>
         </Container>
       </div>
     </>
