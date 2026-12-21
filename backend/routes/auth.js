@@ -232,15 +232,23 @@ router.put('/update-profile', verifyToken, (req, res) => {
       return res.status(400).json({ status: 'error', message: emailValidation.message });
     }
 
-    // Check if username or email is taken by another user
-    const checkSql = `SELECT id FROM users WHERE (username = ? OR email = ?) AND id != ?`;
-    req.db.get(checkSql, [username, email, userId], (err, existing) => {
+    // Check if username, email, or phone is taken by another user
+    const cleanPhone = phone ? String(phone).trim() : '';
+    const checkSql = cleanPhone
+      ? `SELECT id, username, email, phone FROM users WHERE (username = ? OR email = ? OR phone = ?) AND id != ?`
+      : `SELECT id, username, email, phone FROM users WHERE (username = ? OR email = ?) AND id != ?`;
+    const checkParams = cleanPhone ? [username, email, cleanPhone, userId] : [username, email, userId];
+
+    req.db.get(checkSql, checkParams, (err, existing) => {
       if (err) {
         console.error('Profile update check error:', err);
         return res.status(500).json({ status: 'error', message: 'Profile update service unavailable' });
       }
 
       if (existing) {
+        if (cleanPhone && existing.phone === cleanPhone) {
+          return res.status(409).json({ status: 'error', message: 'Phone number already in use by another user' });
+        }
         return res.status(409).json({ status: 'error', message: 'Username or email already taken by another user' });
       }
 

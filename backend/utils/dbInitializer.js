@@ -823,6 +823,106 @@ async function runMigrations(db) {
       );
     });
   });
+
+  // Migration 31: Ensure unique, realistic mobile numbers across users, police, and linked FIRs
+  await new Promise((resolve) => {
+    const isDummyPhone = (p) => {
+      if (!p) return true;
+      const digits = String(p).replace(/\D/g, '');
+      if (digits.length !== 10 || !/^[6-9]/.test(digits)) return true;
+      if (/^(\d)\1{9}$/.test(digits)) return true;
+      if (/(\d)\1{5,}/.test(digits)) return true;
+      return false;
+    };
+
+    const realisticPool = [
+      '9820412301', '9820412302', '9819234501', '9819234502', '9819234503',
+      '9820412312', '9819234513', '9765432114', '9920678915', '9867512316',
+      '9821345617', '9833456718', '9967567819', '9892678920', '9769789021',
+      '9811890122', '9930901223', '9870112324', '9845223425', '9766334526',
+      '9822445627', '9850556728', '9922667829', '9763778930', '9890889031',
+      '9823990132', '9970102333', '9764213434', '9860324535', '9881435636',
+      '9921546737', '9762657838', '9820768939', '9819879040', '9920980141',
+      '9765191242', '9867202343', '9821313444', '9833424545', '9967535646',
+      '9892646747', '9769757848', '9811868949', '9930979050'
+    ];
+    let poolIdx = 0;
+    const nextUniquePhone = (used) => {
+      while (poolIdx < realisticPool.length) {
+        const cand = realisticPool[poolIdx++];
+        if (!used.has(cand)) return cand;
+      }
+      let num = 9820500000;
+      while (used.has(String(num))) num++;
+      return String(num);
+    };
+
+    db.all(`SELECT id, username, email, phone FROM users ORDER BY id ASC`, [], async (err, users) => {
+      if (err || !users) return resolve();
+
+      const usedPhones = new Set();
+      const police001 = users.find(u => u.username === 'police001' || u.email === 'police1@station.gov');
+      const admin123 = users.find(u => u.username === 'admin123');
+
+      // Preserve admin123's updated phone if realistic, and set police001 to 8767531150
+      if (admin123 && !isDummyPhone(admin123.phone)) {
+        usedPhones.add(admin123.phone);
+      }
+      if (police001) {
+        usedPhones.add('8767531150');
+        if (police001.phone !== '8767531150') {
+          await new Promise(r => db.run(`UPDATE users SET phone = ? WHERE id = ?`, ['8767531150', police001.id], r));
+        }
+      }
+
+      const firPhoneFixes = {};
+      for (const u of users) {
+        if (police001 && u.id === police001.id) continue;
+        if (admin123 && u.id === admin123.id && !isDummyPhone(u.phone)) continue;
+
+        if (isDummyPhone(u.phone) || usedPhones.has(u.phone)) {
+          const oldPhone = u.phone;
+          const newPhone = nextUniquePhone(usedPhones);
+          usedPhones.add(newPhone);
+          if (oldPhone && ['8888888888', '8888888887', '8888888886'].includes(oldPhone)) {
+            firPhoneFixes[oldPhone] = newPhone;
+          }
+          await new Promise(r => db.run(`UPDATE users SET phone = ? WHERE id = ?`, [newPhone, u.id], r));
+        } else {
+          usedPhones.add(u.phone);
+        }
+      }
+
+      // Sync dummy complainant_phone in seeded FIRs so Phone Lookup still matches those users
+      for (const [oldP, newP] of Object.entries(firPhoneFixes)) {
+        await new Promise(r => db.run(`UPDATE firs SET complainant_phone = ? WHERE complainant_phone = ?`, [newP, oldP], r));
+      }
+
+      // Ensure police table also has realistic unique phone numbers
+      db.all(`SELECT id, police_id, phone FROM police ORDER BY id ASC`, [], async (pErr, officers) => {
+        if (!pErr && officers) {
+          const usedPolicePhones = new Set(['8767531150']);
+          for (const o of officers) {
+            if (o.police_id === 'POL001') {
+              if (o.phone !== '8767531150') {
+                await new Promise(r => db.run(`UPDATE police SET phone = ? WHERE id = ?`, ['8767531150', o.id], r));
+              }
+              continue;
+            }
+            if (isDummyPhone(o.phone) || usedPolicePhones.has(o.phone)) {
+              const newPhone = nextUniquePhone(usedPolicePhones);
+              usedPolicePhones.add(newPhone);
+              await new Promise(r => db.run(`UPDATE police SET phone = ? WHERE id = ?`, [newPhone, o.id], r));
+            } else {
+              usedPolicePhones.add(o.phone);
+            }
+          }
+        }
+        console.log('✓ Normalized user & police phone numbers to unique real-life mobile numbers');
+        resolve();
+      });
+    });
+  });
 }
 
 async function createTables(db) {
@@ -922,11 +1022,11 @@ async function insertTestData(db) {
 
   // ─── USERS (35) ───
   const userData = [
-    ['admin123','admin@crime.gov',hashed,'9999999999','Admin',null,'Crime HQ, Crawford Market, Mumbai','ADM-001','Crime Management Division'],
-    ['superadmin','superadmin@crime.gov',hashed,'9999999998','Admin',null,'Crime HQ, Crawford Market, Mumbai','ADM-002','Crime Management Division'],
-    ['testuser123','user@example.com',hashed,'8888888888','User',null,'12, Colaba Causeway, Mumbai',null,null],
-    ['user002','user2@example.com',hashed,'8888888887','User',null,'45, Marine Drive, Mumbai',null,null],
-    ['user003','user3@example.com',hashed,'8888888886','User',null,'78, Bandra West, Mumbai',null,null],
+    ['admin123','admin@crime.gov',hashed,'9820412301','Admin',null,'Crime HQ, Crawford Market, Mumbai','ADM-001','Crime Management Division'],
+    ['superadmin','superadmin@crime.gov',hashed,'9820412302','Admin',null,'Crime HQ, Crawford Market, Mumbai','ADM-002','Crime Management Division'],
+    ['testuser123','user@example.com',hashed,'9819234501','User',null,'12, Colaba Causeway, Mumbai',null,null],
+    ['user002','user2@example.com',hashed,'9819234502','User',null,'45, Marine Drive, Mumbai',null,null],
+    ['user003','user3@example.com',hashed,'9819234503','User',null,'78, Bandra West, Mumbai',null,null],
     ['rahul_verma','rahul.v@gmail.com',hashed,'9876501001','User',null,'23, Shivaji Park, Dadar, Mumbai',null,null],
     ['sneha_kapoor','sneha.k@gmail.com',hashed,'9876501002','User',null,'56, IC Colony, Borivali, Mumbai',null,null],
     ['amit_joshi','amit.j@outlook.com',hashed,'9876501003','User',null,'89, BKC, Kurla, Mumbai',null,null],
@@ -942,21 +1042,21 @@ async function insertTestData(db) {
     ['siddharth_iyer','sid.i@gmail.com',hashed,'9876501013','User',null,'67, Prabhadevi, Mumbai',null,null],
     ['neha_sharma','neha.sh@gmail.com',hashed,'9876501014','User',null,'12, Western Express Highway, Mumbai',null,null],
     ['rohan_patil','rohan.p@yahoo.com',hashed,'9876501015','User',null,'45, LBS Marg, Kurla, Mumbai',null,null],
-    ['police001','police1@station.gov',hashed,'9111111111','Police',1,'Colaba Police Station, Mumbai','POL001',null],
-    ['police002','police2@station.gov',hashed,'9111111112','Police',1,'Colaba Police Station, Mumbai','POL002',null],
-    ['police003','police3@station.gov',hashed,'9222222222','Police',2,'Marine Drive Police Station, Mumbai','POL003',null],
-    ['police004','police4@station.gov',hashed,'9222222223','Police',3,'Bandra Police Station, Mumbai','POL004',null],
-    ['police005','police5@station.gov',hashed,'9333333333','Police',4,'Andheri Police Station, Mumbai','POL005',null],
-    ['police006','police6@station.gov',hashed,'9333333334','Police',5,'Dadar Police Station, Mumbai','POL006',null],
-    ['police007','police7@station.gov',hashed,'9444444444','Police',6,'Borivali Police Station, Mumbai','POL007',null],
-    ['police008','police8@station.gov',hashed,'9444444445','Police',7,'Kurla Police Station, Mumbai','POL008',null],
-    ['police009','police9@station.gov',hashed,'9555555555','Police',8,'Powai Police Station, Mumbai','POL009',null],
-    ['police010','police10@station.gov',hashed,'9555555556','Police',9,'Vile Parle Police Station, Mumbai','POL010',null],
-    ['police011','police11@station.gov',hashed,'9666666666','Police',10,'Juhu Police Station, Mumbai','POL011',null],
-    ['police012','police12@station.gov',hashed,'9666666667','Police',11,'Goregaon Police Station, Mumbai','POL012',null],
-    ['police013','police13@station.gov',hashed,'9777777777','Police',12,'Malad Police Station, Mumbai','POL013',null],
-    ['police014','police14@station.gov',hashed,'9777777778','Police',1,'Colaba Police Station, Mumbai','POL014',null],
-    ['police015','police15@station.gov',hashed,'9888888881','Police',2,'Marine Drive Police Station, Mumbai','POL015',null]
+    ['police001','police1@station.gov',hashed,'8767531150','Police',1,'Colaba Police Station, Mumbai','POL001',null],
+    ['police002','police2@station.gov',hashed,'9820412312','Police',1,'Colaba Police Station, Mumbai','POL002',null],
+    ['police003','police3@station.gov',hashed,'9819234513','Police',2,'Marine Drive Police Station, Mumbai','POL003',null],
+    ['police004','police4@station.gov',hashed,'9765432114','Police',3,'Bandra Police Station, Mumbai','POL004',null],
+    ['police005','police5@station.gov',hashed,'9920678915','Police',4,'Andheri Police Station, Mumbai','POL005',null],
+    ['police006','police6@station.gov',hashed,'9867512316','Police',5,'Dadar Police Station, Mumbai','POL006',null],
+    ['police007','police7@station.gov',hashed,'9821345617','Police',6,'Borivali Police Station, Mumbai','POL007',null],
+    ['police008','police8@station.gov',hashed,'9833456718','Police',7,'Kurla Police Station, Mumbai','POL008',null],
+    ['police009','police9@station.gov',hashed,'9967567819','Police',8,'Powai Police Station, Mumbai','POL009',null],
+    ['police010','police10@station.gov',hashed,'9892678920','Police',9,'Vile Parle Police Station, Mumbai','POL010',null],
+    ['police011','police11@station.gov',hashed,'9769789021','Police',10,'Juhu Police Station, Mumbai','POL011',null],
+    ['police012','police12@station.gov',hashed,'9811890122','Police',11,'Goregaon Police Station, Mumbai','POL012',null],
+    ['police013','police13@station.gov',hashed,'9930901223','Police',12,'Malad Police Station, Mumbai','POL013',null],
+    ['police014','police14@station.gov',hashed,'9870112324','Police',1,'Colaba Police Station, Mumbai','POL014',null],
+    ['police015','police15@station.gov',hashed,'9845223425','Police',2,'Marine Drive Police Station, Mumbai','POL015',null]
   ];
   await runBatch(userData.map(u => ({
     sql: `INSERT INTO users (username,email,password,phone,role,station_id,address,badge_number,department) VALUES (?,?,?,?,?,?,?,?,?) ON CONFLICT (username) DO NOTHING`,
