@@ -4,6 +4,7 @@ import { Container, Modal, Form, Row, Col, Button, Badge, Table, Spinner } from 
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { stationsAPI } from '../api/client';
+import { downloadCSV } from '../utils/csvExport';
 import ConfirmModal from '../components/ConfirmModal';
 import Sidebar from '../components/Sidebar';
 import '../styles/dashboard.css';
@@ -117,6 +118,34 @@ const StationsManagement = () => {
     }
   };
 
+  const stationColumns = [
+    { label: 'ID', key: 'id' },
+    { label: 'Station Name', key: 'station_name' },
+    { label: 'Station Code', key: 'station_code' },
+    { label: 'City', key: 'city' },
+    { label: 'State', key: 'state' },
+    { label: 'Phone', key: 'phone' },
+    { label: 'Email', key: 'email' },
+    { label: 'In-Charge', key: 'in_charge' },
+    { label: 'Address', key: 'address' },
+    { label: 'Latitude', key: 'latitude' },
+    { label: 'Longitude', key: 'longitude' },
+  ];
+
+  const handleDownloadAll = () => {
+    if (stations.length === 0) {
+      toast.info('No station records to download');
+      return;
+    }
+    downloadCSV(stations, stationColumns, 'stations_data.csv');
+    toast.success(`Downloaded ${stations.length} station records`);
+  };
+
+  const handleDownloadOne = (station) => {
+    const safeName = (station.station_code || station.station_name || `station_${station.id}`).replace(/[^a-z0-9_-]+/gi, '_');
+    downloadCSV([station], stationColumns, `${safeName}_record.csv`);
+  };
+
   return (
     <>
       <Sidebar />
@@ -127,6 +156,9 @@ const StationsManagement = () => {
         <div className="mgmt-header-actions" style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
           <button className="mgmt-btn-back" onClick={() => navigate(-1)}>
             <i className="fas fa-arrow-left me-2"></i>Back
+          </button>
+          <button className="mgmt-btn-back" onClick={handleDownloadAll} title="Download all displayed stations as CSV">
+            <i className="fas fa-download me-2"></i>Download CSV
           </button>
           <button className="mgmt-btn-primary" onClick={() => setShowForm(true)}>
             <i className="fas fa-plus me-2"></i>Add Station
@@ -292,6 +324,9 @@ const StationsManagement = () => {
                   <div className="mgmt-actions">
                     <button className="view" onClick={() => handleViewStation(station)}>
                       <i className="fas fa-eye"></i> View
+                    </button>
+                    <button className="view" onClick={() => handleDownloadOne(station)} title="Download station record">
+                      <i className="fas fa-download"></i> Download
                     </button>
                   </div>
                 </td>
