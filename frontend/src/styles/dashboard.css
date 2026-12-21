@@ -2593,3 +2593,30 @@
     max-height: calc(100vh - 190px) !important;
   }
 }
+
+
+/* ============================================================
+   FIX SQUISHED DENSE-TABLE COLUMNS (/fir/list & Dashboards)
+   ============================================================ */
+.dense-table-wrap {
+  overflow-x: auto !important;
+}
+
+.dense-table-wrap .table {
+  table-layout: auto !important;
+  width: 100% !important;
+}
+
+.dense-table-wrap .table thead th,
+.dense-table-wrap .table tbody td {
+  white-space: nowrap !important;
+  overflow: visible !important;
+  text-overflow: clip !important;
+  padding: 11px 14px !important;
+}
+
+.dense-table-wrap .table tbody td .btn {
+  width: auto !important;
+  padding: 5px 12px !important;
+  text-transform: none !important;
+}
