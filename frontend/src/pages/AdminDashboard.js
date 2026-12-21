@@ -132,9 +132,6 @@ const AdminDashboard = () => {
                 <button type="button" className="mgmt-btn-back" style={{ fontSize: '0.82rem', padding: '7px 12px', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '6px' }} onClick={() => setShowAnalyticsModal(true)}>
                   <i className="fas fa-chart-pie"></i> Analytics
                 </button>
-                <button type="button" className="mgmt-btn-primary" style={{ fontSize: '0.82rem', padding: '7px 12px', whiteSpace: 'nowrap', display: 'inline-flex', alignItems: 'center', gap: '6px' }} onClick={() => navigate('/admin/export')}>
-                  <i className="fas fa-download"></i> Export
-                </button>
               </div>
             </div>
 
