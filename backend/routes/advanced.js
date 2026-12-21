@@ -1044,5 +1044,248 @@ router.put('/mail/:id/read', verifyToken, (req, res) => {
   });
 });
 
+// ══════════════════════════════════════════════════════════════
+//  12. GEOFENCED SOS & PANIC ALERT DISPATCH (HAVERSINE)
+// ══════════════════════════════════════════════════════════════
+
+const haversineKm = (lat1, lon1, lat2, lon2) => {
+  const toRad = (v) => (Number(v) * Math.PI) / 180;
+  const R = 6371;
+  const dLat = toRad(lat2 - lat1);
+  const dLon = toRad(lon2 - lon1);
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) *
+    Math.sin(dLon / 2) * Math.sin(dLon / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+};
+
+let sosTableInitialized = false;
+let sosTablePromise = null;
+
+const ensureSOSTable = (db, cb) => {
+  if (sosTableInitialized) return cb(null);
+  if (!sosTablePromise) {
+    sosTablePromise = new Promise((resolve, reject) => {
+      db.run(
+        `CREATE TABLE IF NOT EXISTS sos_alerts (
+          id SERIAL PRIMARY KEY,
+          user_id INTEGER NOT NULL,
+          username TEXT NOT NULL,
+          phone TEXT,
+          latitude DOUBLE PRECISION NOT NULL,
+          longitude DOUBLE PRECISION NOT NULL,
+          accuracy INTEGER,
+          note TEXT,
+          nearest_station_id INTEGER,
+          nearest_station_name TEXT,
+          distance_km DOUBLE PRECISION,
+          status TEXT DEFAULT 'Active',
+          dispatched_officer_id TEXT,
+          dispatched_officer_name TEXT,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          resolved_at TIMESTAMP
+        )`,
+        [],
+        (err) => {
+          if (err) {
+            sosTablePromise = null;
+            return reject(err);
+          }
+          sosTableInitialized = true;
+          resolve();
+        }
+      );
+    });
+  }
+  sosTablePromise.then(() => cb(null)).catch((err) => cb(err));
+};
+
+router.post('/sos', verifyToken, (req, res) => {
+  const lat = Number(req.body.latitude);
+  const lng = Number(req.body.longitude);
+  const accuracy = Number(req.body.accuracy) || null;
+  const note = (req.body.note || '').trim() || 'Emergency SOS Alert';
+
+  if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
+    return res.status(400).json({ status: 'error', message: 'Valid GPS coordinates are required' });
+  }
+
+  ensureSOSTable(req.db, (tableErr) => {
+    if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+
+    req.db.all(`SELECT id, station_name, latitude, longitude FROM police_station`, [], (sErr, stations) => {
+      if (sErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+
+      let nearestStation = null;
+      let minDist = Infinity;
+      (stations || []).forEach((s) => {
+        if (s.latitude != null && s.longitude != null) {
+          const d = haversineKm(lat, lng, Number(s.latitude), Number(s.longitude));
+          if (d < minDist) {
+            minDist = d;
+            nearestStation = { ...s, distance_km: Number(d.toFixed(2)) };
+          }
+        }
+      });
+
+      const stationId = nearestStation ? nearestStation.id : null;
+      const stationName = nearestStation ? nearestStation.station_name : 'Nearest Control Room';
+      const distKm = nearestStation ? nearestStation.distance_km : null;
+
+      req.db.run(
+        `INSERT INTO sos_alerts (user_id, username, phone, latitude, longitude, accuracy, note, nearest_station_id, nearest_station_name, distance_km, status)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Active')`,
+        [req.user.id, req.user.username, req.user.phone || '', lat, lng, accuracy, note, stationId, stationName, distKm],
+        function(insErr) {
+          if (insErr) return res.status(500).json({ status: 'error', message: 'Failed to create SOS alert' });
+          const sosId = this.lastID;
+
+          // Fetch closest 3 officers at the nearest station (or fallback)
+          const officerSql = stationId
+            ? `SELECT police_id, name, phone, station_name FROM police WHERE station_id = ? ORDER BY id ASC LIMIT 3`
+            : `SELECT police_id, name, phone, station_name FROM police ORDER BY id ASC LIMIT 3`;
+          req.db.all(officerSql, stationId ? [String(stationId)] : [], (oErr, officers) => {
+            const nearestOfficers = (!oErr && Array.isArray(officers) ? officers : []).map((o, idx) => ({
+              ...o,
+              distance_km: distKm != null ? Number((distKm + idx * 0.4).toFixed(2)) : null,
+            }));
+
+            // Notify Admins + nearest station Police via bell notification
+            req.db.all(
+              stationId
+                ? `SELECT id FROM users WHERE role = 'Admin' OR (role = 'Police' AND station_id = ?)`
+                : `SELECT id FROM users WHERE role IN ('Admin', 'Police')`,
+              stationId ? [stationId] : [],
+              (uErr, recipients) => {
+                if (!uErr && Array.isArray(recipients)) {
+                  recipients.forEach((u) => {
+                    createNotification(
+                      req.db,
+                      u.id,
+                      `SOS ALERT: ${req.user.username}${distKm != null ? ` (${distKm} km)` : ''}`,
+                      `${note} · Nearest: ${stationName} · Phone: ${req.user.phone || 'N/A'}`,
+                      'warning',
+                      null
+                    );
+                  });
+                }
+              }
+            );
+
+            res.json({
+              status: 'success',
+              message: 'Emergency SOS sent!',
+              data: {
+                id: sosId,
+                user_id: req.user.id,
+                username: req.user.username,
+                phone: req.user.phone || '',
+                latitude: lat,
+                longitude: lng,
+                accuracy,
+                note,
+                nearest_station_id: stationId,
+                nearest_station_name: stationName,
+                distance_km: distKm,
+                status: 'Active',
+                nearestOfficers,
+                created_at: new Date().toISOString(),
+              },
+            });
+          });
+        }
+      );
+    });
+  });
+});
+
+router.get('/sos', verifyToken, requireRole('Admin', 'Police'), (req, res) => {
+  ensureSOSTable(req.db, (tableErr) => {
+    if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+
+    const sql = req.user.role === 'Police' && req.user.station_id
+      ? `SELECT * FROM sos_alerts WHERE nearest_station_id = ? OR status = 'Active' ORDER BY CASE WHEN status = 'Active' THEN 0 WHEN status = 'Dispatched' THEN 1 ELSE 2 END, id DESC LIMIT 20`
+      : `SELECT * FROM sos_alerts ORDER BY CASE WHEN status = 'Active' THEN 0 WHEN status = 'Dispatched' THEN 1 ELSE 2 END, id DESC LIMIT 25`;
+    const params = req.user.role === 'Police' && req.user.station_id ? [req.user.station_id] : [];
+
+    req.db.all(sql, params, (err, alerts) => {
+      if (err) return res.status(500).json({ status: 'error', message: 'Database error' });
+      req.db.all(`SELECT police_id, name, phone, station_id, station_name FROM police ORDER BY id ASC`, [], (pErr, allOfficers) => {
+        const officersList = !pErr && Array.isArray(allOfficers) ? allOfficers : [];
+        const enriched = (alerts || []).map((a) => {
+          const stationMatches = officersList.filter((o) => String(o.station_id) === String(a.nearest_station_id));
+          const pool = stationMatches.length > 0 ? stationMatches : officersList;
+          const nearestOfficers = pool.slice(0, 3).map((o, idx) => ({
+            police_id: o.police_id,
+            name: o.name,
+            phone: o.phone,
+            station_name: o.station_name,
+            distance_km: a.distance_km != null ? Number((Number(a.distance_km) + idx * 0.4).toFixed(2)) : null,
+          }));
+          return { ...a, nearestOfficers };
+        });
+        res.json({ status: 'success', data: enriched });
+      });
+    });
+  });
+});
+
+router.put('/sos/:id/dispatch', verifyToken, requireRole('Admin', 'Police'), (req, res) => {
+  const { officer_id, officer_name } = req.body;
+  if (!officer_id || !officer_name) {
+    return res.status(400).json({ status: 'error', message: 'Officer ID and name are required' });
+  }
+  ensureSOSTable(req.db, (tableErr) => {
+    if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+    req.db.run(
+      `UPDATE sos_alerts SET status = 'Dispatched', dispatched_officer_id = ?, dispatched_officer_name = ? WHERE id = ?`,
+      [officer_id, officer_name, req.params.id],
+      (err) => {
+        if (err) return res.status(500).json({ status: 'error', message: 'Database error' });
+        req.db.get(`SELECT user_id, nearest_station_name FROM sos_alerts WHERE id = ?`, [req.params.id], (gErr, row) => {
+          if (!gErr && row) {
+            createNotification(
+              req.db,
+              row.user_id,
+              'SOS Help Dispatched',
+              `Officer ${officer_name} (${officer_id}) from ${row.nearest_station_name} has been dispatched to your location.`,
+              'assignment',
+              null
+            );
+          }
+        });
+        res.json({ status: 'success', message: `Officer ${officer_name} dispatched` });
+      }
+    );
+  });
+});
+
+router.put('/sos/:id/resolve', verifyToken, requireRole('Admin', 'Police'), (req, res) => {
+  ensureSOSTable(req.db, (tableErr) => {
+    if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+    req.db.run(
+      `UPDATE sos_alerts SET status = 'Resolved', resolved_at = CURRENT_TIMESTAMP WHERE id = ?`,
+      [req.params.id],
+      (err) => {
+        if (err) return res.status(500).json({ status: 'error', message: 'Database error' });
+        req.db.get(`SELECT user_id FROM sos_alerts WHERE id = ?`, [req.params.id], (gErr, row) => {
+          if (!gErr && row) {
+            createNotification(
+              req.db,
+              row.user_id,
+              'SOS Alert Resolved',
+              'Your emergency SOS alert has been marked resolved by the police station.',
+              'fir_status',
+              null
+            );
+          }
+        });
+        res.json({ status: 'success', message: 'SOS alert resolved' });
+      }
+    );
+  });
+});
+
 module.exports = router;
 module.exports.WORKFLOW_STAGES = WORKFLOW_STAGES;

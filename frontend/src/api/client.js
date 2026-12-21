@@ -259,6 +259,12 @@ export const advancedAPI = {
   // Repeat-offender & watchlist alerts
   getWatchlist: () => api.get('/advanced/watchlist'),
 
+  // Geofenced SOS & Panic Alert Dispatch
+  triggerSOS: (data) => api.post('/advanced/sos', data),
+  getSOSAlerts: () => api.get('/advanced/sos', { silent: true }),
+  dispatchSOS: (id, data) => api.put(`/advanced/sos/${id}/dispatch`, data),
+  resolveSOS: (id) => api.put(`/advanced/sos/${id}/resolve`),
+
   // Consent-based live GPS check-ins
   submitCheckIn: (data) => api.post('/advanced/checkin', data),
   getCheckIns: () => api.get('/advanced/checkins'),

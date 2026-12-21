@@ -6,6 +6,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import Sidebar from '../components/Sidebar';
 import MailModal from '../components/MailModal';
 import ShareLocationModal from '../components/ShareLocationModal';
+import SOSAlertBanner from '../components/SOSAlertBanner';
 import { firsAPI, advancedAPI } from '../api/client';
 import useFIRRealtime from '../utils/useFIRRealtime';
 import '../styles/dashboard.css';
@@ -158,6 +159,9 @@ const PoliceDashboard = () => {
               </button>
             </div>
           </div>
+
+          {/* ── Live SOS Emergency Alerts ── */}
+          <SOSAlertBanner />
 
           {/* ── Stat cards (4-col bento) ── */}
           <div className="bento-grid cols-4 stagger-enter" style={{ marginBottom: 'var(--grid-gap)' }}>

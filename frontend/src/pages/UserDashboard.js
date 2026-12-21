@@ -6,6 +6,7 @@ import 'react-toastify/dist/ReactToastify.css';
 import Sidebar from '../components/Sidebar';
 import MailModal from '../components/MailModal';
 import ShareLocationModal from '../components/ShareLocationModal';
+import SOSButtonModal from '../components/SOSButtonModal';
 import { firsAPI, stationsAPI } from '../api/client';
 import { CRIME_TYPES } from '../constants/crimeTypes';
 import '../styles/dashboard.css';
@@ -22,6 +23,7 @@ const UserDashboard = () => {
   const [showFIRModal, setShowFIRModal] = useState(false);
   const [showMailModal, setShowMailModal] = useState(false);
   const [showGpsModal, setShowGpsModal] = useState(false);
+  const [showSOSModal, setShowSOSModal] = useState(false);
   const [stations, setStations] = useState([]);
   const [submitting, setSubmitting] = useState(false);
   const [firError, setFirError] = useState('');
@@ -263,6 +265,25 @@ const UserDashboard = () => {
               <p>Welcome back! Manage your FIRs and track their status.</p>
             </div>
             <div style={{ display: 'flex', gap: '8px', flexWrap: 'nowrap', alignItems: 'center', justifyContent: 'flex-end' }}>
+              <button
+                type="button"
+                onClick={() => setShowSOSModal(true)}
+                title="Send Emergency SOS Alert"
+                style={{
+                  background: 'linear-gradient(135deg, #DC2626 0%, #991B1B 100%)',
+                  color: '#FFFFFF',
+                  border: 'none',
+                  borderRadius: 8,
+                  padding: '7px 13px',
+                  fontSize: '0.84rem',
+                  fontWeight: 800,
+                  whiteSpace: 'nowrap',
+                  cursor: 'pointer',
+                  boxShadow: '0 4px 12px rgba(220, 38, 38, 0.35)',
+                }}
+              >
+                <i className="fas fa-exclamation-triangle me-1"></i> SOS
+              </button>
               <button type="button" className="mgmt-btn-back" style={{ fontSize: '0.85rem', whiteSpace: 'nowrap' }}
                 onClick={() => setShowGpsModal(true)} title="Update Location & Live GPS">
                 <i className="fas fa-map-marker-alt me-1" style={{ color: '#1D4ED8' }}></i> Location
@@ -654,6 +675,7 @@ const UserDashboard = () => {
         </div>
         <MailModal show={showMailModal} onHide={() => setShowMailModal(false)} />
         <ShareLocationModal show={showGpsModal} onHide={() => setShowGpsModal(false)} user={user} />
+        <SOSButtonModal show={showSOSModal} onHide={() => setShowSOSModal(false)} user={user} />
         <ToastContainer position="top-right" autoClose={3000} />
       </div>
     </>

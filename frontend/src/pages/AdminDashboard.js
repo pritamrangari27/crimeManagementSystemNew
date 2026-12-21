@@ -5,6 +5,7 @@ import Sidebar from '../components/Sidebar';
 import MailModal from '../components/MailModal';
 import ShareLocationModal from '../components/ShareLocationModal';
 import AnalyticsModal from '../components/AnalyticsModal';
+import SOSAlertBanner from '../components/SOSAlertBanner';
 import '../styles/dashboard.css';
 
 const AdminDashboard = () => {
@@ -136,6 +137,9 @@ const AdminDashboard = () => {
                 </button>
               </div>
             </div>
+
+            {/* ── Live SOS Emergency Alerts ── */}
+            <SOSAlertBanner />
 
             {/* ── Primary stat cards (4-col bento) ── */}
             <div className="bento-grid cols-4 stagger-enter" style={{ marginBottom: '16px' }}>
