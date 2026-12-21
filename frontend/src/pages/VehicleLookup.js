@@ -170,10 +170,10 @@ const VehicleLookup = () => {
       <ToastContainer position="top-right" autoClose={3000} />
       <div className="with-sidebar">
         <div className="mgmt-container page-stagger">
-        {/* Header */}
-        <div className="mgmt-header">
+        {/* Header with Inline Tabs */}
+        <div className="mgmt-header" style={{ padding: '10px 16px', marginBottom: 8, flexWrap: 'wrap', gap: 10 }}>
           <div>
-            <h2>
+            <h2 style={{ fontSize: '1.12rem', margin: 0 }}>
               <i
                 className={`fas ${
                   activeTab === 'rc' ? 'fa-car' : activeTab === 'dl' ? 'fa-id-badge' : 'fa-mobile-alt'
@@ -186,72 +186,70 @@ const VehicleLookup = () => {
                 ? 'Driving Licence Verification'
                 : 'IMEI Mobile Verification'}
             </h2>
-            <p className="mb-0" style={{ fontSize: '0.84rem', color: '#64748B' }}>
-              Verify Indian vehicle registration, live e-challans, driving licence validity, and IMEI stolen-device alerts.
-            </p>
           </div>
-          <button
-            type="button"
-            className="mgmt-btn-back"
-            onClick={() => navigate(userRole === 'Admin' ? '/admin/dashboard' : '/police/dashboard')}
-          >
-            <i className="fas fa-arrow-left me-1"></i>Back
-          </button>
-        </div>
 
-        {/* Tab Switcher */}
-        <div style={{ display: 'inline-flex', gap: 6, background: '#E2E8F0', padding: 4, borderRadius: 10, marginBottom: 14 }}>
-          <button
-            type="button"
-            onClick={() => setActiveTab('rc')}
-            style={{
-              border: 'none',
-              borderRadius: 7,
-              padding: '7px 14px',
-              fontSize: '0.82rem',
-              fontWeight: 700,
-              cursor: 'pointer',
-              background: activeTab === 'rc' ? '#FFFFFF' : 'transparent',
-              color: activeTab === 'rc' ? '#1D4ED8' : '#475569',
-              boxShadow: activeTab === 'rc' ? '0 1px 4px rgba(15,23,42,0.12)' : 'none',
-            }}
-          >
-            <i className="fas fa-car me-1"></i>Vehicle RC &amp; e-Challan
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('dl')}
-            style={{
-              border: 'none',
-              borderRadius: 7,
-              padding: '7px 14px',
-              fontSize: '0.82rem',
-              fontWeight: 700,
-              cursor: 'pointer',
-              background: activeTab === 'dl' ? '#FFFFFF' : 'transparent',
-              color: activeTab === 'dl' ? '#1D4ED8' : '#475569',
-              boxShadow: activeTab === 'dl' ? '0 1px 4px rgba(15,23,42,0.12)' : 'none',
-            }}
-          >
-            <i className="fas fa-id-badge me-1"></i>Driving Licence
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveTab('imei')}
-            style={{
-              border: 'none',
-              borderRadius: 7,
-              padding: '7px 14px',
-              fontSize: '0.82rem',
-              fontWeight: 700,
-              cursor: 'pointer',
-              background: activeTab === 'imei' ? '#FFFFFF' : 'transparent',
-              color: activeTab === 'imei' ? '#1D4ED8' : '#475569',
-              boxShadow: activeTab === 'imei' ? '0 1px 4px rgba(15,23,42,0.12)' : 'none',
-            }}
-          >
-            <i className="fas fa-mobile-alt me-1"></i>IMEI Lookup
-          </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap', marginLeft: 'auto' }}>
+            <div style={{ display: 'inline-flex', gap: 4, background: '#E2E8F0', padding: 3, borderRadius: 8 }}>
+              <button
+                type="button"
+                onClick={() => setActiveTab('rc')}
+                style={{
+                  border: 'none',
+                  borderRadius: 6,
+                  padding: '5px 11px',
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  background: activeTab === 'rc' ? '#FFFFFF' : 'transparent',
+                  color: activeTab === 'rc' ? '#1D4ED8' : '#475569',
+                  boxShadow: activeTab === 'rc' ? '0 1px 3px rgba(15,23,42,0.12)' : 'none',
+                }}
+              >
+                <i className="fas fa-car me-1"></i>RC &amp; Challan
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('dl')}
+                style={{
+                  border: 'none',
+                  borderRadius: 6,
+                  padding: '5px 11px',
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  background: activeTab === 'dl' ? '#FFFFFF' : 'transparent',
+                  color: activeTab === 'dl' ? '#1D4ED8' : '#475569',
+                  boxShadow: activeTab === 'dl' ? '0 1px 3px rgba(15,23,42,0.12)' : 'none',
+                }}
+              >
+                <i className="fas fa-id-badge me-1"></i>Driving Licence
+              </button>
+              <button
+                type="button"
+                onClick={() => setActiveTab('imei')}
+                style={{
+                  border: 'none',
+                  borderRadius: 6,
+                  padding: '5px 11px',
+                  fontSize: '0.78rem',
+                  fontWeight: 700,
+                  cursor: 'pointer',
+                  background: activeTab === 'imei' ? '#FFFFFF' : 'transparent',
+                  color: activeTab === 'imei' ? '#1D4ED8' : '#475569',
+                  boxShadow: activeTab === 'imei' ? '0 1px 3px rgba(15,23,42,0.12)' : 'none',
+                }}
+              >
+                <i className="fas fa-mobile-alt me-1"></i>IMEI
+              </button>
+            </div>
+            <button
+              type="button"
+              className="mgmt-btn-back"
+              onClick={() => navigate(userRole === 'Admin' ? '/admin/dashboard' : '/police/dashboard')}
+            >
+              <i className="fas fa-arrow-left me-1"></i>Back
+            </button>
+          </div>
         </div>
 
         {/* ==================== VEHICLE RC & E-CHALLAN TAB ==================== */}
@@ -262,11 +260,11 @@ const VehicleLookup = () => {
               style={{
                 background: '#FFFFFF',
                 border: '1px solid #E2E8F0',
-                borderRadius: 12,
-                padding: '14px 16px',
-                marginBottom: 14,
+                borderRadius: 10,
+                padding: '8px 12px',
+                marginBottom: 8,
                 display: 'flex',
-                gap: 10,
+                gap: 8,
                 flexWrap: 'wrap',
                 alignItems: 'center',
               }}
@@ -287,10 +285,10 @@ const VehicleLookup = () => {
                   maxLength={14}
                   style={{
                     width: '100%',
-                    padding: '10px 12px 10px 36px',
+                    padding: '7px 12px 7px 36px',
                     borderRadius: 8,
                     border: '1px solid #CBD5E1',
-                    fontSize: '0.94rem',
+                    fontSize: '0.9rem',
                     fontWeight: 700,
                     letterSpacing: '0.06em',
                     color: '#0F172A',
@@ -298,7 +296,7 @@ const VehicleLookup = () => {
                   }}
                 />
               </div>
-              <button type="submit" className="mgmt-btn-primary" disabled={rcLoading} style={{ minWidth: 160 }}>
+              <button type="submit" className="mgmt-btn-primary" disabled={rcLoading} style={{ minWidth: 145, padding: '7px 14px' }}>
                 {rcLoading ? (
                   <><Spinner animation="border" size="sm" className="me-2" />Checking...</>
                 ) : (
@@ -325,34 +323,31 @@ const VehicleLookup = () => {
 
             {rc && (
               <>
-                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 8 }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
-                    <span style={{ background: '#0F172A', color: '#FFFFFF', padding: '4px 12px', borderRadius: 6, fontWeight: 800, letterSpacing: '0.08em', fontSize: '0.88rem' }}>
+                    <span style={{ background: '#0F172A', color: '#FFFFFF', padding: '3px 10px', borderRadius: 6, fontWeight: 800, letterSpacing: '0.08em', fontSize: '0.84rem' }}>
                       {rc.plateNumber}
                     </span>
-                    <span style={{ background: rcResult.cached ? '#ECFDF5' : rcResult.source === 'rapidapi' ? '#DBEAFE' : '#FEF3C7', color: rcResult.cached ? '#047857' : rcResult.source === 'rapidapi' ? '#1D4ED8' : '#B45309', padding: '3px 10px', borderRadius: 99, fontSize: '0.72rem', fontWeight: 700 }}>
-                      {rcResult.cached ? 'Cached (24h DB Cache)' : rcResult.source === 'rapidapi' ? 'Live RapidAPI' : 'Sample Fallback Data'}
+                    <span
+                      title={rcResult.fallbackReason || ''}
+                      style={{ background: rcResult.cached ? '#ECFDF5' : rcResult.source === 'rapidapi' ? '#DBEAFE' : '#FEF3C7', color: rcResult.cached ? '#047857' : rcResult.source === 'rapidapi' ? '#1D4ED8' : '#B45309', padding: '2px 10px', borderRadius: 99, fontSize: '0.7rem', fontWeight: 700 }}
+                    >
+                      {rcResult.cached ? 'Cached (24h)' : rcResult.source === 'rapidapi' ? 'Live RapidAPI' : 'Demo Fallback'}
                     </span>
                   </div>
                   {pendingTotal > 0 && (
-                    <div style={{ fontSize: '0.82rem', fontWeight: 700, color: '#B91C1C' }}>
-                      Total Pending Challans: ₹{pendingTotal.toLocaleString('en-IN')}
+                    <div style={{ fontSize: '0.8rem', fontWeight: 700, color: '#B91C1C' }}>
+                      Total Pending: ₹{pendingTotal.toLocaleString('en-IN')}
                     </div>
                   )}
                 </div>
 
-                {rcResult.fallbackReason && (
-                  <div style={{ fontSize: '0.76rem', color: '#92400E', background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 8, padding: '7px 12px', marginBottom: 12 }}>
-                    <i className="fas fa-info-circle me-1"></i>{rcResult.fallbackReason}
-                  </div>
-                )}
-
-                <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderTop: '4px solid #1D4ED8', borderRadius: 12, padding: '16px 20px', marginBottom: 14 }}>
-                  <h5 style={{ fontSize: '0.96rem', fontWeight: 800, color: '#0F172A', marginBottom: 12 }}>
+                <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderTop: '3px solid #1D4ED8', borderRadius: 10, padding: '12px 16px', marginBottom: 8 }}>
+                  <h5 style={{ fontSize: '0.88rem', fontWeight: 800, color: '#0F172A', marginBottom: 8 }}>
                     <i className="fas fa-file-contract me-2" style={{ color: '#1D4ED8' }}></i>
                     Vehicle RC Information
                   </h5>
-                  <div className="row g-3">
+                  <div className="row g-2">
                     <div className="col-6 col-md-3">
                       <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Owner Name</div>
                       <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0F172A' }}>{rc.ownerName}</div>
@@ -390,19 +385,19 @@ const VehicleLookup = () => {
                   </div>
                 </div>
 
-                <div className="mgmt-table-wrap" style={{ background: '#FFFFFF', border: '1.5px solid #CBD5E1', borderRadius: 12, boxShadow: '0 4px 14px rgba(15, 23, 42, 0.05)', overflow: 'hidden' }}>
-                  <div style={{ padding: '12px 16px', borderBottom: '1px solid #E2E8F0' }}>
-                    <h5 style={{ margin: 0, fontSize: '0.94rem', fontWeight: 800, color: '#0F172A' }}>
+                <div className="mgmt-table-wrap" style={{ background: '#FFFFFF', border: '1.5px solid #CBD5E1', borderRadius: 10, boxShadow: '0 2px 10px rgba(15, 23, 42, 0.05)', overflow: 'hidden' }}>
+                  <div style={{ padding: '8px 14px', borderBottom: '1px solid #E2E8F0', background: '#F8FAFC' }}>
+                    <h5 style={{ margin: 0, fontSize: '0.86rem', fontWeight: 800, color: '#0F172A' }}>
                       <i className="fas fa-receipt me-2" style={{ color: '#D97706' }}></i>
                       Live e-Challans ({challans.length})
                     </h5>
                   </div>
                   {challans.length === 0 ? (
-                    <div style={{ padding: 32, textAlign: 'center', color: '#047857', fontWeight: 600 }}>
+                    <div style={{ padding: 20, textAlign: 'center', color: '#047857', fontWeight: 600 }}>
                       <i className="fas fa-check-circle me-2"></i>No challans found for this vehicle.
                     </div>
                   ) : (
-                    <div className="table-responsive">
+                    <div style={{ maxHeight: 200, overflowY: 'auto' }}>
                       <table className="mgmt-table">
                         <thead>
                           <tr>
@@ -461,11 +456,11 @@ const VehicleLookup = () => {
               style={{
                 background: '#FFFFFF',
                 border: '1px solid #E2E8F0',
-                borderRadius: 12,
-                padding: '14px 16px',
-                marginBottom: 14,
+                borderRadius: 10,
+                padding: '8px 12px',
+                marginBottom: 8,
                 display: 'flex',
-                gap: 10,
+                gap: 8,
                 flexWrap: 'wrap',
                 alignItems: 'center',
               }}
@@ -543,23 +538,20 @@ const VehicleLookup = () => {
                     {dl.dlNumber}
                   </span>
                   <StatusBadge status={dl.status} />
-                  <span style={{ background: dlResult.cached ? '#ECFDF5' : dlResult.source === 'rapidapi' ? '#DBEAFE' : '#FEF3C7', color: dlResult.cached ? '#047857' : dlResult.source === 'rapidapi' ? '#1D4ED8' : '#B45309', padding: '3px 10px', borderRadius: 99, fontSize: '0.72rem', fontWeight: 700 }}>
-                    {dlResult.cached ? 'Cached (24h DB Cache)' : dlResult.source === 'rapidapi' ? 'Live RapidAPI' : 'Sample Fallback Data'}
+                  <span
+                    title={dlResult.fallbackReason || ''}
+                    style={{ background: dlResult.cached ? '#ECFDF5' : dlResult.source === 'rapidapi' ? '#DBEAFE' : '#FEF3C7', color: dlResult.cached ? '#047857' : dlResult.source === 'rapidapi' ? '#1D4ED8' : '#B45309', padding: '2px 10px', borderRadius: 99, fontSize: '0.7rem', fontWeight: 700 }}
+                  >
+                    {dlResult.cached ? 'Cached (24h)' : dlResult.source === 'rapidapi' ? 'Live RapidAPI' : 'Demo Fallback'}
                   </span>
                 </div>
 
-                {dlResult.fallbackReason && (
-                  <div style={{ fontSize: '0.76rem', color: '#92400E', background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 8, padding: '7px 12px', marginBottom: 12 }}>
-                    <i className="fas fa-info-circle me-1"></i>{dlResult.fallbackReason}
-                  </div>
-                )}
-
-                <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderTop: '4px solid #1D4ED8', borderRadius: 12, padding: '18px 20px' }}>
-                  <h5 style={{ fontSize: '0.96rem', fontWeight: 800, color: '#0F172A', marginBottom: 14 }}>
+                <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderTop: '3px solid #1D4ED8', borderRadius: 10, padding: '14px 16px' }}>
+                  <h5 style={{ fontSize: '0.9rem', fontWeight: 800, color: '#0F172A', marginBottom: 10 }}>
                     <i className="fas fa-user-check me-2" style={{ color: '#1D4ED8' }}></i>
                     Driving Licence Details
                   </h5>
-                  <div className="row g-3">
+                  <div className="row g-2">
                     <div className="col-6 col-md-3">
                       <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Holder Name</div>
                       <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0F172A' }}>{dl.holderName}</div>
@@ -632,11 +624,11 @@ const VehicleLookup = () => {
               style={{
                 background: '#FFFFFF',
                 border: '1px solid #E2E8F0',
-                borderRadius: 12,
-                padding: '14px 16px',
-                marginBottom: 14,
+                borderRadius: 10,
+                padding: '8px 12px',
+                marginBottom: 8,
                 display: 'flex',
-                gap: 10,
+                gap: 8,
                 flexWrap: 'wrap',
                 alignItems: 'center',
               }}
@@ -701,25 +693,22 @@ const VehicleLookup = () => {
                       {imei.imei}
                     </span>
                     <StatusBadge status={imei.luhnValid ? 'Valid Checksum' : 'Invalid Checksum'} />
-                    <span style={{ background: imeiResult.cached ? '#ECFDF5' : imeiResult.source === 'rapidapi' ? '#DBEAFE' : '#FEF3C7', color: imeiResult.cached ? '#047857' : imeiResult.source === 'rapidapi' ? '#1D4ED8' : '#B45309', padding: '3px 10px', borderRadius: 99, fontSize: '0.72rem', fontWeight: 700 }}>
-                      {imeiResult.cached ? 'Cached (24h DB Cache)' : imeiResult.source === 'rapidapi' ? 'Live RapidAPI' : 'Luhn + TAC Lookup'}
+                    <span
+                      title={imeiResult.fallbackReason || ''}
+                      style={{ background: imeiResult.cached ? '#ECFDF5' : imeiResult.source === 'rapidapi' ? '#DBEAFE' : '#FEF3C7', color: imeiResult.cached ? '#047857' : imeiResult.source === 'rapidapi' ? '#1D4ED8' : '#B45309', padding: '2px 10px', borderRadius: 99, fontSize: '0.7rem', fontWeight: 700 }}
+                    >
+                      {imeiResult.cached ? 'Cached (24h)' : imeiResult.source === 'rapidapi' ? 'Live RapidAPI' : 'Luhn + TAC'}
                     </span>
                   </div>
                   <a
                     href={imei.ceirUrl || 'https://ceir.gov.in'}
                     target="_blank"
                     rel="noopener noreferrer"
-                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 7, background: '#1D4ED8', color: '#FFFFFF', fontWeight: 700, fontSize: '0.76rem', textDecoration: 'none' }}
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '5px 10px', borderRadius: 7, background: '#1D4ED8', color: '#FFFFFF', fontWeight: 700, fontSize: '0.74rem', textDecoration: 'none' }}
                   >
                     <i className="fas fa-external-link-alt"></i>Check / Block on CEIR
                   </a>
                 </div>
-
-                {imeiResult.fallbackReason && (
-                  <div style={{ fontSize: '0.76rem', color: '#92400E', background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 8, padding: '7px 12px', marginBottom: 12 }}>
-                    <i className="fas fa-info-circle me-1"></i>{imeiResult.fallbackReason}
-                  </div>
-                )}
 
                 {/* Internal Stolen FIR Cross-Check */}
                 {imei.stolenAlert ? (
