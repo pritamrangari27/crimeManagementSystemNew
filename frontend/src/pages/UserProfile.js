@@ -88,9 +88,14 @@ const UserProfile = () => {
               <h2><i className="fas fa-user-circle me-2" style={{ color: '#1D4ED8' }}></i>My Profile</h2>
               <p>Manage your personal details, contact information, and account security.</p>
             </div>
-            <button type="button" className="up-btn up-btn-ghost" onClick={() => navigate(-1)}>
-              <i className="fas fa-arrow-left"></i> Back
-            </button>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" className="up-btn up-btn-primary" onClick={() => navigate('/user/mail')}>
+                <i className="fas fa-envelope"></i> System Mail
+              </button>
+              <button type="button" className="up-btn up-btn-ghost" onClick={() => navigate(-1)}>
+                <i className="fas fa-arrow-left"></i> Back
+              </button>
+            </div>
           </div>
 
           {/* ── Alerts ── */}

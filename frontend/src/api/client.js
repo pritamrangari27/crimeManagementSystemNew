@@ -229,6 +229,13 @@ export const advancedAPI = {
   submitCheckIn: (data) => api.post('/advanced/checkin', data),
   getCheckIns: () => api.get('/advanced/checkins'),
 
+  // Internal system mail
+  getMailRecipients: () => api.get('/advanced/mail/recipients'),
+  getInbox: () => api.get('/advanced/mail/inbox'),
+  getSentMail: () => api.get('/advanced/mail/sent'),
+  sendMail: (data) => api.post('/advanced/mail/send', data),
+  markMailRead: (id) => api.put(`/advanced/mail/${id}/read`),
+
   // Export
   exportCSV: (type) => api.get(`/advanced/export/csv?type=${type || 'firs'}`, { responseType: 'blob' }),
   exportJSON: (type) => api.get(`/advanced/export/json?type=${type || 'firs'}`),

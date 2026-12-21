@@ -765,5 +765,115 @@ router.get('/checkins', verifyToken, requireRole('Admin', 'Police'), (req, res) 
   });
 });
 
+// ══════════════════════════════════════════════════════════════
+//  11. INTERNAL SYSTEM MAIL (IN-APP MESSAGING)
+// ══════════════════════════════════════════════════════════════
+
+const ensureMailTable = (db, cb) => {
+  db.run(
+    `CREATE TABLE IF NOT EXISTS system_messages (
+      id SERIAL PRIMARY KEY,
+      sender_id INTEGER NOT NULL,
+      sender_username TEXT NOT NULL,
+      sender_role TEXT NOT NULL,
+      recipient_id INTEGER NOT NULL,
+      recipient_username TEXT NOT NULL,
+      recipient_role TEXT NOT NULL,
+      subject TEXT NOT NULL,
+      body TEXT NOT NULL,
+      is_read BOOLEAN DEFAULT FALSE,
+      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+    )`,
+    [],
+    cb
+  );
+};
+
+router.get('/mail/recipients', verifyToken, (req, res) => {
+  req.db.all(
+    `SELECT id, username, email, role FROM users WHERE id <> ? ORDER BY role ASC, username ASC`,
+    [req.user.id],
+    (err, rows) => {
+      if (err) return res.status(500).json({ status: 'error', message: 'Database error' });
+      res.json({ status: 'success', data: rows || [] });
+    }
+  );
+});
+
+router.get('/mail/inbox', verifyToken, (req, res) => {
+  ensureMailTable(req.db, (tableErr) => {
+    if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+    req.db.all(
+      `SELECT * FROM system_messages WHERE recipient_id = ? ORDER BY id DESC LIMIT 100`,
+      [req.user.id],
+      (err, rows) => {
+        if (err) return res.status(500).json({ status: 'error', message: 'Database error' });
+        res.json({ status: 'success', data: rows || [] });
+      }
+    );
+  });
+});
+
+router.get('/mail/sent', verifyToken, (req, res) => {
+  ensureMailTable(req.db, (tableErr) => {
+    if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+    req.db.all(
+      `SELECT * FROM system_messages WHERE sender_id = ? ORDER BY id DESC LIMIT 100`,
+      [req.user.id],
+      (err, rows) => {
+        if (err) return res.status(500).json({ status: 'error', message: 'Database error' });
+        res.json({ status: 'success', data: rows || [] });
+      }
+    );
+  });
+});
+
+router.post('/mail/send', verifyToken, (req, res) => {
+  const { recipient_id, subject, body } = req.body;
+  if (!recipient_id || !(subject || '').trim() || !(body || '').trim()) {
+    return res.status(400).json({ status: 'error', message: 'Recipient, subject, and message body are required' });
+  }
+
+  ensureMailTable(req.db, (tableErr) => {
+    if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+    req.db.get(`SELECT id, username, role FROM users WHERE id = ?`, [recipient_id], (uErr, recipient) => {
+      if (uErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+      if (!recipient) return res.status(404).json({ status: 'error', message: 'Recipient user not found' });
+
+      req.db.run(
+        `INSERT INTO system_messages (sender_id, sender_username, sender_role, recipient_id, recipient_username, recipient_role, subject, body)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
+        [req.user.id, req.user.username, req.user.role, recipient.id, recipient.username, recipient.role, subject.trim(), body.trim()],
+        function(err) {
+          if (err) return res.status(500).json({ status: 'error', message: 'Failed to send mail' });
+          createNotification(
+            req.db,
+            recipient.id,
+            `New Mail from ${req.user.username}`,
+            subject.trim(),
+            'info',
+            null
+          );
+          res.json({ status: 'success', message: 'Mail sent successfully', id: this.lastID });
+        }
+      );
+    });
+  });
+});
+
+router.put('/mail/:id/read', verifyToken, (req, res) => {
+  ensureMailTable(req.db, (tableErr) => {
+    if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
+    req.db.run(
+      `UPDATE system_messages SET is_read = TRUE WHERE id = ? AND recipient_id = ?`,
+      [req.params.id, req.user.id],
+      (err) => {
+        if (err) return res.status(500).json({ status: 'error', message: 'Database error' });
+        res.json({ status: 'success' });
+      }
+    );
+  });
+});
+
 module.exports = router;
 module.exports.WORKFLOW_STAGES = WORKFLOW_STAGES;

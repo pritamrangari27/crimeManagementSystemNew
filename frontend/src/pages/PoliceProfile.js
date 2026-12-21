@@ -108,9 +108,14 @@ const PoliceProfile = () => {
               <h2><i className="fas fa-user-shield me-2" style={{ color: '#1D4ED8' }}></i>Police Profile</h2>
               <p>Manage your officer profile, badge details, and account security.</p>
             </div>
-            <button type="button" className="up-btn up-btn-ghost" onClick={() => navigate(-1)}>
-              <i className="fas fa-arrow-left"></i> Back
-            </button>
+            <div style={{ display: 'flex', gap: 8 }}>
+              <button type="button" className="up-btn up-btn-primary" onClick={() => navigate('/police/mail')}>
+                <i className="fas fa-envelope"></i> System Mail
+              </button>
+              <button type="button" className="up-btn up-btn-ghost" onClick={() => navigate(-1)}>
+                <i className="fas fa-arrow-left"></i> Back
+              </button>
+            </div>
           </div>
 
           {/* ── Alerts ── */}

@@ -30,6 +30,7 @@ import ExportReports from './pages/ExportReports';
 import SuspectGraph from './pages/SuspectGraph';
 import PhoneIntelligence from './pages/PhoneIntelligence';
 import LiveCheckIns from './pages/LiveCheckIns';
+import SystemMail from './pages/SystemMail';
 import ChangePassword from './pages/ChangePassword';
 
 // Components
@@ -177,6 +178,14 @@ function AppLayout() {
               </PrivateRoute>
             }
           />
+          <Route
+            path="/admin/mail"
+            element={
+              <PrivateRoute>
+                <SystemMail />
+              </PrivateRoute>
+            }
+          />
           {/* User Routes */}
           <Route
             path="/user/dashboard"
@@ -207,6 +216,14 @@ function AppLayout() {
             element={
               <PrivateRoute>
                 <LiveCheckIns />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/user/mail"
+            element={
+              <PrivateRoute>
+                <SystemMail />
               </PrivateRoute>
             }
           />
@@ -281,6 +298,14 @@ function AppLayout() {
             element={
               <PrivateRoute>
                 <LiveCheckIns />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/police/mail"
+            element={
+              <PrivateRoute>
+                <SystemMail />
               </PrivateRoute>
             }
           />
