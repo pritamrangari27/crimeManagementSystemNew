@@ -275,19 +275,15 @@ const UserFIRList = () => {
       <div className="with-sidebar">
       <Container fluid className="mgmt-container page-stagger">
         {/* Header with Actions in One Line */}
-        <div style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
+        <div className="dash-header" style={{
           flexWrap: 'wrap',
-          marginBottom: '14px',
           gap: '10px'
         }}>
           <div>
-            <h2 style={{ fontSize: '1.5rem', marginBottom: 0, fontWeight: 700 }}>
-              <i className="fas fa-list me-2"></i> My FIRs
+            <h2>
+              <i className="fas fa-list me-2" style={{ color: '#1D4ED8' }}></i> My FIRs
             </h2>
-            <p className="text-muted mb-0" style={{ fontSize: '0.8rem' }}>View and track all your filed FIRs</p>
+            <p className="mb-0">View and track all your filed FIRs</p>
           </div>
           <div style={{
             display: 'flex',
