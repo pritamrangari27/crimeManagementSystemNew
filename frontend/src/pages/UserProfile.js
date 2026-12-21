@@ -1,10 +1,10 @@
 import React, { useState, useEffect } from 'react';
-import { Container, Alert, Badge } from 'react-bootstrap';
+import { Container, Alert, Badge, Form, Spinner } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
-import { getCurrentUser, getUserRole } from '../utils/authService';
+import { getCurrentUser, getUserRole, updateAuthUser } from '../utils/authService';
+import { authAPI } from '../api/client';
 import Sidebar from '../components/Sidebar';
 import ChangePasswordModal from '../components/ChangePasswordModal';
-import EditProfileModal from '../components/EditProfileModal';
 import '../styles/forms.css';
 import '../styles/mobile-profile.css';
 
@@ -12,16 +12,49 @@ const UserProfile = () => {
   const navigate = useNavigate();
   const user = getCurrentUser();
   const role = getUserRole();
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
+  const [isEditing, setIsEditing] = useState(false);
   const [showChangePassword, setShowChangePassword] = useState(false);
-  const [showEditProfile, setShowEditProfile] = useState(false);
+  const [formData, setFormData] = useState({
+    username: user?.username || '',
+    email: user?.email || '',
+    phone: user?.phone || '',
+    address: user?.address || ''
+  });
 
   useEffect(() => {
     if (!user || !role) { navigate('/login', { replace: true }); return; }
     if (role !== 'User') { navigate('/user/dashboard', { replace: true }); return; }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const handleChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
+
+  const handleSubmit = async (e) => {
+    e.preventDefault();
+    setLoading(true);
+    setError('');
+    setSuccess('');
+    try {
+      const response = await authAPI.updateProfile(formData);
+      if (response.data.status === 'success') {
+        updateAuthUser(formData);
+        setSuccess('✓ Profile saved to database! Changes will persist when you log in again.');
+        setIsEditing(false);
+      } else {
+        setError(response.data.message || 'Failed to update profile');
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || 'Error updating profile');
+    } finally {
+      setLoading(false);
+    }
+  };
 
   const getInitials = () =>
     (user?.username || 'U').split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
@@ -109,7 +142,7 @@ const UserProfile = () => {
                   <button
                     type="button"
                     className="up-btn up-btn-primary"
-                    onClick={() => setShowEditProfile(true)}
+                    onClick={() => setIsEditing(true)}
                   >
                     <i className="fas fa-edit"></i> Edit Profile
                   </button>
@@ -128,30 +161,79 @@ const UserProfile = () => {
             <div className="up-right-col">
               <div className="up-card">
                 <div className="up-card-head">
-                  <h4><i className="fas fa-address-card me-2" style={{ color: '#1D4ED8' }}></i>Personal Information</h4>
-                  <button
-                    type="button"
-                    className="up-inline-link"
-                    onClick={() => setShowEditProfile(true)}
-                  >
-                    Update Details
-                  </button>
+                  <h4>
+                    <i className="fas fa-address-card me-2" style={{ color: '#1D4ED8' }}></i>
+                    {isEditing ? 'Edit Personal Details' : 'Personal Information'}
+                  </h4>
+                  {!isEditing && (
+                    <button
+                      type="button"
+                      className="up-inline-link"
+                      onClick={() => setIsEditing(true)}
+                    >
+                      Update Details
+                    </button>
+                  )}
                 </div>
-                <div className="up-details-grid">
-                  {personalFields.map((item, i) => (
-                    <div key={i} className="up-detail-box">
-                      <div className="up-detail-icon" style={{ background: `${item.color}15`, color: item.color }}>
-                        <i className={item.icon}></i>
-                      </div>
-                      <div className="up-detail-content">
-                        <span className="up-detail-label">{item.label}</span>
-                        <span className={`up-detail-value ${item.muted ? 'is-muted' : ''}`}>
-                          {item.value}
-                        </span>
-                      </div>
+
+                {isEditing ? (
+                  <Form onSubmit={handleSubmit} className="up-edit-form">
+                    <div className="up-details-grid">
+                      <Form.Group>
+                        <Form.Label className="up-form-label">Username</Form.Label>
+                        <Form.Control type="text" name="username" value={formData.username} onChange={handleChange} required className="up-form-input" />
+                      </Form.Group>
+                      <Form.Group>
+                        <Form.Label className="up-form-label">Email Address</Form.Label>
+                        <Form.Control type="email" name="email" value={formData.email} onChange={handleChange} required className="up-form-input" />
+                      </Form.Group>
+                      <Form.Group>
+                        <Form.Label className="up-form-label">Phone Number</Form.Label>
+                        <Form.Control type="tel" name="phone" value={formData.phone} onChange={handleChange} placeholder="Enter phone number" className="up-form-input" />
+                      </Form.Group>
+                      <Form.Group>
+                        <Form.Label className="up-form-label">Residential Address</Form.Label>
+                        <Form.Control type="text" name="address" value={formData.address} onChange={handleChange} placeholder="Enter residential address" className="up-form-input" />
+                      </Form.Group>
                     </div>
-                  ))}
-                </div>
+                    <div className="up-edit-actions">
+                      <button
+                        type="button"
+                        className="up-btn up-btn-ghost"
+                        onClick={() => {
+                          setIsEditing(false);
+                          setFormData({
+                            username: user?.username || '',
+                            email: user?.email || '',
+                            phone: user?.phone || '',
+                            address: user?.address || ''
+                          });
+                        }}
+                      >
+                        Cancel
+                      </button>
+                      <button type="submit" disabled={loading} className="up-btn up-btn-primary">
+                        {loading ? <><Spinner animation="border" size="sm" /> Saving...</> : <><i className="fas fa-save"></i> Save Changes</>}
+                      </button>
+                    </div>
+                  </Form>
+                ) : (
+                  <div className="up-details-grid">
+                    {personalFields.map((item, i) => (
+                      <div key={i} className="up-detail-box">
+                        <div className="up-detail-icon" style={{ background: `${item.color}15`, color: item.color }}>
+                          <i className={item.icon}></i>
+                        </div>
+                        <div className="up-detail-content">
+                          <span className="up-detail-label">{item.label}</span>
+                          <span className={`up-detail-value ${item.muted ? 'is-muted' : ''}`}>
+                            {item.value}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div className="up-card up-security-card">
@@ -195,16 +277,14 @@ const UserProfile = () => {
             .up-page .up-btn-primary {
               background: #1D4ED8;
               color: #FFFFFF;
-              flex: 1;
             }
-            .up-page .up-btn-primary:hover {
+            .up-page .up-btn-primary:hover:not(:disabled) {
               background: #1E40AF;
             }
             .up-page .up-btn-outline {
               background: #FFFFFF;
               color: #0F172A;
               border-color: #CBD5E1;
-              flex: 1;
             }
             .up-page .up-btn-outline:hover {
               border-color: #1D4ED8;
@@ -218,6 +298,9 @@ const UserProfile = () => {
             }
             .up-page .up-btn-ghost:hover {
               background: #E2E8F0;
+            }
+            .up-actions .up-btn {
+              flex: 1;
             }
             .up-grid {
               display: grid;
@@ -404,6 +487,28 @@ const UserProfile = () => {
               color: #94A3B8;
               font-weight: 500;
             }
+            .up-form-label {
+              font-size: 0.75rem;
+              font-weight: 700;
+              text-transform: uppercase;
+              letter-spacing: 0.04em;
+              color: #334155;
+              margin-bottom: 4px;
+            }
+            .up-form-input {
+              background: #F8FAFC !important;
+              border: 1.5px solid #CBD5E1 !important;
+              border-radius: 8px !important;
+              font-size: 0.88rem !important;
+              padding: 8px 12px !important;
+            }
+            .up-edit-actions {
+              display: flex;
+              justify-content: flex-end;
+              gap: 10px;
+              padding: 12px 20px 18px;
+              border-top: 1px solid #E2E8F0;
+            }
             .up-security-row {
               display: flex;
               align-items: center;
@@ -442,16 +547,6 @@ const UserProfile = () => {
         </Container>
       </div>
 
-      {/* Modals */}
-      <EditProfileModal
-        show={showEditProfile}
-        onHide={() => setShowEditProfile(false)}
-        user={user}
-        onSuccess={() => {
-          setSuccess('✓ Profile updated successfully!');
-          setTimeout(() => setSuccess(''), 3000);
-        }}
-      />
       <ChangePasswordModal
         show={showChangePassword}
         onHide={() => setShowChangePassword(false)}
