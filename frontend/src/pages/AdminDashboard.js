@@ -99,42 +99,36 @@ const AdminDashboard = () => {
     <>
       <Sidebar />
       <div className="with-sidebar">
-        <div className="dashboard-container" style={{ display: 'flex', flexDirection: 'column', minHeight: 'calc(100vh - var(--banner-height, 38px) - 50px)' }}>
-          <div style={{ maxWidth: 1100, width: '100%', margin: '0 auto' }}>
+        <div className="dashboard-container ad-page">
+          <div style={{ width: '100%' }}>
 
             {/* ── Header ── */}
-            <div style={{ marginBottom: 24 }}>
-              {/* Title */}
-              <h2 style={{ fontSize: '1.4rem', fontWeight: 700, color: '#1a1a1a', marginBottom: 6 }}>
-                <i className="fas fa-chart-line me-2" style={{ color: '#10b981' }}></i>Admin Dashboard
-              </h2>
-              
-              {/* Welcome Message */}
-              <p style={{ fontSize: '0.9rem', color: '#64748b', marginBottom: 14 }}>
-                Welcome back, <strong>{user?.username || 'Admin'}</strong>! Here's your system overview.
-              </p>
-              
-              {/* Action Buttons */}
-              <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between' }}>
-                <button className="mgmt-btn-primary" style={{ fontSize: '0.75rem', backgroundColor: '#06b6d4', borderColor: '#06b6d4', padding: '6px 10px', flex: '1', minWidth: '90px' }}
-                  onClick={handleShowRecentActivities}>
-                  <i className="fas fa-history me-1"></i>Activity
+            <div className="dash-header">
+              <div>
+                <h2>
+                  <i className="fas fa-chart-line me-2" style={{ color: '#1D4ED8' }}></i>Admin Dashboard
+                </h2>
+                <p>
+                  Welcome back, <strong>{user?.username || 'Admin'}</strong>! Here's your system overview.
+                </p>
+              </div>
+              <div className="ad-header-actions">
+                <button type="button" className="ad-btn ad-btn-ghost" onClick={handleShowRecentActivities}>
+                  <i className="fas fa-history"></i> Activity
                 </button>
-                <button className="mgmt-btn-primary" style={{ fontSize: '0.75rem', backgroundColor: '#7c3aed', borderColor: '#7c3aed', padding: '6px 10px', flex: '1', minWidth: '90px' }}
-                  onClick={() => navigate('/admin/analytics')}>
-                  <i className="fas fa-chart-pie me-1"></i>Analytics
+                <button type="button" className="ad-btn ad-btn-ghost" onClick={() => navigate('/admin/analytics')}>
+                  <i className="fas fa-chart-pie"></i> Analytics
                 </button>
-                <button className="mgmt-btn-primary" style={{ fontSize: '0.75rem', backgroundColor: '#10b981', borderColor: '#10b981', padding: '6px 10px', flex: '1', minWidth: '90px' }}
-                  onClick={() => navigate('/admin/export')}>
-                  <i className="fas fa-download me-1"></i>Export
+                <button type="button" className="ad-btn ad-btn-primary" onClick={() => navigate('/admin/export')}>
+                  <i className="fas fa-download"></i> Export
                 </button>
               </div>
             </div>
 
             {/* ── Primary stat cards (4-col bento) ── */}
-            <div className="bento-grid cols-4 stagger-enter" style={{ marginBottom: 'var(--grid-gap)' }}>
+            <div className="bento-grid cols-4 stagger-enter" style={{ marginBottom: '16px' }}>
               {statCards.map((s, i) => (
-                <div key={i} className="bento-card" style={{ padding: 'var(--card-pad-sm)', cursor: 'pointer' }}
+                <div key={i} className="bento-card" style={{ padding: 'var(--card-pad-sm)', cursor: 'pointer', borderTop: `3px solid ${s.color}` }}
                   onClick={() => navigate(s.route)}>
                   <div className="d-flex justify-content-between align-items-center">
                     <div>
@@ -149,44 +143,209 @@ const AdminDashboard = () => {
               ))}
             </div>
 
-            {/* ── Recent FIRs ── */}
-            <div className="bento-grid cols-1 stagger-enter">
+            {/* ── Main 2-Column Content (Recent FIRs + Operations Summary) ── */}
+            <div className="ad-main-grid">
               <div className="bento-card" style={{ padding: 0, overflow: 'hidden' }}>
-                <div style={{ padding: '10px 16px', fontWeight: 700, fontSize: '0.8rem', borderBottom: '1.5px solid #e2e8f0', color: '#0f172a', display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <span><i className="fas fa-file-alt me-2" style={{ color: '#f59e0b' }}></i>Recent FIRs</span>
-                  <button onClick={() => navigate('/admin/firs')} style={{ background: 'none', border: 'none', color: '#06b6d4', fontWeight: 700, fontSize: '0.72rem', cursor: 'pointer' }}>
+                <div className="ad-card-head">
+                  <span><i className="fas fa-file-alt me-2" style={{ color: '#1D4ED8' }}></i>Recent FIRs</span>
+                  <button type="button" onClick={() => navigate('/admin/firs')} className="ad-view-all">
                     View All <i className="fas fa-arrow-right ms-1"></i>
                   </button>
                 </div>
-                <div style={{ padding: '6px 0', maxHeight: 280, overflowY: 'auto' }}>
+                <div style={{ padding: '4px 0' }}>
                   {recentFIRs.length > 0 ? recentFIRs.map((fir, idx) => (
                     <div key={fir.id || idx}
-                      style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 16px', borderBottom: idx < recentFIRs.length - 1 ? '1px solid #f1f5f9' : 'none', transition: 'background 0.2s ease', cursor: 'pointer' }}
-                      onMouseEnter={e => e.currentTarget.style.background = '#f8fafc'}
-                      onMouseLeave={e => e.currentTarget.style.background = '#fff'}>
-                      <div style={{ width: 32, height: 32, borderRadius: '50%', background: statusBg(fir.status), color: statusColor(fir.status), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.78rem', flexShrink: 0 }}>
+                      onClick={() => navigate('/admin/firs')}
+                      style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '11px 16px', borderBottom: idx < recentFIRs.length - 1 ? '1px solid #E2E8F0' : 'none', transition: 'background 0.2s ease', cursor: 'pointer' }}
+                      onMouseEnter={e => e.currentTarget.style.background = '#EFF6FF'}
+                      onMouseLeave={e => e.currentTarget.style.background = '#FFFFFF'}>
+                      <div style={{ width: 34, height: 34, borderRadius: '8px', background: statusBg(fir.status), color: statusColor(fir.status), display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '0.82rem', flexShrink: 0 }}>
                         <i className="fas fa-file-alt"></i>
                       </div>
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontWeight: 700, fontSize: '0.8rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: '#0f172a' }}>
+                        <div style={{ fontWeight: 700, fontSize: '0.86rem', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis', color: '#0F172A' }}>
                           {fir.fir_number || `FIR-${String(fir.id).padStart(4, '0')}`}
                         </div>
-                        <div style={{ fontSize: '0.7rem', color: '#64748b' }}>
+                        <div style={{ fontSize: '0.76rem', color: '#475569' }}>
                           {fir.crime_type} {fir.created_at ? `• ${new Date(fir.created_at).toLocaleDateString()}` : ''}
                         </div>
                       </div>
-                      <span style={{ background: statusBg(fir.status), color: statusColor(fir.status), borderRadius: 20, padding: '2px 10px', fontSize: '0.68rem', fontWeight: 700, flexShrink: 0 }}>
+                      <span style={{ background: statusBg(fir.status), color: statusColor(fir.status), borderRadius: 20, padding: '4px 10px', fontSize: '0.72rem', fontWeight: 700, flexShrink: 0 }}>
                         {fir.status}
                       </span>
                     </div>
                   )) : (
-                    <div style={{ textAlign: 'center', color: '#94a3b8', fontSize: '0.82rem', padding: '24px 0' }}>
-                      <i className="fas fa-inbox me-2" style={{ opacity: 0.5 }}></i>No recent FIRs
+                    <div style={{ textAlign: 'center', color: '#64748B', fontSize: '0.85rem', padding: '32px 0' }}>
+                      <i className="fas fa-inbox me-2" style={{ opacity: 0.6 }}></i>No recent FIRs
                     </div>
                   )}
                 </div>
               </div>
+
+              {/* Right Column: FIR Status Breakdown & Quick Operations */}
+              <div className="ad-side-col">
+                <div className="bento-card" style={{ padding: 0, overflow: 'hidden' }}>
+                  <div className="ad-card-head">
+                    <span><i className="fas fa-tasks me-2" style={{ color: '#059669' }}></i>FIR Status Breakdown</span>
+                  </div>
+                  <div style={{ padding: '14px 16px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                    <div className="ad-status-row">
+                      <span><span className="ad-dot" style={{ background: '#10B981' }} />Approved Cases</span>
+                      <strong style={{ color: '#059669' }}>{stats.approvedFIRs || 0}</strong>
+                    </div>
+                    <div className="ad-status-row">
+                      <span><span className="ad-dot" style={{ background: '#0284C7' }} />Pending Review (Sent)</span>
+                      <strong style={{ color: '#0284C7' }}>{stats.sentFIRs || 0}</strong>
+                    </div>
+                    <div className="ad-status-row">
+                      <span><span className="ad-dot" style={{ background: '#EF4444' }} />Rejected Cases</span>
+                      <strong style={{ color: '#DC2626' }}>{stats.rejectedFIRs || 0}</strong>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="bento-card" style={{ padding: 0, overflow: 'hidden' }}>
+                  <div className="ad-card-head">
+                    <span><i className="fas fa-compass me-2" style={{ color: '#D97706' }}></i>Quick Navigation</span>
+                  </div>
+                  <div style={{ padding: '12px 16px', display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '8px' }}>
+                    <button type="button" className="ad-quick-tile" onClick={() => navigate('/admin/hotspot-map')}>
+                      <i className="fas fa-map-marked-alt" style={{ color: '#1D4ED8' }}></i>
+                      <span>Hotspot Map</span>
+                    </button>
+                    <button type="button" className="ad-quick-tile" onClick={() => navigate('/admin/workflow')}>
+                      <i className="fas fa-project-diagram" style={{ color: '#7C3AED' }}></i>
+                      <span>Case Workflow</span>
+                    </button>
+                    <button type="button" className="ad-quick-tile" onClick={() => navigate('/admin/criminals')}>
+                      <i className="fas fa-user-secret" style={{ color: '#DC2626' }}></i>
+                      <span>Criminals</span>
+                    </button>
+                    <button type="button" className="ad-quick-tile" onClick={() => navigate('/admin/stations')}>
+                      <i className="fas fa-building" style={{ color: '#059669' }}></i>
+                      <span>Stations</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
             </div>
+
+            <style>{`
+              .ad-header-actions {
+                display: flex;
+                gap: 8px;
+                flex-wrap: wrap;
+                align-items: center;
+              }
+              .ad-page .ad-btn {
+                display: inline-flex;
+                align-items: center;
+                gap: 6px;
+                width: auto !important;
+                padding: 8px 14px;
+                border-radius: 8px;
+                font-size: 0.84rem;
+                font-weight: 600;
+                text-transform: none !important;
+                cursor: pointer;
+                border: 1.5px solid transparent;
+                transition: all 0.2s ease;
+              }
+              .ad-page .ad-btn-ghost {
+                background: #F8FAFC;
+                color: #1E293B;
+                border-color: #CBD5E1;
+              }
+              .ad-page .ad-btn-ghost:hover {
+                background: #EFF6FF;
+                border-color: #93C5FD;
+                color: #1D4ED8;
+              }
+              .ad-page .ad-btn-primary {
+                background: #1D4ED8;
+                color: #FFFFFF;
+              }
+              .ad-page .ad-btn-primary:hover {
+                background: #1E40AF;
+              }
+              .ad-main-grid {
+                display: grid;
+                grid-template-columns: 1.6fr 1fr;
+                gap: 16px;
+                align-items: start;
+              }
+              .ad-side-col {
+                display: flex;
+                flex-direction: column;
+                gap: 16px;
+              }
+              .ad-card-head {
+                padding: 12px 16px;
+                font-weight: 700;
+                font-size: 0.86rem;
+                border-bottom: 1.5px solid #CBD5E1;
+                color: #0F172A;
+                background: #F8FAFC;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+              }
+              .ad-view-all {
+                background: none;
+                border: none;
+                color: #1D4ED8;
+                font-weight: 700;
+                font-size: 0.78rem;
+                cursor: pointer;
+                padding: 0;
+                width: auto !important;
+              }
+              .ad-status-row {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 9px 12px;
+                background: #F8FAFC;
+                border: 1px solid #E2E8F0;
+                border-radius: 8px;
+                font-size: 0.84rem;
+                color: #334155;
+                font-weight: 600;
+              }
+              .ad-dot {
+                display: inline-block;
+                width: 8px;
+                height: 8px;
+                border-radius: 50%;
+                margin-right: 8px;
+              }
+              .ad-quick-tile {
+                display: flex;
+                flex-direction: column;
+                align-items: flex-start;
+                gap: 6px;
+                padding: 12px;
+                background: #F8FAFC;
+                border: 1.5px solid #E2E8F0;
+                border-radius: 10px;
+                font-size: 0.82rem;
+                font-weight: 600;
+                color: #0F172A;
+                cursor: pointer;
+                width: 100%;
+                text-align: left;
+                transition: all 0.2s ease;
+              }
+              .ad-quick-tile:hover {
+                background: #EFF6FF;
+                border-color: #93C5FD;
+              }
+              @media (max-width: 992px) {
+                .ad-main-grid {
+                  grid-template-columns: 1fr;
+                }
+              }
+            `}</style>
 
           </div>
 
