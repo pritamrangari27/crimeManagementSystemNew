@@ -3,7 +3,7 @@ import { Modal, Alert, Spinner, Form } from 'react-bootstrap';
 import { toast } from 'react-toastify';
 import { advancedAPI } from '../api/client';
 
-const MailModal = ({ show, onHide }) => {
+const MailModal = ({ show, onHide, initialReply = null }) => {
   const [recipients, setRecipients] = useState([]);
   const [inbox, setInbox] = useState([]);
   const [sent, setSent] = useState([]);
@@ -56,8 +56,29 @@ const MailModal = ({ show, onHide }) => {
   useEffect(() => {
     if (show) {
       loadMailData();
+      if (initialReply && initialReply.recipient_id) {
+        const cleanSubj = (initialReply.subject || '').replace(/^re:\s*/i, '').trim();
+        setFormData({
+          recipient_id: String(initialReply.recipient_id),
+          subject: cleanSubj ? `Re: ${cleanSubj}` : '',
+          body: '',
+        });
+      }
     }
-  }, [show]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [show, initialReply]);
+
+  const handleReply = (mail) => {
+    const cleanSubj = (mail.subject || '').replace(/^re:\s*/i, '').trim();
+    setFormData({
+      recipient_id: String(mail.sender_id),
+      subject: cleanSubj ? `Re: ${cleanSubj}` : '',
+      body: '',
+    });
+    setDropdownOpen(false);
+    setRecipientSearch('');
+    setError('');
+  };
 
   const handleSend = async (e) => {
     e.preventDefault();
@@ -310,11 +331,23 @@ const MailModal = ({ show, onHide }) => {
 
                 {selectedMail ? (
                   <div className="mm-reader">
-                    <div className="mm-reader-head">
-                      <h5>{selectedMail.subject}</h5>
-                      <div className="mm-reader-meta">
-                        From: <strong>{selectedMail.sender_username}</strong> ({selectedMail.sender_role}) → To: <strong>{selectedMail.recipient_username}</strong> ({selectedMail.recipient_role}) · {new Date(selectedMail.created_at).toLocaleString()}
+                    <div className="mm-reader-head" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 10 }}>
+                      <div>
+                        <h5>{selectedMail.subject}</h5>
+                        <div className="mm-reader-meta">
+                          From: <strong>{selectedMail.sender_username}</strong> ({selectedMail.sender_role}) → To: <strong>{selectedMail.recipient_username}</strong> ({selectedMail.recipient_role}) · {new Date(selectedMail.created_at).toLocaleString()}
+                        </div>
                       </div>
+                      {activeTab === 'inbox' && (
+                        <button
+                          type="button"
+                          className="mm-tab is-active"
+                          onClick={() => handleReply(selectedMail)}
+                          style={{ flexShrink: 0 }}
+                        >
+                          <i className="fas fa-reply me-1"></i>Reply
+                        </button>
+                      )}
                     </div>
                     <div className="mm-reader-body">{selectedMail.body}</div>
                   </div>

@@ -14,6 +14,7 @@ const NotificationBell = () => {
   const [matchedMail, setMatchedMail] = useState(null);
   const [loadingMail, setLoadingMail] = useState(false);
   const [showMailModal, setShowMailModal] = useState(false);
+  const [replyTarget, setReplyTarget] = useState(null);
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
 
@@ -293,6 +294,11 @@ const NotificationBell = () => {
                 variant="primary"
                 size="sm"
                 onClick={() => {
+                  setReplyTarget(
+                    matchedMail
+                      ? { recipient_id: matchedMail.sender_id, subject: matchedMail.subject }
+                      : null
+                  );
                   setSelectedNotif(null);
                   setMatchedMail(null);
                   setShowMailModal(true);
@@ -323,7 +329,11 @@ const NotificationBell = () => {
         </Modal.Footer>
       </Modal>
 
-      <MailModal show={showMailModal} onHide={() => setShowMailModal(false)} />
+      <MailModal
+        show={showMailModal}
+        onHide={() => { setShowMailModal(false); setReplyTarget(null); }}
+        initialReply={replyTarget}
+      />
     </div>
   );
 };
