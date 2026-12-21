@@ -11,7 +11,7 @@ import '../styles/modals.css';
 
 const UserDashboard = () => {
   const navigate = useNavigate();
-  const user = JSON.parse(localStorage.getItem('authUser'));
+  const user = JSON.parse(sessionStorage.getItem('authUser'));
   const [myFIRs, setMyFIRs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);

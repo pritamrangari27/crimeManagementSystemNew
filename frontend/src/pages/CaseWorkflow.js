@@ -11,8 +11,8 @@ const STAGE_COLORS = ['#64748b', '#0ea5e9', '#8b5cf6', '#ec4899', '#6366f1', '#1
 
 const CaseWorkflow = () => {
   const navigate = useNavigate();
-  const role = localStorage.getItem('userRole');
-  const user = JSON.parse(localStorage.getItem('authUser'));
+  const role = sessionStorage.getItem('userRole');
+  const user = JSON.parse(sessionStorage.getItem('authUser'));
   const [firs, setFirs] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');

@@ -12,7 +12,7 @@ const PoliceDashboard = () => {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
   const [realtimeFIRs, setRealtimeFIRs] = useState([]);
-  const user = JSON.parse(localStorage.getItem('authUser'));
+  const user = JSON.parse(sessionStorage.getItem('authUser'));
   const stationId = user?.station_id;
 
   // Callback for real-time FIR inserts

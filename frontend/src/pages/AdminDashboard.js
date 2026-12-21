@@ -6,7 +6,7 @@ import '../styles/dashboard.css';
 
 const AdminDashboard = () => {
   const navigate = useNavigate();
-  const user = JSON.parse(localStorage.getItem('authUser'));
+  const user = JSON.parse(sessionStorage.getItem('authUser'));
   const [stats, setStats] = useState({
     totalPolice: 0,
     totalCriminals: 0,

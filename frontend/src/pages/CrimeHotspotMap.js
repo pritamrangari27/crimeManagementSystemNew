@@ -174,7 +174,7 @@ const FitBounds = ({ points }) => {
 
 const CrimeHotspotMap = () => {
   const navigate = useNavigate();
-  const role = localStorage.getItem('userRole');
+  const role = sessionStorage.getItem('userRole');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [crimeLocations, setCrimeLocations] = useState([]);

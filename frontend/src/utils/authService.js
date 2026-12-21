@@ -14,21 +14,21 @@ const AUTH_KEYS = {
  * Store user data in localStorage
  */
 export const setAuthUser = (user, role, token = null) => {
-  localStorage.setItem(AUTH_KEYS.USER, JSON.stringify(user));
-  localStorage.setItem(AUTH_KEYS.ROLE, role);
+  sessionStorage.setItem(AUTH_KEYS.USER, JSON.stringify(user));
+  sessionStorage.setItem(AUTH_KEYS.ROLE, role);
   if (token) {
-    localStorage.setItem(AUTH_KEYS.TOKEN, token);
+    sessionStorage.setItem(AUTH_KEYS.TOKEN, token);
   }
 };
 
 /**
- * Retrieve user data from localStorage
+ * Retrieve user data from sessionStorage
  */
 export const getAuthUser = () => {
   try {
-    const user = localStorage.getItem(AUTH_KEYS.USER);
-    const role = localStorage.getItem(AUTH_KEYS.ROLE);
-    const token = localStorage.getItem(AUTH_KEYS.TOKEN);
+    const user = sessionStorage.getItem(AUTH_KEYS.USER);
+    const role = sessionStorage.getItem(AUTH_KEYS.ROLE);
+    const token = sessionStorage.getItem(AUTH_KEYS.TOKEN);
     
     if (!user || !role) return null;
     
@@ -56,7 +56,7 @@ export const isAuthenticated = () => {
  * Get current user role
  */
 export const getUserRole = () => {
-  return localStorage.getItem(AUTH_KEYS.ROLE);
+  return sessionStorage.getItem(AUTH_KEYS.ROLE);
 };
 
 /**
@@ -64,7 +64,7 @@ export const getUserRole = () => {
  */
 export const getCurrentUser = () => {
   try {
-    const user = localStorage.getItem(AUTH_KEYS.USER);
+    const user = sessionStorage.getItem(AUTH_KEYS.USER);
     return user ? JSON.parse(user) : null;
   } catch (error) {
     console.error('Error parsing user data:', error);
@@ -76,9 +76,9 @@ export const getCurrentUser = () => {
  * Clear all authentication data
  */
 export const clearAuth = () => {
-  localStorage.removeItem(AUTH_KEYS.USER);
-  localStorage.removeItem(AUTH_KEYS.ROLE);
-  localStorage.removeItem(AUTH_KEYS.TOKEN);
+  sessionStorage.removeItem(AUTH_KEYS.USER);
+  sessionStorage.removeItem(AUTH_KEYS.ROLE);
+  sessionStorage.removeItem(AUTH_KEYS.TOKEN);
 };
 
 /**
@@ -91,7 +91,7 @@ export const updateAuthUser = (updates) => {
     
     const updatedUser = { ...user, ...updates };
     const role = getUserRole();
-    localStorage.setItem(AUTH_KEYS.USER, JSON.stringify(updatedUser));
+    sessionStorage.setItem(AUTH_KEYS.USER, JSON.stringify(updatedUser));
     return true;
   } catch (error) {
     console.error('Error updating auth user:', error);

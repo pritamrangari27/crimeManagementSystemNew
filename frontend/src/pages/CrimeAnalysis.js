@@ -31,7 +31,7 @@ const CHART_COLORS = [
 
 const CrimeAnalysis = () => {
   const navigate = useNavigate();
-  const role = localStorage.getItem('userRole');
+  const role = sessionStorage.getItem('userRole');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [stats, setStats] = useState({});

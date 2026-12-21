@@ -11,7 +11,7 @@ const NODE_COLORS = {
 
 const CriminalNetwork = () => {
   const navigate = useNavigate();
-  const role = localStorage.getItem('userRole');
+  const role = sessionStorage.getItem('userRole');
   const canvasRef = useRef(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');

@@ -36,8 +36,8 @@ const FIRManagement = () => {
 
   const fetchFIRs = async () => {
     try {
-      const user = JSON.parse(localStorage.getItem('authUser'));
-      const role = localStorage.getItem('userRole');
+      const user = JSON.parse(sessionStorage.getItem('authUser'));
+      const role = sessionStorage.getItem('userRole');
       let response;
       
       // Admin sees all FIRs, Police sees only their assigned
@@ -78,7 +78,7 @@ const FIRManagement = () => {
   const handleCreateFIR = async (e) => {
     e.preventDefault();
     try {
-      const user = JSON.parse(localStorage.getItem('authUser'));
+      const user = JSON.parse(sessionStorage.getItem('authUser'));
       await firsAPI.create({
         user_id: user.id,
         ...formData

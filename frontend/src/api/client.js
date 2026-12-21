@@ -36,7 +36,7 @@ const api = axios.create({
 api.interceptors.request.use(
   (config) => {
     // Add token to request headers if it exists
-    const token = localStorage.getItem('authToken');
+    const token = sessionStorage.getItem('authToken');
     if (token) {
       config.headers.Authorization = `Bearer ${token}`;
     }
@@ -78,9 +78,9 @@ api.interceptors.response.use(
 
       console.warn('[Auth Error] Session expired or invalid. Clearing auth data and redirecting to login.');
       // Clear all auth data from localStorage
-      localStorage.removeItem('authUser');
-      localStorage.removeItem('userRole');
-      localStorage.removeItem('authToken');
+      sessionStorage.removeItem('authUser');
+      sessionStorage.removeItem('userRole');
+      sessionStorage.removeItem('authToken');
       
       // Redirect to login page
       if (typeof window !== 'undefined') {

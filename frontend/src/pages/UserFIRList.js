@@ -12,8 +12,8 @@ import '../styles/dashboard.css';
 const UserFIRList = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const user = JSON.parse(localStorage.getItem('authUser'));
-  const role = localStorage.getItem('userRole');
+  const user = JSON.parse(sessionStorage.getItem('authUser'));
+  const role = sessionStorage.getItem('userRole');
   const [firs, setFirs] = useState([]);
   const [filteredFirs, setFilteredFirs] = useState([]);
   const [loading, setLoading] = useState(true);

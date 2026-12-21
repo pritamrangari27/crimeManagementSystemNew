@@ -9,9 +9,9 @@ import '../styles/dashboard.css';
 const PoliceSentFIRs = () => {
   const navigate = useNavigate();
   const location = useLocation();
-  const user = JSON.parse(localStorage.getItem('authUser'));
+  const user = JSON.parse(sessionStorage.getItem('authUser'));
   const stationId = user?.station_id;
-  const role = localStorage.getItem('userRole');
+  const role = sessionStorage.getItem('userRole');
 
   // Derive initial filter from URL path
   const getInitialFilter = () => {

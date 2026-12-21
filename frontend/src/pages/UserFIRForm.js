@@ -8,8 +8,8 @@ import '../styles/forms.css';
 
 const UserFIRForm = () => {
   const navigate = useNavigate();
-  const user = JSON.parse(localStorage.getItem('authUser'));
-  const role = localStorage.getItem('userRole');
+  const user = JSON.parse(sessionStorage.getItem('authUser'));
+  const role = sessionStorage.getItem('userRole');
   const [stations, setStations] = useState([]);
   const [crimeTypes, setCrimeTypes] = useState([]);
   const [loading, setLoading] = useState(false);

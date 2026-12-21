@@ -13,7 +13,7 @@ const EXPORT_TYPES = [
 
 const ExportReports = () => {
   const navigate = useNavigate();
-  const role = localStorage.getItem('userRole');
+  const role = sessionStorage.getItem('userRole');
   const [exporting, setExporting] = useState('');
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');

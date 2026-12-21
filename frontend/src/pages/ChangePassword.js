@@ -60,8 +60,8 @@ const ChangePassword = () => {
         setSuccess('Password changed successfully! Redirecting to login...');
         setFormData({ currentPassword: '', newPassword: '', confirmPassword: '' });
         setTimeout(() => {
-          localStorage.removeItem('authToken');
-          localStorage.removeItem('authUser');
+          sessionStorage.removeItem('authToken');
+          sessionStorage.removeItem('authUser');
           navigate('/login');
         }, 2000);
       }
