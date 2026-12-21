@@ -4,6 +4,7 @@ import { Container, Modal, Form, Row, Col, Button, Badge, Table, Spinner } from 
 import { toast, ToastContainer } from 'react-toastify';
 import 'react-toastify/dist/ReactToastify.css';
 import { firsAPI } from '../api/client';
+import { downloadCSV } from '../utils/csvExport';
 import { CRIME_TYPES } from '../constants/crimeTypes';
 import Sidebar from '../components/Sidebar';
 import '../styles/dashboard.css';
@@ -120,6 +121,36 @@ const FIRManagement = () => {
     setShowViewModal(true);
   };
 
+  const firColumns = [
+    { label: 'FIR Number', value: (f) => f.fir_number || `FIR-${String(f.id).padStart(4, '0')}` },
+    { label: 'Crime Type', key: 'crime_type' },
+    { label: 'Status', key: 'status' },
+    { label: 'Workflow Stage', key: 'workflow_stage' },
+    { label: 'Complainant Name', key: 'complainant_name' },
+    { label: 'Complainant Phone', key: 'complainant_phone' },
+    { label: 'Accused', key: 'accused' },
+    { label: 'Station', key: 'station_name' },
+    { label: 'Location', key: 'location' },
+    { label: 'Crime Date', key: 'crime_date' },
+    { label: 'Crime Time', key: 'crime_time' },
+    { label: 'Description', key: 'crime_description' },
+  ];
+
+  const handleDownloadAll = () => {
+    if (firs.length === 0) {
+      toast.info('No FIR records to download');
+      return;
+    }
+    downloadCSV(firs, firColumns, 'firs_data.csv');
+    toast.success(`Downloaded ${firs.length} FIR records`);
+  };
+
+  const handleDownloadOne = (fir) => {
+    const code = fir.fir_number || `FIR-${String(fir.id).padStart(4, '0')}`;
+    const safeName = code.replace(/[^a-z0-9_-]+/gi, '_');
+    downloadCSV([fir], firColumns, `${safeName}_record.csv`);
+  };
+
   return (
     <>
       <Sidebar />
@@ -130,6 +161,9 @@ const FIRManagement = () => {
         <div className="mgmt-header-actions" style={{ marginLeft: 'auto', display: 'flex', gap: 8 }}>
           <button className="mgmt-btn-back" onClick={() => navigate(-1)}>
             <i className="fas fa-arrow-left me-2"></i>Back
+          </button>
+          <button className="mgmt-btn-back" onClick={handleDownloadAll} title="Download all displayed FIRs as CSV">
+            <i className="fas fa-download me-2"></i>Download CSV
           </button>
           <button className="mgmt-btn-primary" onClick={() => setShowForm(true)}>
             <i className="fas fa-plus me-2"></i>File FIR
@@ -314,6 +348,13 @@ const FIRManagement = () => {
                       className="view"
                     >
                       <i className="fas fa-eye"></i> View
+                    </button>
+                    <button
+                      onClick={() => handleDownloadOne(fir)}
+                      className="view"
+                      title="Download FIR record"
+                    >
+                      <i className="fas fa-download"></i> Download
                     </button>
                   </div>
                 </td>
