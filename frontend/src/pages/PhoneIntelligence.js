@@ -61,9 +61,11 @@ const PhoneIntelligence = () => {
       if (res.data?.status === 'success') {
         setData(res.data.data);
       } else {
+        setData(null);
         setError(res.data?.message || 'Lookup failed');
       }
     } catch (err) {
+      setData(null);
       setError(err.response?.data?.message || 'Error looking up phone number');
     } finally {
       setLoading(false);

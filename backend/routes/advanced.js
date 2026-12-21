@@ -581,12 +581,21 @@ router.get('/suspect-history', verifyToken, requireRole('Admin', 'Police'), (req
 // ══════════════════════════════════════════════════════════════
 
 router.get('/phone-suggestions', verifyToken, requireRole('Admin', 'Police'), (req, res) => {
+  const isPolice = req.user.role === 'Police';
+  const restrictionClause = isPolice
+    ? `WHERE REGEXP_REPLACE(phone, '[^0-9]', '', 'g') NOT IN (
+         SELECT REGEXP_REPLACE(COALESCE(phone, ''), '[^0-9]', '', 'g') FROM users WHERE role IN ('Admin', 'Police') AND phone IS NOT NULL AND TRIM(phone) <> ''
+         UNION
+         SELECT REGEXP_REPLACE(COALESCE(phone, ''), '[^0-9]', '', 'g') FROM police WHERE phone IS NOT NULL AND TRIM(phone) <> ''
+       )`
+    : '';
   const sql = `
     SELECT phone, COUNT(*) AS cnt FROM (
       SELECT TRIM(COALESCE(complainant_phone, number)) AS phone FROM firs WHERE COALESCE(complainant_phone, number) IS NOT NULL AND TRIM(COALESCE(complainant_phone, number)) <> ''
       UNION ALL
       SELECT TRIM(contact) AS phone FROM criminals WHERE contact IS NOT NULL AND TRIM(contact) <> ''
     ) t
+    ${restrictionClause}
     GROUP BY phone
     ORDER BY cnt DESC, phone ASC
     LIMIT 10
@@ -608,113 +617,141 @@ router.get('/phone-intelligence', verifyToken, requireRole('Admin', 'Police'), (
   const isExact10 = digits.length >= 10;
   const pattern = isExact10 ? last10 : `%${last10}%`;
   const op = isExact10 ? '=' : 'LIKE';
+  const isPolice = req.user.role === 'Police';
 
-  const firSql = `
-    SELECT id, fir_number, crime_type, accused, COALESCE(complainant_name, name) AS complainant,
-           COALESCE(complainant_phone, number) AS phone, location, station_name,
-           latitude, longitude, status, workflow_stage, crime_date, created_at
-    FROM firs
-    WHERE REGEXP_REPLACE(COALESCE(complainant_phone, ''), '[^0-9]', '', 'g') ${op} ?
-       OR REGEXP_REPLACE(COALESCE(number, ''), '[^0-9]', '', 'g') ${op} ?
-    ORDER BY id DESC
-  `;
-  const crimSql = `
-    SELECT id, "Criminal_name" AS name, crime_type, contact, city, state, address,
-           station_name, latitude, longitude, status, crime_date
-    FROM criminals
-    WHERE REGEXP_REPLACE(COALESCE(contact, ''), '[^0-9]', '', 'g') ${op} ?
-    ORDER BY id DESC
-  `;
-  const userSql = `
-    SELECT id, username, email, phone, address, role, station_id, badge_number
-    FROM users
-    WHERE REGEXP_REPLACE(COALESCE(phone, ''), '[^0-9]', '', 'g') ${op} ?
-    ORDER BY id DESC
-  `;
+  const runLookupQueries = () => {
+    const firSql = `
+      SELECT id, fir_number, crime_type, accused, COALESCE(complainant_name, name) AS complainant,
+             COALESCE(complainant_phone, number) AS phone, location, station_name,
+             latitude, longitude, status, workflow_stage, crime_date, created_at
+      FROM firs
+      WHERE REGEXP_REPLACE(COALESCE(complainant_phone, ''), '[^0-9]', '', 'g') ${op} ?
+         OR REGEXP_REPLACE(COALESCE(number, ''), '[^0-9]', '', 'g') ${op} ?
+      ORDER BY id DESC
+    `;
+    const crimSql = `
+      SELECT id, "Criminal_name" AS name, crime_type, contact, city, state, address,
+             station_name, latitude, longitude, status, crime_date
+      FROM criminals
+      WHERE REGEXP_REPLACE(COALESCE(contact, ''), '[^0-9]', '', 'g') ${op} ?
+      ORDER BY id DESC
+    `;
+    const userSql = `
+      SELECT id, username, email, phone, address, role, station_id, badge_number
+      FROM users
+      WHERE REGEXP_REPLACE(COALESCE(phone, ''), '[^0-9]', '', 'g') ${op} ?
+      ${isPolice ? "AND role = 'User'" : ''}
+      ORDER BY id DESC
+    `;
 
-  let firs = null, criminals = null, users = null, checkins = null, failed = false;
-  const finish = () => {
-    if (failed || firs === null || criminals === null || users === null || checkins === null) return;
+    let firs = null, criminals = null, users = null, checkins = null, failed = false;
+    const finish = () => {
+      if (failed || firs === null || criminals === null || users === null || checkins === null) return;
 
-    const geoPoints = [
-      ...checkins.filter(c => c.latitude && c.longitude).map(c => ({
-        uid: `gps-${c.id}`,
-        title: `${c.username} (Live GPS)`,
-        subtitle: c.note || `${Number(c.latitude).toFixed(4)}, ${Number(c.longitude).toFixed(4)}`,
-        lat: Number(c.latitude),
-        lng: Number(c.longitude),
-        type: 'LiveGPS'
-      })),
-      ...firs.filter(f => f.latitude && f.longitude).map(f => ({
-        uid: `fir-${f.id}`,
-        title: f.fir_number || `FIR-${String(f.id).padStart(4, '0')}`,
-        subtitle: `${f.crime_type} · ${f.location || f.station_name || ''}`,
-        lat: Number(f.latitude),
-        lng: Number(f.longitude),
-        type: 'FIR'
-      })),
-      ...criminals.filter(c => c.latitude && c.longitude).map(c => ({
-        uid: `crim-${c.id}`,
-        title: c.name,
-        subtitle: `${c.crime_type} · ${c.city || c.address || ''}`,
-        lat: Number(c.latitude),
-        lng: Number(c.longitude),
-        type: 'Criminal'
-      }))
-    ];
+      const geoPoints = [
+        ...checkins.filter(c => c.latitude && c.longitude).map(c => ({
+          uid: `gps-${c.id}`,
+          title: `${c.username} (Live GPS)`,
+          subtitle: c.note || `${Number(c.latitude).toFixed(4)}, ${Number(c.longitude).toFixed(4)}`,
+          lat: Number(c.latitude),
+          lng: Number(c.longitude),
+          type: 'LiveGPS'
+        })),
+        ...firs.filter(f => f.latitude && f.longitude).map(f => ({
+          uid: `fir-${f.id}`,
+          title: f.fir_number || `FIR-${String(f.id).padStart(4, '0')}`,
+          subtitle: `${f.crime_type} · ${f.location || f.station_name || ''}`,
+          lat: Number(f.latitude),
+          lng: Number(f.longitude),
+          type: 'FIR'
+        })),
+        ...criminals.filter(c => c.latitude && c.longitude).map(c => ({
+          uid: `crim-${c.id}`,
+          title: c.name,
+          subtitle: `${c.crime_type} · ${c.city || c.address || ''}`,
+          lat: Number(c.latitude),
+          lng: Number(c.longitude),
+          type: 'Criminal'
+        }))
+      ];
 
-    const isTenDigitIndian = last10.length === 10 && /^[6-9]/.test(last10);
-    res.json({
-      status: 'success',
-      data: {
-        query: rawPhone,
-        normalized: last10,
-        meta: {
-          digits: digits.length,
-          region: isTenDigitIndian ? 'India (+91 Mobile Series)' : 'General / International',
-          validFormat: digits.length >= 10 && digits.length <= 15
-        },
-        firs,
-        criminals,
-        users,
-        checkins,
-        geoPoints
+      const isTenDigitIndian = last10.length === 10 && /^[6-9]/.test(last10);
+      res.json({
+        status: 'success',
+        data: {
+          query: rawPhone,
+          normalized: last10,
+          meta: {
+            digits: digits.length,
+            region: isTenDigitIndian ? 'India (+91 Mobile Series)' : 'General / International',
+            validFormat: digits.length >= 10 && digits.length <= 15
+          },
+          firs,
+          criminals,
+          users,
+          checkins,
+          geoPoints
+        }
+      });
+    };
+
+    req.db.all(firSql, [pattern, pattern], (e, r) => {
+      if (e && !failed) { failed = true; return res.status(500).json({ status: 'error', message: 'Database error' }); }
+      firs = r || [];
+      finish();
+    });
+    req.db.all(crimSql, [pattern], (e, r) => {
+      if (e && !failed) { failed = true; return res.status(500).json({ status: 'error', message: 'Database error' }); }
+      criminals = r || [];
+      finish();
+    });
+    req.db.all(userSql, [pattern], (e, r) => {
+      if (e && !failed) { failed = true; return res.status(500).json({ status: 'error', message: 'Database error' }); }
+      users = r || [];
+      if (users.length === 0) {
+        checkins = [];
+        return finish();
       }
+      const ids = users.map(u => u.id);
+      const placeholders = ids.map(() => '?').join(',');
+      req.db.all(
+        `SELECT id, user_id, username, role, latitude, longitude, accuracy, note, created_at
+         FROM location_checkins
+         WHERE user_id IN (${placeholders})
+         ORDER BY id DESC
+         LIMIT 10`,
+        ids,
+        (cErr, cRows) => {
+          checkins = cErr ? [] : (cRows || []);
+          finish();
+        }
+      );
     });
   };
 
-  req.db.all(firSql, [pattern, pattern], (e, r) => {
-    if (e && !failed) { failed = true; return res.status(500).json({ status: 'error', message: 'Database error' }); }
-    firs = r || [];
-    finish();
-  });
-  req.db.all(crimSql, [pattern], (e, r) => {
-    if (e && !failed) { failed = true; return res.status(500).json({ status: 'error', message: 'Database error' }); }
-    criminals = r || [];
-    finish();
-  });
-  req.db.all(userSql, [pattern], (e, r) => {
-    if (e && !failed) { failed = true; return res.status(500).json({ status: 'error', message: 'Database error' }); }
-    users = r || [];
-    if (users.length === 0) {
-      checkins = [];
-      return finish();
-    }
-    const ids = users.map(u => u.id);
-    const placeholders = ids.map(() => '?').join(',');
-    req.db.all(
-      `SELECT id, user_id, username, role, latitude, longitude, accuracy, note, created_at
-       FROM location_checkins
-       WHERE user_id IN (${placeholders})
-       ORDER BY id DESC
-       LIMIT 10`,
-      ids,
-      (cErr, cRows) => {
-        checkins = cErr ? [] : (cRows || []);
-        finish();
+  if (isPolice) {
+    const protectedSql = `
+      SELECT role FROM users
+      WHERE role IN ('Admin', 'Police')
+        AND REGEXP_REPLACE(COALESCE(phone, ''), '[^0-9]', '', 'g') ${op} ?
+      UNION ALL
+      SELECT 'Police' AS role FROM police
+      WHERE REGEXP_REPLACE(COALESCE(phone, ''), '[^0-9]', '', 'g') ${op} ?
+      LIMIT 1
+    `;
+    return req.db.get(protectedSql, [pattern, pattern], (err, row) => {
+      if (err) return res.status(500).json({ status: 'error', message: 'Database error' });
+      if (row) {
+        return res.status(403).json({
+          status: 'error',
+          message: 'Access denied: Police officers can only track citizen (User) and criminal phone numbers.'
+        });
       }
-    );
-  });
+      runLookupQueries();
+    });
+  }
+
+  runLookupQueries();
 });
 
 // ══════════════════════════════════════════════════════════════
