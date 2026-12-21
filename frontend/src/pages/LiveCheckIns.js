@@ -172,7 +172,7 @@ const LiveCheckIns = () => {
               <input
                 type="text"
                 className="lc-note-input"
-                style={{ maxWidth: 165, flex: '0 0 165px' }}
+                style={{ maxWidth: 185, flex: '0 0 185px' }}
                 placeholder="Pincode (e.g. 444601)"
                 maxLength={6}
                 value={pincode}

@@ -1177,6 +1177,22 @@
 .sidebar-nav {
   overflow-x: hidden !important;
   flex-wrap: nowrap !important;
+  flex: 1 !important;
+  min-height: 0 !important;
+  max-height: none !important;
+  padding: 4px 0 !important;
+  gap: 2px !important;
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+.sidebar-nav::-webkit-scrollbar {
+  display: none !important;
+}
+
+.sidebar-link {
+  padding: 8px 10px !important;
+  font-size: 0.88rem !important;
 }
 
 .sidebar-header {
