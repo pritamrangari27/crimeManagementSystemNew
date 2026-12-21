@@ -146,17 +146,19 @@ const PhoneIntelligence = () => {
           ) : data ? (
             <>
               <div className="bento-grid cols-4">
+                <div className="bento-card" style={{ padding: 'var(--card-pad-sm)', borderTop: '3px solid #059669' }}>
+                  <div className="bento-stat-label">User Account</div>
+                  <div className="bento-stat-value" style={{ color: '#059669', fontSize: users[0] ? '1.15rem' : undefined }}>
+                    {users[0] ? users[0].username : 'None'}
+                  </div>
+                </div>
                 <div className="bento-card" style={{ padding: 'var(--card-pad-sm)', borderTop: '3px solid #1D4ED8' }}>
                   <div className="bento-stat-label">Linked FIRs</div>
                   <div className="bento-stat-value" style={{ color: '#1D4ED8' }}>{firs.length}</div>
                 </div>
-                <div className="bento-card" style={{ padding: 'var(--card-pad-sm)', borderTop: '3px solid #DC2626' }}>
-                  <div className="bento-stat-label">Criminal Records</div>
-                  <div className="bento-stat-value" style={{ color: '#DC2626' }}>{criminals.length}</div>
-                </div>
-                <div className="bento-card" style={{ padding: 'var(--card-pad-sm)', borderTop: '3px solid #059669' }}>
-                  <div className="bento-stat-label">User Accounts</div>
-                  <div className="bento-stat-value" style={{ color: '#059669' }}>{users.length}</div>
+                <div className="bento-card" style={{ padding: 'var(--card-pad-sm)', borderTop: '3px solid #0284C7' }}>
+                  <div className="bento-stat-label">Live GPS Pins</div>
+                  <div className="bento-stat-value" style={{ color: '#0284C7' }}>{checkins.length}</div>
                 </div>
                 <div className="bento-card" style={{ padding: 'var(--card-pad-sm)', borderTop: '3px solid #D97706' }}>
                   <div className="bento-stat-label">Number Format</div>
@@ -167,34 +169,34 @@ const PhoneIntelligence = () => {
               </div>
 
               <div className="pi-main-grid">
-                {/* Left: Linked Records */}
+                {/* Left: User Details + Linked FIRs */}
                 <div className="bento-card" style={{ padding: 0, overflow: 'hidden' }}>
                   <div className="pi-card-head">
-                    <span><i className="fas fa-link me-2" style={{ color: '#1D4ED8' }}></i>Cross-Case Matches</span>
-                    <span className="pi-pill">{firs.length + criminals.length + users.length + checkins.length} total</span>
+                    <span><i className="fas fa-user-check me-2" style={{ color: '#1D4ED8' }}></i>User Details &amp; Linked FIRs</span>
+                    <span className="pi-pill">{users.length + firs.length + checkins.length} total</span>
                   </div>
                   <div className="pi-list">
-                    {firs.length === 0 && criminals.length === 0 && users.length === 0 && checkins.length === 0 ? (
+                    {firs.length === 0 && users.length === 0 && checkins.length === 0 ? (
                       <div className="text-center py-4" style={{ color: '#64748B', fontSize: '0.85rem' }}>
-                        No records matched "{data.query}".
+                        No user or FIRs matched "{data.query}".
                       </div>
                     ) : (
                       <>
+                        {users.map((u) => (
+                          <div key={`user-${u.id}`} className="pi-row" style={{ borderLeft: '3px solid #1D4ED8', background: '#EFF6FF' }}>
+                            <span className="pi-tag pi-tag-user">{u.role}</span>
+                            <div className="pi-row-info">
+                              <strong>{u.username} ({u.email})</strong>
+                              <span>Phone: {u.phone}{u.address ? ` · Area: ${u.address}` : ''}{u.badge_number ? ` · Badge: ${u.badge_number}` : ''}</span>
+                            </div>
+                          </div>
+                        ))}
                         {checkins.map((lc) => (
                           <div key={`gps-${lc.id}`} className="pi-row" style={{ borderLeft: '3px solid #059669', background: '#F0FDF4' }}>
                             <span className="pi-tag" style={{ background: '#DCFCE7', color: '#059669' }}>GPS</span>
                             <div className="pi-row-info">
                               <strong>{lc.username} ({lc.role}) · Live Location</strong>
                               <span>{lc.note || `${Number(lc.latitude).toFixed(4)}, ${Number(lc.longitude).toFixed(4)}`} · {new Date(lc.created_at).toLocaleString()}</span>
-                            </div>
-                          </div>
-                        ))}
-                        {users.map((u) => (
-                          <div key={`user-${u.id}`} className="pi-row">
-                            <span className="pi-tag pi-tag-user">{u.role}</span>
-                            <div className="pi-row-info">
-                              <strong>{u.username} ({u.email})</strong>
-                              <span>Phone: {u.phone}{u.address ? ` · Area: ${u.address}` : ''}{u.badge_number ? ` · Badge: ${u.badge_number}` : ''}</span>
                             </div>
                           </div>
                         ))}
@@ -206,16 +208,6 @@ const PhoneIntelligence = () => {
                               <span>Accused: {f.accused || '—'} · {f.location || f.station_name || 'N/A'}</span>
                             </div>
                             <span className="pi-status">{f.workflow_stage || f.status}</span>
-                          </div>
-                        ))}
-                        {criminals.map((c) => (
-                          <div key={`crim-${c.id}`} className="pi-row">
-                            <span className="pi-tag pi-tag-crim">CRIM</span>
-                            <div className="pi-row-info">
-                              <strong>{c.name} · {c.crime_type}</strong>
-                              <span>{c.city || c.address || c.station_name || 'N/A'} · Contact: {c.contact}</span>
-                            </div>
-                            <span className="pi-status">{c.status}</span>
                           </div>
                         ))}
                       </>

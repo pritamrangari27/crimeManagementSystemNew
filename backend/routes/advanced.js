@@ -605,28 +605,30 @@ router.get('/phone-intelligence', verifyToken, requireRole('Admin', 'Police'), (
   }
 
   const last10 = digits.length > 10 ? digits.slice(-10) : digits;
-  const pattern = `%${last10}%`;
+  const isExact10 = digits.length >= 10;
+  const pattern = isExact10 ? last10 : `%${last10}%`;
+  const op = isExact10 ? '=' : 'LIKE';
 
   const firSql = `
     SELECT id, fir_number, crime_type, accused, COALESCE(complainant_name, name) AS complainant,
            COALESCE(complainant_phone, number) AS phone, location, station_name,
            latitude, longitude, status, workflow_stage, crime_date, created_at
     FROM firs
-    WHERE REGEXP_REPLACE(COALESCE(complainant_phone, ''), '[^0-9]', '', 'g') LIKE ?
-       OR REGEXP_REPLACE(COALESCE(number, ''), '[^0-9]', '', 'g') LIKE ?
+    WHERE REGEXP_REPLACE(COALESCE(complainant_phone, ''), '[^0-9]', '', 'g') ${op} ?
+       OR REGEXP_REPLACE(COALESCE(number, ''), '[^0-9]', '', 'g') ${op} ?
     ORDER BY id DESC
   `;
   const crimSql = `
     SELECT id, "Criminal_name" AS name, crime_type, contact, city, state, address,
            station_name, latitude, longitude, status, crime_date
     FROM criminals
-    WHERE REGEXP_REPLACE(COALESCE(contact, ''), '[^0-9]', '', 'g') LIKE ?
+    WHERE REGEXP_REPLACE(COALESCE(contact, ''), '[^0-9]', '', 'g') ${op} ?
     ORDER BY id DESC
   `;
   const userSql = `
     SELECT id, username, email, phone, address, role, station_id, badge_number
     FROM users
-    WHERE REGEXP_REPLACE(COALESCE(phone, ''), '[^0-9]', '', 'g') LIKE ?
+    WHERE REGEXP_REPLACE(COALESCE(phone, ''), '[^0-9]', '', 'g') ${op} ?
     ORDER BY id DESC
   `;
 
