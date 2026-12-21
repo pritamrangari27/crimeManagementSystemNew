@@ -111,7 +111,9 @@ const NotificationBell = () => {
           <div className="notification-dropdown-header">
             <span>Notifications {unreadCount > 0 && <Badge bg="danger" style={{ fontSize: '0.65rem', marginLeft: 4 }}>{unreadCount} new</Badge>}</span>
             {unreadCount > 0 && (
-              <button className="mark-all-read-btn" onClick={handleMarkAllRead}>Mark all read</button>
+              <button className="mark-all-read-btn" onClick={handleMarkAllRead}>
+                <i className="fas fa-check-double me-1"></i>Mark all read
+              </button>
             )}
           </div>
           <div className="notification-list">
@@ -222,7 +224,7 @@ const NotificationBell = () => {
             </Button>
           )}
           <Button variant="outline-secondary" size="sm" onClick={() => setSelectedNotif(null)} style={{ borderRadius: 8, fontWeight: 600 }}>
-            Close
+            <i className="fas fa-times me-1"></i>Close
           </Button>
         </Modal.Footer>
       </Modal>

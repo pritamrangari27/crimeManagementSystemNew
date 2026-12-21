@@ -276,10 +276,10 @@ const StationsManagement = () => {
         </Modal.Body>
         <Modal.Footer style={{ display: 'flex', justifyContent: 'flex-end', gap: '8px' }}>
           <Button variant="secondary" onClick={() => setShowForm(false)}>
-            Close
+            <i className="fas fa-times me-1"></i>Close
           </Button>
           <Button style={{ backgroundColor: '#10b981', borderColor: '#10b981', fontWeight: '600' }} onClick={(e) => handleAddStation(e)}>
-            Add Station
+            <i className="fas fa-plus-circle me-1"></i>Add Station
           </Button>
         </Modal.Footer>
       </Modal>

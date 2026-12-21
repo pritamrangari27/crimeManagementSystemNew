@@ -319,10 +319,10 @@ const CriminalsManagement = () => {
         </Modal.Body>
         <Modal.Footer>
           <Button variant="secondary" onClick={() => setShowForm(false)}>
-            Close
+            <i className="fas fa-times me-1"></i>Close
           </Button>
           <Button style={{ backgroundColor: '#10b981', borderColor: '#10b981', fontWeight: '600' }} onClick={(e) => handleAddCriminal(e)}>
-            Add Criminal
+            <i className="fas fa-plus-circle me-1"></i>Add Criminal
           </Button>
         </Modal.Footer>
       </Modal>

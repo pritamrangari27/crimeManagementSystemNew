@@ -153,7 +153,7 @@ const CaseWorkflow = () => {
               onClick={() => setFilterStage('All')}
               style={filterStage === 'All' ? { background: '#1D4ED8', borderColor: '#1D4ED8', color: '#FFFFFF' } : {}}
             >
-              All <span className="cw-pill-count">{firs.length}</span>
+              <i className="fas fa-layer-group"></i> All <span className="cw-pill-count">{firs.length}</span>
             </button>
             {STAGES.map((stage, i) => {
               const count = firs.filter(f => (f.workflow_stage || 'FIR Filed') === stage).length;
@@ -222,10 +222,10 @@ const CaseWorkflow = () => {
                         <td style={{ textAlign: 'center' }}>
                           <div className="mgmt-actions">
                             <button className="view" onClick={() => viewTimeline(fir)} title="View Timeline">
-                              <i className="fas fa-timeline"></i>
+                              <i className="fas fa-history"></i> Timeline
                             </button>
                             <button className="view" onClick={() => viewFIRDetails(fir)} title="View Details">
-                              <i className="fas fa-eye"></i>
+                              <i className="fas fa-eye"></i> View
                             </button>
                           </div>
                         </td>

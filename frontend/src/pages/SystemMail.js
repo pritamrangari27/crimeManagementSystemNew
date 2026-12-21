@@ -235,17 +235,19 @@ const SystemMail = () => {
                     className={`sm-tab ${activeTab === 'inbox' ? 'is-active' : ''}`}
                     onClick={() => { setActiveTab('inbox'); setSelectedMail(null); }}
                   >
-                    Inbox ({inbox.length}){unreadCount > 0 ? ` · ${unreadCount} new` : ''}
+                    <i className="fas fa-inbox me-1"></i>Inbox ({inbox.length}){unreadCount > 0 ? ` · ${unreadCount} new` : ''}
                   </button>
                   <button
                     type="button"
                     className={`sm-tab ${activeTab === 'sent' ? 'is-active' : ''}`}
                     onClick={() => { setActiveTab('sent'); setSelectedMail(null); }}
                   >
-                    Sent ({sent.length})
+                    <i className="fas fa-paper-plane me-1"></i>Sent ({sent.length})
                   </button>
                 </div>
-                <button type="button" className="sm-refresh" onClick={loadMailData}>Refresh</button>
+                <button type="button" className="sm-refresh" onClick={loadMailData}>
+                  <i className="fas fa-sync-alt me-1"></i>Refresh
+                </button>
               </div>
 
               {loading ? (
