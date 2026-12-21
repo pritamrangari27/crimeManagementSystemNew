@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Container, Button, Spinner, Alert, Card, Badge, Form, Row, Col } from 'react-bootstrap';
+import { Container, Spinner, Alert, Badge, Form } from 'react-bootstrap';
 import { getCurrentUser, getUserRole, updateAuthUser } from '../utils/authService';
 import { authAPI } from '../api/client';
 import Sidebar from '../components/Sidebar';
@@ -59,201 +59,479 @@ const AdminProfile = () => {
     return <div className="text-center py-5">Verifying authentication...</div>;
   }
 
-  const infoItemStyle = {
-    display: 'flex', alignItems: 'center', gap: '12px',
-    padding: '10px 14px', borderRadius: '10px',
-    background: '#f8fafc', border: '1px solid #e2e8f0',
-    transition: 'all 0.25s ease',
-  };
-  const iconCircleStyle = (color) => ({
-    width: 34, height: 34, borderRadius: '50%',
-    background: `${color}15`, display: 'flex',
-    alignItems: 'center', justifyContent: 'center',
-    flexShrink: 0, color, fontSize: '0.85rem',
-  });
+  const adminFields = [
+    { label: 'Username', value: user.username, icon: 'fas fa-user', color: '#1D4ED8' },
+    { label: 'Email Address', value: user.email, icon: 'fas fa-envelope', color: '#0284C7' },
+    { label: 'Phone Number', value: user.phone || 'Not provided', muted: !user.phone, icon: 'fas fa-phone', color: '#059669' },
+    { label: 'Department', value: user.department || 'Not specified', muted: !user.department, icon: 'fas fa-building', color: '#D97706' },
+  ];
+
+  const accountFields = [
+    { label: 'Account Role', value: 'Administrator', icon: 'fas fa-crown' },
+    { label: 'Status', value: 'Active & Verified', icon: 'fas fa-shield-alt', badge: true },
+    { label: 'Member Since', value: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' }), icon: 'fas fa-calendar-check' },
+  ];
+
+  const permissions = ['Manage Criminals', 'Manage Police', 'Manage Stations', 'FIR Management', 'View Analytics'];
 
   return (
     <>
       <Sidebar />
       <div className="with-sidebar">
-      <Container fluid className="mgmt-container" style={{ background: '#ffffff' }}>
-        {/* ── Page header ── */}
-        <div className="d-flex justify-content-between align-items-center mb-3 gap-2 flex-wrap"
-          style={{ animation: 'fadeIn 0.35s cubic-bezier(.4,0,.2,1) both' }}>
-          <div>
-            <h2 className="fw-bold mb-0" style={{ color: '#1a1a1a', fontSize: '1.3rem' }}>
-              <i className="fas fa-user-shield me-2" style={{ color: '#0ea5e9' }}></i>Admin Profile
-            </h2>
-            <p className="text-muted mb-0" style={{ fontSize: '0.8rem' }}>Manage your administrator account and settings</p>
+        <Container fluid className="mgmt-container up-page">
+          {/* ── Page Header ── */}
+          <div className="dash-header up-header">
+            <div>
+              <h2><i className="fas fa-user-shield me-2" style={{ color: '#1D4ED8' }}></i>Admin Profile</h2>
+              <p>Manage your administrator account, department details, and security settings.</p>
+            </div>
+            <button type="button" className="up-btn up-btn-ghost" onClick={() => navigate(-1)}>
+              <i className="fas fa-arrow-left"></i> Back
+            </button>
           </div>
-          <div className="d-flex gap-2">
-            <Button variant="outline-secondary" size="sm" onClick={() => navigate(-1)} className="fw-bold">
-              <i className="fas fa-arrow-left me-1"></i>Back
-            </Button>
-          </div>
-        </div>
 
-        {/* ── Alerts ── */}
-        {error && <Alert variant="danger" dismissible onClose={() => setError('')} className="py-2 mb-2" style={{ fontSize: '0.85rem', animation: 'fadeInDown 0.3s ease both' }}>{error}</Alert>}
-        {success && <Alert variant="success" dismissible onClose={() => setSuccess('')} className="py-2 mb-2" style={{ fontSize: '0.85rem', animation: 'fadeInDown 0.3s ease both' }}>{success}</Alert>}
+          {/* ── Alerts ── */}
+          {error && (
+            <Alert variant="danger" dismissible onClose={() => setError('')} className="py-2 mb-0" style={{ fontSize: '0.85rem' }}>
+              {error}
+            </Alert>
+          )}
+          {success && (
+            <Alert variant="success" dismissible onClose={() => setSuccess('')} className="py-2 mb-0" style={{ fontSize: '0.85rem' }}>
+              {success}
+            </Alert>
+          )}
 
-        {/* ── Unified profile card ── */}
-        <Card className="border-0 overflow-hidden" style={{ borderRadius: '16px', boxShadow: '0 4px 24px rgba(14,165,233,0.10)', animation: 'fadeInUp 0.45s cubic-bezier(.4,0,.2,1) both' }}>
-          {/* ── Gradient banner + avatar ── */}
-          <div style={{ background: 'linear-gradient(135deg, #0ea5e9 0%, #0284c7 50%, #0369a1 100%)', padding: '28px 28px 48px', position: 'relative' }}>
-            <div style={{ position: 'absolute', top: -30, right: -30, width: 120, height: 120, borderRadius: '50%', background: 'rgba(255,255,255,0.06)' }} />
-            <div style={{ position: 'absolute', bottom: -20, left: '40%', width: 80, height: 80, borderRadius: '50%', background: 'rgba(255,255,255,0.04)' }} />
-            <div className="d-flex align-items-center gap-3 position-relative" style={{ zIndex: 1 }}>
-              <div style={{ width: 72, height: 72, borderRadius: '50%', background: 'rgba(255,255,255,0.18)', border: '3px solid rgba(255,255,255,0.6)', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.6rem', fontWeight: 700, color: '#fff', flexShrink: 0, animation: 'scaleIn 0.5s cubic-bezier(.34,1.56,.64,1) 0.15s both' }}>
-                {getInitials()}
+          {/* ── 2-Column Profile Layout ── */}
+          <div className="up-grid">
+            {/* Left Column: Identity Card */}
+            <div className="up-card up-identity-card">
+              <div className="up-identity-banner">
+                <div className="up-avatar">{getInitials()}</div>
+                <div className="up-identity-meta">
+                  <h3>{user.username}</h3>
+                  <p><i className="fas fa-envelope me-1"></i>{user.email}</p>
+                  <div className="up-badges">
+                    <Badge pill className="up-badge-role">
+                      <i className="fas fa-crown me-1"></i>Administrator
+                    </Badge>
+                    <Badge pill bg="success" className="up-badge-status">
+                      <i className="fas fa-check-circle me-1"></i>Active
+                    </Badge>
+                  </div>
+                </div>
               </div>
-              <div className="text-white">
-                <h4 className="fw-bold mb-1" style={{ fontSize: '1.2rem', letterSpacing: '-0.3px' }}>{user?.username}</h4>
-                <span style={{ opacity: 0.85, fontSize: '0.82rem' }}><i className="fas fa-envelope me-1"></i> {user?.email}</span>
-                <div className="d-flex gap-2 mt-2 flex-wrap">
-                  <Badge pill style={{ background: 'rgba(255,255,255,0.2)', fontSize: '0.72rem', padding: '5px 10px' }}>
-                    <i className="fas fa-crown me-1"></i> Administrator
-                  </Badge>
-                  <Badge pill bg="success" style={{ fontSize: '0.72rem', padding: '5px 10px' }}>
-                    <i className="fas fa-check-circle me-1"></i> Active
-                  </Badge>
+
+              <div className="up-identity-body">
+                <div className="up-account-list">
+                  {accountFields.map((item, idx) => (
+                    <div key={idx} className="up-account-row">
+                      <span className="up-account-label">
+                        <i className={`${item.icon} me-2`}></i>{item.label}
+                      </span>
+                      <span className={`up-account-val ${item.badge ? 'is-active' : ''}`}>
+                        {item.value}
+                      </span>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="up-actions">
+                  <button
+                    type="button"
+                    className="up-btn up-btn-primary"
+                    onClick={() => setIsEditing(true)}
+                  >
+                    <i className="fas fa-edit"></i> Edit Profile
+                  </button>
+                  <button
+                    type="button"
+                    className="up-btn up-btn-outline"
+                    onClick={() => navigate('/change-password')}
+                  >
+                    <i className="fas fa-key"></i> Change Password
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            {/* Right Column: Admin Details & Permissions */}
+            <div className="up-right-col">
+              <div className="up-card">
+                <div className="up-card-head">
+                  <h4>
+                    <i className="fas fa-address-card me-2" style={{ color: '#1D4ED8' }}></i>
+                    {isEditing ? 'Edit Administrator Details' : 'Administrator Information'}
+                  </h4>
+                  {!isEditing && (
+                    <button type="button" className="up-inline-link" onClick={() => setIsEditing(true)}>
+                      Update Details
+                    </button>
+                  )}
+                </div>
+
+                {isEditing ? (
+                  <Form onSubmit={handleSubmit} className="up-edit-form">
+                    <div className="up-details-grid">
+                      <Form.Group>
+                        <Form.Label className="up-form-label">Username</Form.Label>
+                        <Form.Control type="text" name="username" value={formData.username} onChange={handleChange} required className="up-form-input" />
+                      </Form.Group>
+                      <Form.Group>
+                        <Form.Label className="up-form-label">Email Address</Form.Label>
+                        <Form.Control type="email" name="email" value={formData.email} onChange={handleChange} required className="up-form-input" />
+                      </Form.Group>
+                      <Form.Group>
+                        <Form.Label className="up-form-label">Phone Number</Form.Label>
+                        <Form.Control type="tel" name="phone" value={formData.phone} onChange={handleChange} placeholder="Enter phone number" className="up-form-input" />
+                      </Form.Group>
+                      <Form.Group>
+                        <Form.Label className="up-form-label">Department</Form.Label>
+                        <Form.Control type="text" name="department" value={formData.department} onChange={handleChange} placeholder="e.g., Crime Management Division" className="up-form-input" />
+                      </Form.Group>
+                    </div>
+                    <div className="up-edit-actions">
+                      <button
+                        type="button"
+                        className="up-btn up-btn-ghost"
+                        onClick={() => {
+                          setIsEditing(false);
+                          setFormData({
+                            username: user?.username || '',
+                            email: user?.email || '',
+                            phone: user?.phone || '',
+                            department: user?.department || ''
+                          });
+                        }}
+                      >
+                        Cancel
+                      </button>
+                      <button type="submit" disabled={loading} className="up-btn up-btn-primary">
+                        {loading ? <><Spinner animation="border" size="sm" /> Saving...</> : <><i className="fas fa-save"></i> Save Changes</>}
+                      </button>
+                    </div>
+                  </Form>
+                ) : (
+                  <div className="up-details-grid">
+                    {adminFields.map((item, i) => (
+                      <div key={i} className="up-detail-box">
+                        <div className="up-detail-icon" style={{ background: `${item.color}15`, color: item.color }}>
+                          <i className={item.icon}></i>
+                        </div>
+                        <div className="up-detail-content">
+                          <span className="up-detail-label">{item.label}</span>
+                          <span className={`up-detail-value ${item.muted ? 'is-muted' : ''}`}>
+                            {item.value}
+                          </span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              <div className="up-card">
+                <div className="up-card-head">
+                  <h4><i className="fas fa-lock-open me-2" style={{ color: '#059669' }}></i>System Permissions</h4>
+                </div>
+                <div className="up-perms-wrap">
+                  {permissions.map((perm, i) => (
+                    <span key={i} className="up-perm-pill">
+                      <i className="fas fa-check-circle me-1"></i>{perm}
+                    </span>
+                  ))}
                 </div>
               </div>
             </div>
           </div>
 
-          {/* ── Card body ── */}
-          <Card.Body className="p-0" style={{ marginTop: '-20px', position: 'relative', zIndex: 2 }}>
-            <div style={{ background: '#fff', borderRadius: '16px 16px 0 0', padding: '24px 28px 20px' }}>
-              {isEditing ? (
-                <Form onSubmit={handleSubmit}>
-                  <Row className="g-3">
-                    <Col md={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold small mb-1"><i className="fas fa-user me-1" style={{ color: '#0ea5e9' }}></i> Username</Form.Label>
-                        <Form.Control size="sm" type="text" name="username" value={formData.username} onChange={handleChange} required style={{ borderRadius: 8, border: '1.5px solid #e2e8f0' }} />
-                      </Form.Group>
-                    </Col>
-                    <Col md={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold small mb-1"><i className="fas fa-envelope me-1" style={{ color: '#0ea5e9' }}></i> Email</Form.Label>
-                        <Form.Control size="sm" type="email" name="email" value={formData.email} onChange={handleChange} required style={{ borderRadius: 8, border: '1.5px solid #e2e8f0' }} />
-                      </Form.Group>
-                    </Col>
-                    <Col md={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold small mb-1"><i className="fas fa-phone me-1" style={{ color: '#0ea5e9' }}></i> Phone</Form.Label>
-                        <Form.Control size="sm" type="tel" name="phone" value={formData.phone} onChange={handleChange} placeholder="Enter phone number" style={{ borderRadius: 8, border: '1.5px solid #e2e8f0' }} />
-                      </Form.Group>
-                    </Col>
-                    <Col md={6}>
-                      <Form.Group>
-                        <Form.Label className="fw-semibold small mb-1"><i className="fas fa-building me-1" style={{ color: '#0ea5e9' }}></i> Department</Form.Label>
-                        <Form.Control size="sm" type="text" name="department" value={formData.department} onChange={handleChange} placeholder="e.g., Crime Management Division" style={{ borderRadius: 8, border: '1.5px solid #e2e8f0' }} />
-                      </Form.Group>
-                    </Col>
-                  </Row>
-                  <div className="d-flex gap-2 mt-3 pt-2" style={{ borderTop: '1px solid #f1f5f9' }}>
-                    <Button size="sm" type="submit" disabled={loading} className="fw-bold px-3" style={{ background: '#0ea5e9', border: 'none', borderRadius: 8 }}>
-                      {loading ? <><Spinner animation="border" size="sm" className="me-1" /> Saving...</> : <><i className="fas fa-save me-1"></i> Save Changes</>}
-                    </Button>
-                    <Button size="sm" variant="outline-secondary" className="fw-bold px-3" style={{ borderRadius: 8 }}
-                      onClick={() => { setIsEditing(false); setFormData({ username: user?.username || '', email: user?.email || '', phone: user?.phone || '', department: user?.department || '' }); }}>
-                      <i className="fas fa-times me-1"></i> Cancel
-                    </Button>
-                  </div>
-                </Form>
-              ) : (
-                <>
-                  {/* Info grid */}
-                  <div className="admin-profile-grid" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(240px, 1fr))', gap: '10px' }}>
-                    {[
-                      { label: 'Username', value: user.username, icon: 'fas fa-user', color: '#0ea5e9', mobileShow: true },
-                      { label: 'Email', value: user.email, icon: 'fas fa-envelope', color: '#0ea5e9', mobileShow: false },
-                      { label: 'Phone', value: user.phone || <span style={{ color: '#94a3b8' }}>Not provided</span>, icon: 'fas fa-phone', color: '#10b981', mobileShow: true },
-                      { label: 'Department', value: user.department || <span style={{ color: '#94a3b8' }}>Not specified</span>, icon: 'fas fa-building', color: '#f59e0b', mobileShow: true },
-                      { label: 'Role', value: <Badge bg="danger" style={{ fontSize: '0.72rem', padding: '3px 8px' }}><i className="fas fa-crown me-1"></i>Administrator</Badge>, icon: 'fas fa-shield-alt', color: '#ef4444', mobileShow: false },
-                      { label: 'Status', value: <Badge bg="success" style={{ fontSize: '0.72rem', padding: '3px 8px' }}><i className="fas fa-check-circle me-1"></i>Active</Badge>, icon: 'fas fa-heartbeat', color: '#10b981', mobileShow: false },
-                      { label: 'Member Since', value: new Date().toLocaleDateString('en-US', { year: 'numeric', month: 'long', day: 'numeric' }), icon: 'fas fa-calendar-check', color: '#f59e0b', mobileShow: true },
-                    ].map((item, i) => (
-                      <div key={i} style={{ ...infoItemStyle, animation: `fadeInUp 0.4s cubic-bezier(.4,0,.2,1) ${0.05 + i * 0.06}s both` }} className={`profile-info-item ${item.mobileShow ? '' : 'hide-mobile'}`}>
-                        <div style={iconCircleStyle(item.color)}><i className={item.icon}></i></div>
-                        <div>
-                          <div style={{ fontSize: '0.68rem', color: '#94a3b8', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.5px' }}>{item.label}</div>
-                          <div style={{ fontSize: '0.88rem', fontWeight: 600, color: '#1e293b' }}>{item.value}</div>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Permissions row */}
-                  <div className="permissions-row" style={{ marginTop: 16, padding: '12px 14px', borderRadius: '10px', background: '#f0fdf4', border: '1px solid #d1fae5' }}>
-                    <div style={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', color: '#059669', letterSpacing: '0.5px', marginBottom: 8 }}>
-                      <i className="fas fa-lock-open me-1"></i> Permissions
-                    </div>
-                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
-                      {['Manage Criminals', 'Manage Police', 'Manage Stations', 'FIR Management', 'View Analytics'].map((p, i) => (
-                        <span key={i} style={{ background: '#dcfce7', color: '#166534', borderRadius: 20, padding: '3px 10px', fontSize: '0.72rem', fontWeight: 600 }}>
-                          <i className="fas fa-check me-1"></i>{p}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Action buttons */}
-                  <div className="admin-profile-buttons d-flex gap-2 flex-wrap mt-3 pt-3" style={{ borderTop: '1px solid #f1f5f9' }}>
-                    <Button size="sm" className="fw-bold px-3" onClick={() => setIsEditing(true)}
-                      style={{ background: 'linear-gradient(135deg, #0ea5e9, #0284c7)', border: 'none', borderRadius: 8, fontSize: '0.82rem' }}>
-                      <i className="fas fa-edit me-1"></i> Edit Profile
-                    </Button>
-                    <Button size="sm" className="fw-bold px-3" onClick={() => navigate('/change-password')}
-                      style={{ background: 'linear-gradient(135deg, #ef4444, #dc2626)', border: 'none', borderRadius: 8, fontSize: '0.82rem' }}>
-                      <i className="fas fa-key me-1"></i> Change Password
-                    </Button>
-                  </div>
-                </>
-              )}
-            </div>
-          </Card.Body>
-        </Card>
-
-        <style>{`
-          .profile-info-item:hover {
-            transform: translateY(-2px);
-            box-shadow: 0 4px 12px rgba(14,165,233,0.10);
-            border-color: #0ea5e9 !important;
-          }
-
-          @media (max-width: 575px) {
-            .admin-profile-grid {
-              display: grid !important;
-              grid-template-columns: repeat(2, 1fr) !important;
-              gap: 8px !important;
+          <style>{`
+            .up-page .up-btn {
+              display: inline-flex;
+              align-items: center;
+              justify-content: center;
+              gap: 6px;
+              width: auto !important;
+              padding: 8px 14px;
+              border-radius: 8px;
+              font-size: 0.84rem;
+              font-weight: 600;
+              text-transform: none !important;
+              cursor: pointer;
+              border: 1.5px solid transparent;
+              transition: all 0.2s ease;
+              white-space: nowrap;
             }
-
-            .admin-profile-grid .hide-mobile {
-              display: none !important;
+            .up-page .up-btn-primary {
+              background: #1D4ED8;
+              color: #FFFFFF;
             }
-
-            .permissions-row {
-              display: none !important;
+            .up-page .up-btn-primary:hover:not(:disabled) {
+              background: #1E40AF;
             }
-
-            .admin-profile-buttons {
-              display: flex !important;
-              flex-direction: column !important;
-              gap: 8px !important;
+            .up-page .up-btn-outline {
+              background: #FFFFFF;
+              color: #0F172A;
+              border-color: #CBD5E1;
             }
-
-            .admin-profile-buttons button {
+            .up-page .up-btn-outline:hover {
+              border-color: #1D4ED8;
+              color: #1D4ED8;
+              background: #EFF6FF;
+            }
+            .up-page .up-btn-ghost {
+              background: #F8FAFC;
+              color: #1E293B;
+              border-color: #CBD5E1;
+            }
+            .up-page .up-btn-ghost:hover {
+              background: #E2E8F0;
+            }
+            .up-actions .up-btn {
               flex: 1;
-              width: 100% !important;
-              font-size: 0.75rem !important;
-              padding: 8px 10px !important;
             }
-          }
-        `}</style>
-      </Container>
+            .up-grid {
+              display: grid;
+              grid-template-columns: 360px 1fr;
+              gap: 16px;
+              align-items: start;
+            }
+            .up-right-col {
+              display: flex;
+              flex-direction: column;
+              gap: 16px;
+            }
+            .up-card {
+              background: #FFFFFF;
+              border: 1.5px solid #CBD5E1;
+              border-radius: 14px;
+              box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+              overflow: hidden;
+            }
+            .up-identity-banner {
+              background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 100%);
+              padding: 24px 20px;
+              display: flex;
+              align-items: center;
+              gap: 16px;
+              border-bottom: 1.5px solid #1E293B;
+            }
+            .up-avatar {
+              width: 64px;
+              height: 64px;
+              border-radius: 50%;
+              background: rgba(255, 255, 255, 0.14);
+              border: 2.5px solid rgba(147, 197, 253, 0.7);
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-size: 1.35rem;
+              font-weight: 800;
+              color: #FFFFFF;
+              flex-shrink: 0;
+            }
+            .up-identity-meta h3 {
+              margin: 0 0 2px;
+              font-size: 1.15rem;
+              font-weight: 700;
+              color: #FFFFFF;
+            }
+            .up-identity-meta p {
+              margin: 0 0 8px;
+              font-size: 0.82rem;
+              color: #CBD5E1;
+              word-break: break-all;
+            }
+            .up-badges {
+              display: flex;
+              gap: 6px;
+              flex-wrap: wrap;
+            }
+            .up-badge-role {
+              background: rgba(59, 130, 246, 0.25) !important;
+              border: 1px solid rgba(147, 197, 253, 0.4);
+              color: #DBEAFE !important;
+              font-size: 0.72rem;
+              padding: 4px 10px;
+            }
+            .up-badge-status {
+              font-size: 0.72rem;
+              padding: 4px 10px;
+            }
+            .up-identity-body {
+              padding: 18px 20px;
+            }
+            .up-account-list {
+              display: flex;
+              flex-direction: column;
+              gap: 10px;
+              margin-bottom: 18px;
+            }
+            .up-account-row {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              gap: 8px;
+              padding: 9px 12px;
+              background: #F8FAFC;
+              border: 1px solid #E2E8F0;
+              border-radius: 8px;
+              font-size: 0.82rem;
+            }
+            .up-account-label {
+              color: #475569;
+              font-weight: 600;
+            }
+            .up-account-val {
+              color: #0F172A;
+              font-weight: 700;
+              text-align: right;
+            }
+            .up-account-val.is-active {
+              color: #059669;
+            }
+            .up-actions {
+              display: flex;
+              gap: 10px;
+              flex-wrap: wrap;
+            }
+            .up-card-head {
+              display: flex;
+              justify-content: space-between;
+              align-items: center;
+              padding: 14px 20px;
+              background: #F8FAFC;
+              border-bottom: 1.5px solid #CBD5E1;
+            }
+            .up-card-head h4 {
+              margin: 0;
+              font-size: 0.95rem;
+              font-weight: 700;
+              color: #0F172A;
+            }
+            .up-inline-link {
+              background: none;
+              border: none;
+              color: #1D4ED8;
+              font-size: 0.82rem;
+              font-weight: 600;
+              cursor: pointer;
+              padding: 0;
+              width: auto !important;
+            }
+            .up-inline-link:hover {
+              text-decoration: underline;
+            }
+            .up-details-grid {
+              display: grid;
+              grid-template-columns: repeat(2, 1fr);
+              gap: 12px;
+              padding: 18px 20px;
+            }
+            .up-detail-box {
+              display: flex;
+              align-items: center;
+              gap: 12px;
+              padding: 12px 14px;
+              background: #F8FAFC;
+              border: 1.5px solid #E2E8F0;
+              border-radius: 10px;
+              transition: border-color 0.2s ease, background-color 0.2s ease;
+            }
+            .up-detail-box:hover {
+              border-color: #93C5FD;
+              background: #FFFFFF;
+            }
+            .up-detail-icon {
+              width: 38px;
+              height: 38px;
+              border-radius: 10px;
+              display: flex;
+              align-items: center;
+              justify-content: center;
+              font-size: 0.95rem;
+              flex-shrink: 0;
+            }
+            .up-detail-content {
+              display: flex;
+              flex-direction: column;
+              min-width: 0;
+            }
+            .up-detail-label {
+              font-size: 0.7rem;
+              font-weight: 700;
+              text-transform: uppercase;
+              letter-spacing: 0.05em;
+              color: #64748B;
+              margin-bottom: 2px;
+            }
+            .up-detail-value {
+              font-size: 0.9rem;
+              font-weight: 600;
+              color: #0F172A;
+              word-break: break-word;
+            }
+            .up-detail-value.is-muted {
+              color: #94A3B8;
+              font-weight: 500;
+            }
+            .up-form-label {
+              font-size: 0.75rem;
+              font-weight: 700;
+              text-transform: uppercase;
+              letter-spacing: 0.04em;
+              color: #334155;
+              margin-bottom: 4px;
+            }
+            .up-form-input {
+              background: #F8FAFC !important;
+              border: 1.5px solid #CBD5E1 !important;
+              border-radius: 8px !important;
+              font-size: 0.88rem !important;
+              padding: 8px 12px !important;
+            }
+            .up-edit-actions {
+              display: flex;
+              justify-content: flex-end;
+              gap: 10px;
+              padding: 12px 20px 18px;
+              border-top: 1px solid #E2E8F0;
+            }
+            .up-perms-wrap {
+              display: flex;
+              flex-wrap: wrap;
+              gap: 8px;
+              padding: 16px 20px;
+            }
+            .up-perm-pill {
+              display: inline-flex;
+              align-items: center;
+              padding: 6px 12px;
+              border-radius: 999px;
+              background: #ECFDF5;
+              border: 1px solid #A7F3D0;
+              color: #065F46;
+              font-size: 0.78rem;
+              font-weight: 600;
+            }
+            @media (max-width: 992px) {
+              .up-grid {
+                grid-template-columns: 1fr;
+              }
+            }
+            @media (max-width: 600px) {
+              .up-details-grid {
+                grid-template-columns: 1fr;
+              }
+              .up-actions {
+                flex-direction: column;
+              }
+              .up-page .up-actions .up-btn {
+                width: 100% !important;
+              }
+            }
+          `}</style>
+        </Container>
       </div>
     </>
   );
