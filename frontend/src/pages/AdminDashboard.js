@@ -113,6 +113,9 @@ const AdminDashboard = () => {
                 </p>
               </div>
               <div className="ad-header-actions">
+                <button type="button" className="ad-btn ad-btn-ghost" onClick={() => navigate('/admin/mail')}>
+                  <i className="fas fa-envelope"></i> System Mail
+                </button>
                 <button type="button" className="ad-btn ad-btn-ghost" onClick={handleShowRecentActivities}>
                   <i className="fas fa-history"></i> Activity
                 </button>

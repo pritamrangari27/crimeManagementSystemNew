@@ -139,10 +139,16 @@ const PoliceDashboard = () => {
               <h2><i className="fas fa-shield-alt me-2" style={{ color: '#10b981' }}></i>Police Dashboard</h2>
               <p>Welcome back, {user?.username || 'Officer'}!</p>
             </div>
-            <button className="mgmt-btn-primary" style={{ fontSize: '0.85rem' }}
-              onClick={() => navigate('/police/profile')}>
-              <i className="fas fa-user me-1"></i> My Profile
-            </button>
+            <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', justifyContent: 'flex-end' }}>
+              <button className="mgmt-btn-back" style={{ fontSize: '0.85rem' }}
+                onClick={() => navigate('/police/mail')}>
+                <i className="fas fa-envelope me-1"></i> System Mail
+              </button>
+              <button className="mgmt-btn-primary" style={{ fontSize: '0.85rem' }}
+                onClick={() => navigate('/police/profile')}>
+                <i className="fas fa-user me-1"></i> My Profile
+              </button>
+            </div>
           </div>
 
           {/* ── Stat cards (4-col bento) ── */}
