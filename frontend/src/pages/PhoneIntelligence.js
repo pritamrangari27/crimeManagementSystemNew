@@ -245,7 +245,21 @@ const PhoneIntelligence = () => {
                 </div>
               </div>
             </>
-          ) : null}
+          ) : (
+            <div className="bento-card text-center py-5 px-3" style={{ background: '#FFFFFF' }}>
+              <div style={{
+                width: 52, height: 52, borderRadius: 14, margin: '0 auto 12px',
+                background: '#EFF6FF', color: '#1D4ED8',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.35rem'
+              }}>
+                <i className="fas fa-phone-alt"></i>
+              </div>
+              <h5 style={{ fontWeight: 700, color: '#0F172A', marginBottom: 6 }}>Ready to Trace a Mobile Number</h5>
+              <p style={{ color: '#64748B', fontSize: '0.88rem', maxWidth: 480, margin: '0 auto' }}>
+                Enter a 10-digit mobile number or last 4+ digits above, or click any recent number chip to cross-reference linked FIRs, criminal records, accounts, and geo-tagged locations.
+              </p>
+            </div>
+          )}
 
           <style>{`
             .pi-form { display: flex; gap: 10px; align-items: center; }

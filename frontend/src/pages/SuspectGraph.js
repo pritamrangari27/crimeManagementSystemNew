@@ -344,7 +344,21 @@ const SuspectGraph = () => {
                 </div>
               )}
             </>
-          ) : null}
+          ) : (
+            <div className="bento-card text-center py-5 px-3" style={{ background: '#FFFFFF' }}>
+              <div style={{
+                width: 52, height: 52, borderRadius: 14, margin: '0 auto 12px',
+                background: '#EFF6FF', color: '#1D4ED8',
+                display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: '1.35rem'
+              }}>
+                <i className="fas fa-project-diagram"></i>
+              </div>
+              <h5 style={{ fontWeight: 700, color: '#0F172A', marginBottom: 6 }}>Ready to Trace Suspect History</h5>
+              <p style={{ color: '#64748B', fontSize: '0.88rem', maxWidth: 480, margin: '0 auto' }}>
+                Enter a criminal or accused name above, or select a quick-lookup chip to visualize connected FIRs, crime types, stations, and chronological timelines.
+              </p>
+            </div>
+          )}
 
           <style>{`
             .sg-search-card {
