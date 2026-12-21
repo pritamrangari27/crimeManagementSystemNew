@@ -59,7 +59,15 @@ const Sidebar = () => {
     };
   }, [showUserDropdown]);
 
-  const isActive = (path) => location.pathname === path;
+  const isActive = (path) => {
+    const current = location.pathname;
+    if (current === path) return true;
+    if (path === '/admin/criminals' && current.startsWith('/admin/criminal')) return true;
+    if (path === '/admin/police' && current.startsWith('/admin/police/')) return true;
+    if (path === '/admin/stations' && current.startsWith('/admin/station')) return true;
+    if (path === '/fir/list' && current.startsWith('/fir/')) return true;
+    return false;
+  };
 
   const adminMenuItems = [
     { path: '/admin/dashboard', label: 'Dashboard', icon: 'fas fa-tachometer-alt' },
