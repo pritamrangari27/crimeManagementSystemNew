@@ -1,8 +1,10 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import { toast } from 'react-toastify';
 import { advancedAPI } from '../api/client';
+import { getUserRole } from '../utils/authService';
 
 const SOSAlertBanner = () => {
+  const isAdmin = getUserRole() === 'Admin';
   const [alerts, setAlerts] = useState([]);
   const [busyId, setBusyId] = useState(null);
 
@@ -108,31 +110,39 @@ const SOSAlertBanner = () => {
 
           {a.status === 'Active' && Array.isArray(a.nearestOfficers) && a.nearestOfficers.length > 0 && (
             <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 10, alignItems: 'center' }}>
-              <span style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', color: '#7F1D1D' }}>
-                Closest 3 Officers:
-              </span>
-              {a.nearestOfficers.map((o) => (
-                <button
-                  key={o.police_id}
-                  type="button"
-                  disabled={busyId === a.id}
-                  onClick={() => handleDispatch(a.id, o)}
-                  style={{
-                    padding: '4px 10px',
-                    borderRadius: 8,
-                    border: '1px solid #DC2626',
-                    background: '#DC2626',
-                    color: '#FFFFFF',
-                    fontWeight: 700,
-                    fontSize: '0.74rem',
-                    cursor: 'pointer',
-                    width: 'auto',
-                  }}
-                >
-                  <i className="fas fa-bolt me-1"></i>
-                  Dispatch {o.name}{o.distance_km != null ? ` (${o.distance_km} km)` : ''}
-                </button>
-              ))}
+              {isAdmin ? (
+                <>
+                  <span style={{ fontSize: '0.72rem', fontWeight: 700, textTransform: 'uppercase', color: '#7F1D1D' }}>
+                    Closest 3 Officers:
+                  </span>
+                  {a.nearestOfficers.map((o) => (
+                    <button
+                      key={o.police_id}
+                      type="button"
+                      disabled={busyId === a.id}
+                      onClick={() => handleDispatch(a.id, o)}
+                      style={{
+                        padding: '4px 10px',
+                        borderRadius: 8,
+                        border: '1px solid #DC2626',
+                        background: '#DC2626',
+                        color: '#FFFFFF',
+                        fontWeight: 700,
+                        fontSize: '0.74rem',
+                        cursor: 'pointer',
+                        width: 'auto',
+                      }}
+                    >
+                      <i className="fas fa-bolt me-1"></i>
+                      Dispatch {o.name}{o.distance_km != null ? ` (${o.distance_km} km)` : ''}
+                    </button>
+                  ))}
+                </>
+              ) : (
+                <span style={{ fontSize: '0.74rem', fontWeight: 700, color: '#991B1B', background: '#FEE2E2', border: '1px solid #FECACA', borderRadius: 6, padding: '3px 8px' }}>
+                  <i className="fas fa-clock me-1"></i>Awaiting Admin dispatch · Nearest: {a.nearestOfficers.map((o) => o.name).join(', ')}
+                </span>
+              )}
             </div>
           )}
         </div>

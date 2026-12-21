@@ -1245,7 +1245,7 @@ router.get('/sos', verifyToken, requireRole('Admin', 'Police'), (req, res) => {
   });
 });
 
-router.put('/sos/:id/dispatch', verifyToken, requireRole('Admin', 'Police'), (req, res) => {
+router.put('/sos/:id/dispatch', verifyToken, requireRole('Admin'), (req, res) => {
   const { officer_id, officer_name } = req.body;
   if (!officer_id || !officer_name) {
     return res.status(400).json({ status: 'error', message: 'Officer ID and name are required' });
