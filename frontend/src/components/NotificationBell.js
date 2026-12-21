@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { Badge } from 'react-bootstrap';
+import { Badge, Modal, Button } from 'react-bootstrap';
 import { useNavigate } from 'react-router-dom';
 import { notificationsAPI } from '../api/client';
+import { getUserRole } from '../utils/authService';
 import '../styles/notifications.css';
 
 const NotificationBell = () => {
@@ -9,8 +10,10 @@ const NotificationBell = () => {
   const [unreadCount, setUnreadCount] = useState(0);
   const [open, setOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [selectedNotif, setSelectedNotif] = useState(null);
   const dropdownRef = useRef(null);
   const navigate = useNavigate();
+  const role = getUserRole();
 
   const fetchNotifications = async () => {
     try {
@@ -45,7 +48,7 @@ const NotificationBell = () => {
   const handleMarkRead = async (id) => {
     try {
       await notificationsAPI.markRead(id);
-      setNotifications(prev => prev.filter(n => n.id !== id));
+      setNotifications(prev => prev.map(n => (n.id === id ? { ...n, is_read: true } : n)));
       setUnreadCount(prev => Math.max(0, prev - 1));
     } catch (err) { console.error(err); }
   };
@@ -53,18 +56,22 @@ const NotificationBell = () => {
   const handleMarkAllRead = async () => {
     try {
       await notificationsAPI.markAllRead();
-      setNotifications(prev => prev.filter(n => n.is_read));
+      setNotifications(prev => prev.map(n => ({ ...n, is_read: true })));
       setUnreadCount(0);
     } catch (err) { console.error(err); }
   };
 
   const handleNotifClick = (notif) => {
     if (!notif.is_read) handleMarkRead(notif.id);
-    if (notif.entity_type === 'FIR' && notif.entity_id) {
-      navigate('/fir/list', { state: { viewFIRId: notif.entity_id } });
-      setOpen(false);
-      setShowAll(false);
-    }
+    setSelectedNotif(notif);
+    setOpen(false);
+    setShowAll(false);
+  };
+
+  const getMailRoute = () => {
+    if (role === 'Admin') return '/admin/mail';
+    if (role === 'Police') return '/police/mail';
+    return '/user/mail';
   };
 
   const getTypeIcon = (type) => {
@@ -155,6 +162,70 @@ const NotificationBell = () => {
           </div>
         </div>
       )}
+
+      <Modal show={!!selectedNotif} onHide={() => setSelectedNotif(null)} centered size="md">
+        <Modal.Header closeButton style={{ background: 'linear-gradient(135deg, #0F172A 0%, #1E293B 100%)', color: '#FFFFFF', borderBottom: 'none' }}>
+          <Modal.Title style={{ fontSize: '1rem', fontWeight: 700, display: 'flex', alignItems: 'center', gap: 8 }}>
+            <i className={selectedNotif ? getTypeIcon(selectedNotif.type) : 'fas fa-bell'} style={{ color: '#60A5FA' }}></i>
+            <span>{selectedNotif?.title || 'Notification'}</span>
+          </Modal.Title>
+        </Modal.Header>
+        <Modal.Body style={{ padding: '18px 20px', background: '#FFFFFF' }}>
+          {selectedNotif && (
+            <>
+              <div style={{ fontSize: '0.78rem', color: '#64748B', marginBottom: 10 }}>
+                <i className="far fa-clock me-1"></i>
+                {selectedNotif.created_at ? new Date(selectedNotif.created_at).toLocaleString() : 'Just now'}
+              </div>
+              <div style={{
+                padding: '12px 14px',
+                background: '#F8FAFC',
+                border: '1px solid #E2E8F0',
+                borderLeft: '3px solid #1D4ED8',
+                borderRadius: 8,
+                color: '#0F172A',
+                fontSize: '0.9rem',
+                lineHeight: 1.5,
+                whiteSpace: 'pre-wrap'
+              }}>
+                {selectedNotif.message}
+              </div>
+            </>
+          )}
+        </Modal.Body>
+        <Modal.Footer style={{ background: '#F8FAFC', borderTop: '1px solid #E2E8F0', padding: '10px 18px' }}>
+          {selectedNotif?.title?.toLowerCase().includes('mail') && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                setSelectedNotif(null);
+                navigate(getMailRoute());
+              }}
+              style={{ borderRadius: 8, fontWeight: 600 }}
+            >
+              <i className="fas fa-envelope me-1"></i> Open System Mail
+            </Button>
+          )}
+          {selectedNotif?.entity_type === 'FIR' && selectedNotif?.entity_id && (
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                const firId = selectedNotif.entity_id;
+                setSelectedNotif(null);
+                navigate('/fir/list', { state: { viewFIRId: firId } });
+              }}
+              style={{ borderRadius: 8, fontWeight: 600 }}
+            >
+              <i className="fas fa-file-alt me-1"></i> View FIR
+            </Button>
+          )}
+          <Button variant="outline-secondary" size="sm" onClick={() => setSelectedNotif(null)} style={{ borderRadius: 8, fontWeight: 600 }}>
+            Close
+          </Button>
+        </Modal.Footer>
+      </Modal>
     </div>
   );
 };
