@@ -78,6 +78,7 @@ const PhoneIntelligence = () => {
   const firs = data?.firs || [];
   const criminals = data?.criminals || [];
   const users = data?.users || [];
+  const checkins = data?.checkins || [];
   const geoPoints = data?.geoPoints || [];
 
   return (
@@ -170,15 +171,33 @@ const PhoneIntelligence = () => {
                 <div className="bento-card" style={{ padding: 0, overflow: 'hidden' }}>
                   <div className="pi-card-head">
                     <span><i className="fas fa-link me-2" style={{ color: '#1D4ED8' }}></i>Cross-Case Matches</span>
-                    <span className="pi-pill">{firs.length + criminals.length + users.length} total</span>
+                    <span className="pi-pill">{firs.length + criminals.length + users.length + checkins.length} total</span>
                   </div>
                   <div className="pi-list">
-                    {firs.length === 0 && criminals.length === 0 && users.length === 0 ? (
+                    {firs.length === 0 && criminals.length === 0 && users.length === 0 && checkins.length === 0 ? (
                       <div className="text-center py-4" style={{ color: '#64748B', fontSize: '0.85rem' }}>
                         No records matched "{data.query}".
                       </div>
                     ) : (
                       <>
+                        {checkins.map((lc) => (
+                          <div key={`gps-${lc.id}`} className="pi-row" style={{ borderLeft: '3px solid #059669', background: '#F0FDF4' }}>
+                            <span className="pi-tag" style={{ background: '#DCFCE7', color: '#059669' }}>GPS</span>
+                            <div className="pi-row-info">
+                              <strong>{lc.username} ({lc.role}) · Live Location</strong>
+                              <span>{lc.note || `${Number(lc.latitude).toFixed(4)}, ${Number(lc.longitude).toFixed(4)}`} · {new Date(lc.created_at).toLocaleString()}</span>
+                            </div>
+                          </div>
+                        ))}
+                        {users.map((u) => (
+                          <div key={`user-${u.id}`} className="pi-row">
+                            <span className="pi-tag pi-tag-user">{u.role}</span>
+                            <div className="pi-row-info">
+                              <strong>{u.username} ({u.email})</strong>
+                              <span>Phone: {u.phone}{u.address ? ` · Area: ${u.address}` : ''}{u.badge_number ? ` · Badge: ${u.badge_number}` : ''}</span>
+                            </div>
+                          </div>
+                        ))}
                         {firs.map((f) => (
                           <div key={`fir-${f.id}`} className="pi-row">
                             <span className="pi-tag pi-tag-fir">FIR</span>
@@ -197,15 +216,6 @@ const PhoneIntelligence = () => {
                               <span>{c.city || c.address || c.station_name || 'N/A'} · Contact: {c.contact}</span>
                             </div>
                             <span className="pi-status">{c.status}</span>
-                          </div>
-                        ))}
-                        {users.map((u) => (
-                          <div key={`user-${u.id}`} className="pi-row">
-                            <span className="pi-tag pi-tag-user">{u.role}</span>
-                            <div className="pi-row-info">
-                              <strong>{u.username} ({u.email})</strong>
-                              <span>Phone: {u.phone} {u.badge_number ? `· Badge: ${u.badge_number}` : ''}</span>
-                            </div>
                           </div>
                         ))}
                       </>

@@ -624,17 +624,25 @@ router.get('/phone-intelligence', verifyToken, requireRole('Admin', 'Police'), (
     ORDER BY id DESC
   `;
   const userSql = `
-    SELECT id, username, email, phone, role, station_id, badge_number
+    SELECT id, username, email, phone, address, role, station_id, badge_number
     FROM users
     WHERE REGEXP_REPLACE(COALESCE(phone, ''), '[^0-9]', '', 'g') LIKE ?
     ORDER BY id DESC
   `;
 
-  let firs = null, criminals = null, users = null, failed = false;
+  let firs = null, criminals = null, users = null, checkins = null, failed = false;
   const finish = () => {
-    if (failed || firs === null || criminals === null || users === null) return;
+    if (failed || firs === null || criminals === null || users === null || checkins === null) return;
 
     const geoPoints = [
+      ...checkins.filter(c => c.latitude && c.longitude).map(c => ({
+        uid: `gps-${c.id}`,
+        title: `${c.username} (Live GPS)`,
+        subtitle: c.note || `${Number(c.latitude).toFixed(4)}, ${Number(c.longitude).toFixed(4)}`,
+        lat: Number(c.latitude),
+        lng: Number(c.longitude),
+        type: 'LiveGPS'
+      })),
       ...firs.filter(f => f.latitude && f.longitude).map(f => ({
         uid: `fir-${f.id}`,
         title: f.fir_number || `FIR-${String(f.id).padStart(4, '0')}`,
@@ -667,6 +675,7 @@ router.get('/phone-intelligence', verifyToken, requireRole('Admin', 'Police'), (
         firs,
         criminals,
         users,
+        checkins,
         geoPoints
       }
     });
@@ -685,7 +694,24 @@ router.get('/phone-intelligence', verifyToken, requireRole('Admin', 'Police'), (
   req.db.all(userSql, [pattern], (e, r) => {
     if (e && !failed) { failed = true; return res.status(500).json({ status: 'error', message: 'Database error' }); }
     users = r || [];
-    finish();
+    if (users.length === 0) {
+      checkins = [];
+      return finish();
+    }
+    const ids = users.map(u => u.id);
+    const placeholders = ids.map(() => '?').join(',');
+    req.db.all(
+      `SELECT id, user_id, username, role, latitude, longitude, accuracy, note, created_at
+       FROM location_checkins
+       WHERE user_id IN (${placeholders})
+       ORDER BY id DESC
+       LIMIT 10`,
+      ids,
+      (cErr, cRows) => {
+        checkins = cErr ? [] : (cRows || []);
+        finish();
+      }
+    );
   });
 });
 
