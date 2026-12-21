@@ -106,6 +106,7 @@ const Sidebar = () => {
     { path: '/user/dashboard', label: 'Dashboard', icon: 'fas fa-tachometer-alt' },
     { path: '/fir/list', label: 'My FIRs', icon: 'fas fa-list' },
     { path: '/user/noc', label: 'NOC Certificate', icon: 'fas fa-certificate' },
+    { path: '/user/digilocker', label: 'DigiLocker', icon: 'fas fa-wallet' },
   ];
 
   const getMenuItems = () => {

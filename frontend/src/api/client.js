@@ -306,7 +306,7 @@ export const vehicleAPI = {
 export const digilockerAPI = {
   getStatus: () => api.get('/digilocker/status'),
   authorize: (returnTo = '/profile') => api.post('/digilocker/authorize', { returnTo }),
-  mockVerify: () => api.post('/digilocker/mock-verify'),
+  mockVerify: (docType = 'AADHAAR') => api.post('/digilocker/mock-verify', { doc_type: docType }),
   getMyDocuments: () => api.get('/digilocker/documents'),
   getUserDocuments: (userId) => api.get(`/digilocker/documents/${encodeURIComponent(userId)}`),
 };

@@ -34,6 +34,7 @@ import CourtHearings from './pages/CourtHearings';
 import VehicleLookup from './pages/VehicleLookup';
 import RecordsHub from './pages/RecordsHub';
 import NOCCertificate from './pages/NOCCertificate';
+import DigiLockerVault from './pages/DigiLockerVault';
 import SystemMail from './pages/SystemMail';
 import ChangePassword from './pages/ChangePassword';
 
@@ -261,6 +262,14 @@ function AppLayout() {
             element={
               <PrivateRoute>
                 <NOCCertificate />
+              </PrivateRoute>
+            }
+          />
+          <Route
+            path="/user/digilocker"
+            element={
+              <PrivateRoute>
+                <DigiLockerVault />
               </PrivateRoute>
             }
           />

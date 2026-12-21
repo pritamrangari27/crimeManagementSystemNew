@@ -134,21 +134,95 @@ router.post('/mock-verify', verifyToken, (req, res) => {
     });
   }
 
+  const allowedTypes = ['AADHAAR', 'PAN', 'DL', 'RC', 'VOTER_ID'];
+  const docType = String(req.body?.doc_type || 'AADHAAR').toUpperCase().trim();
+  if (!allowedTypes.includes(docType)) {
+    return res.status(400).json({ status: 'error', message: 'Unsupported document type.' });
+  }
+
   ensureDigiLockerSchema(req.db, (tableErr) => {
     if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
 
     req.db.get(`SELECT username, email, phone, address FROM users WHERE id = ?`, [req.user.id], (uErr, liveUser) => {
+      const uid = Number(req.user.id) || 1;
       const holderName = (liveUser?.username || req.user.username || 'Verified Citizen').trim();
       const address = (liveUser?.address || 'Camp Area, Amravati, Maharashtra 444602').trim();
-      const last4 = String(1000 + ((Number(req.user.id) * 1373 + holderName.length * 97) % 9000));
-      const maskedAadhaar = `XXXX-XXXX-${last4}`;
-      const dob = `${1990 + (Number(req.user.id) % 12)}-${String((Number(req.user.id) % 12) + 1).padStart(2, '0')}-${String(((Number(req.user.id) * 3) % 25) + 1).padStart(2, '0')}`;
+      const dob = `${1990 + (uid % 12)}-${String((uid % 12) + 1).padStart(2, '0')}-${String(((uid * 3) % 25) + 1).padStart(2, '0')}`;
       const gender = 'Not Specified';
+
+      const letters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+      const pickL = (n) => letters[n % 26];
+
+      let docNumberMasked = '';
+      let docUri = '';
+      let extraMeta = {};
+
+      if (docType === 'AADHAAR') {
+        const last4 = String(1000 + ((uid * 1373 + holderName.length * 97) % 9000));
+        docNumberMasked = `XXXX-XXXX-${last4}`;
+        docUri = `in.gov.uidai-ADHAR-MOCK-${uid}`;
+        extraMeta = {
+          issuer: 'Unique Identification Authority of India (UIDAI)',
+          vid: `91${String(100000 + uid * 931).slice(0, 6)} ${String(1000 + uid * 37).slice(0, 4)} ${last4}`,
+          enrollmentNote: 'DEMO / MOCK DATA — Not a valid government ID',
+        };
+      } else if (docType === 'PAN') {
+        const pan = `${pickL(uid)}${pickL(uid + 4)}${pickL(uid + 9)}P${pickL(holderName.charCodeAt(0))}${String(1000 + ((uid * 271) % 9000))}${pickL(uid + 2)}`;
+        docNumberMasked = pan;
+        docUri = `in.gov.pan-PANCR-MOCK-${uid}`;
+        extraMeta = {
+          issuer: 'Income Tax Department, Government of India',
+          fatherName: 'Sunil Kumar (Sample)',
+          cardType: 'e-PAN Card',
+          enrollmentNote: 'DEMO / MOCK DATA — Not a valid government ID',
+        };
+      } else if (docType === 'DL') {
+        const dlNo = `MH27${2016 + (uid % 8)}00${String(10000 + ((uid * 733) % 89999))}`;
+        docNumberMasked = dlNo;
+        docUri = `in.gov.transport-DRVLC-MOCK-${uid}`;
+        extraMeta = {
+          issuer: 'Regional Transport Office (RTO), Maharashtra',
+          vehicleClasses: 'MCWG, LMV',
+          issueDate: `${2016 + (uid % 8)}-05-14`,
+          validUpto: `${2036 + (uid % 6)}-05-13`,
+          bloodGroup: 'O+',
+          enrollmentNote: 'DEMO / MOCK DATA — Not a valid government ID',
+        };
+      } else if (docType === 'RC') {
+        const regNo = `MH27${pickL(uid)}${pickL(uid + 7)}${String(1000 + ((uid * 419) % 8999))}`;
+        docNumberMasked = regNo;
+        docUri = `in.gov.transport-RVCER-MOCK-${uid}`;
+        extraMeta = {
+          issuer: 'Ministry of Road Transport & Highways (Vahan)',
+          makerModel: 'Maruti Suzuki Swift ZXi+ (Sample)',
+          fuelType: 'PETROL',
+          regDate: `${2020 + (uid % 5)}-03-18`,
+          insuranceValidUpto: '2027-03-17',
+          pucValidUpto: '2026-12-30',
+          enrollmentNote: 'DEMO / MOCK DATA — Not a valid government ID',
+        };
+      } else if (docType === 'VOTER_ID') {
+        const epic = `${pickL(uid + 1)}${pickL(uid + 5)}${pickL(uid + 11)}${String(1000000 + ((uid * 19381) % 8999999))}`;
+        docNumberMasked = epic;
+        docUri = `in.gov.eci-EPIC-MOCK-${uid}`;
+        extraMeta = {
+          issuer: 'Election Commission of India (ECI)',
+          constituency: 'Amravati Legislative Assembly (Sample)',
+          partNumber: String(100 + (uid % 80)),
+          enrollmentNote: 'DEMO / MOCK DATA — Not a valid government ID',
+        };
+      }
+
+      const rawMeta = JSON.stringify({
+        source: 'Mock Simulation (Sample Format)',
+        mode: 'mock_simulation',
+        ...extraMeta,
+      });
 
       req.db.run(
         `INSERT INTO digilocker_documents (
            user_id, doc_type, doc_uri, doc_number_masked, holder_name, dob, gender, address, file_link, verification_status, raw_metadata, verified_at
-         ) VALUES (?, 'AADHAAR', ?, ?, ?, ?, ?, ?, ?, 'Verified', ?, CURRENT_TIMESTAMP)
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 'Verified', ?, CURRENT_TIMESTAMP)
          ON CONFLICT (user_id, doc_type) DO UPDATE SET
            doc_uri = EXCLUDED.doc_uri,
            doc_number_masked = EXCLUDED.doc_number_masked,
@@ -162,30 +236,33 @@ router.post('/mock-verify', verifyToken, (req, res) => {
            verified_at = CURRENT_TIMESTAMP`,
         [
           req.user.id,
-          `in.gov.uidai-ADHAR-MOCK-${req.user.id}`,
-          maskedAadhaar,
+          docType,
+          docUri,
+          docNumberMasked,
           holderName,
           dob,
           gender,
           address,
           'https://digilocker.gov.in',
-          JSON.stringify({ source: 'Mock Simulation (Service Coming Soon)', mode: 'mock_simulation' }),
+          rawMeta,
         ],
         (insErr) => {
           if (insErr) return res.status(500).json({ status: 'error', message: 'Failed to save verification record' });
           res.json({
             status: 'success',
             mode: 'mock_simulation',
-            message: 'Aadhaar verified in demo mode (live DigiLocker service coming soon).',
+            message: `${docType} fetched in mock demo mode (official format, sample details).`,
             data: {
               user_id: req.user.id,
-              doc_type: 'AADHAAR',
-              doc_number_masked: maskedAadhaar,
+              doc_type: docType,
+              doc_uri: docUri,
+              doc_number_masked: docNumberMasked,
               holder_name: holderName,
               dob,
               gender,
               address,
               verification_status: 'Verified',
+              raw_metadata: rawMeta,
               verified_at: new Date().toISOString(),
             },
           });
@@ -379,7 +456,7 @@ router.get('/documents', verifyToken, (req, res) => {
   ensureDigiLockerSchema(req.db, (tableErr) => {
     if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
     req.db.all(
-      `SELECT id, user_id, doc_type, doc_uri, doc_number_masked, holder_name, dob, gender, address, file_link, verification_status, verified_at
+      `SELECT id, user_id, doc_type, doc_uri, doc_number_masked, holder_name, dob, gender, address, file_link, verification_status, raw_metadata, verified_at
        FROM digilocker_documents WHERE user_id = ? ORDER BY verified_at DESC`,
       [req.user.id],
       (err, rows) => {
@@ -395,7 +472,7 @@ router.get('/documents/:userId', verifyToken, requireRole('Admin', 'Police'), (r
   ensureDigiLockerSchema(req.db, (tableErr) => {
     if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
     req.db.all(
-      `SELECT id, user_id, doc_type, doc_uri, doc_number_masked, holder_name, dob, gender, address, file_link, verification_status, verified_at
+      `SELECT id, user_id, doc_type, doc_uri, doc_number_masked, holder_name, dob, gender, address, file_link, verification_status, raw_metadata, verified_at
        FROM digilocker_documents WHERE user_id = ? ORDER BY verified_at DESC`,
       [req.params.userId],
       (err, rows) => {
