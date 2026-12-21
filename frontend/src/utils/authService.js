@@ -84,14 +84,16 @@ export const clearAuth = () => {
 /**
  * Update user profile in auth storage
  */
-export const updateAuthUser = (updates) => {
+export const updateAuthUser = (updates, token = null) => {
   try {
     const user = getCurrentUser();
     if (!user) return false;
     
     const updatedUser = { ...user, ...updates };
-    const role = getUserRole();
     sessionStorage.setItem(AUTH_KEYS.USER, JSON.stringify(updatedUser));
+    if (token) {
+      sessionStorage.setItem(AUTH_KEYS.TOKEN, token);
+    }
     return true;
   } catch (error) {
     console.error('Error updating auth user:', error);

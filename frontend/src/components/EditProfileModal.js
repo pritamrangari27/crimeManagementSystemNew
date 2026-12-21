@@ -52,7 +52,8 @@ const EditProfileModal = ({ show, onHide, user, onSuccess }) => {
     try {
       const response = await authAPI.updateProfile(formData);
       if (response.data.status === 'success') {
-        updateAuthUser(formData);
+        const updatedUser = response.data.user || formData;
+        updateAuthUser(updatedUser, response.data.token);
         setSuccess('✓ Profile updated successfully!');
         if (onSuccess) onSuccess();
         setTimeout(() => {

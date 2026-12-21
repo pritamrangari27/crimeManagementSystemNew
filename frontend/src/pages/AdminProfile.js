@@ -10,7 +10,7 @@ import '../styles/forms.css';
 
 const AdminProfile = () => {
   const navigate = useNavigate();
-  const user = getCurrentUser();
+  const [user, setUser] = useState(() => getCurrentUser());
   const role = getUserRole();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -24,10 +24,31 @@ const AdminProfile = () => {
     department: user?.department || ''
   });
 
+  const refreshUserData = async () => {
+    try {
+      const response = await authAPI.currentUser();
+      if (response.data.status === 'success') {
+        const freshUser = response.data.user;
+        updateAuthUser(freshUser);
+        setUser(freshUser);
+        setFormData({
+          username: freshUser.username || '',
+          email: freshUser.email || '',
+          phone: freshUser.phone || '',
+          department: freshUser.department || ''
+        });
+      }
+    } catch (err) {
+      console.error('Error refreshing profile:', err);
+    }
+  };
+
   useEffect(() => {
     if (!user || !role) { navigate('/login', { replace: true }); return; }
     if (role !== 'Admin') { navigate('/admin/dashboard', { replace: true }); return; }
-  }, [user, role, navigate]);
+    refreshUserData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -42,7 +63,9 @@ const AdminProfile = () => {
     try {
       const response = await authAPI.updateProfile(formData);
       if (response.data.status === 'success') {
-        updateAuthUser(formData);
+        const updatedUser = response.data.user || formData;
+        updateAuthUser(updatedUser, response.data.token);
+        setUser(prev => ({ ...prev, ...updatedUser }));
         setSuccess('✓ Profile saved to database! Changes will persist when you log in again.');
         setIsEditing(false);
       } else {

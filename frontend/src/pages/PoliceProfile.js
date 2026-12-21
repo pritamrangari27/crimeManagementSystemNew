@@ -10,7 +10,7 @@ import '../styles/forms.css';
 
 const PoliceProfile = () => {
   const navigate = useNavigate();
-  const user = getCurrentUser();
+  const [user, setUser] = useState(() => getCurrentUser());
   const stationId = user?.station_id;
   const role = getUserRole();
   const [loading, setLoading] = useState(false);
@@ -31,6 +31,7 @@ const PoliceProfile = () => {
       if (response.data.status === 'success') {
         const freshUser = response.data.user;
         updateAuthUser(freshUser);
+        setUser(freshUser);
         setFormData({
           username: freshUser.username || '',
           email: freshUser.email || '',
@@ -63,10 +64,11 @@ const PoliceProfile = () => {
     try {
       const response = await authAPI.updateProfile(formData);
       if (response.data.status === 'success') {
-        updateAuthUser(formData);
+        const updatedUser = response.data.user || formData;
+        updateAuthUser(updatedUser, response.data.token);
+        setUser(prev => ({ ...prev, ...updatedUser }));
         setSuccess('✓ Profile saved to database! Changes will persist when you log in again.');
         setIsEditing(false);
-        setTimeout(() => refreshUserData(), 1500);
       } else {
         setError(response.data.message || 'Failed to update profile');
       }

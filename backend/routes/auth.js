@@ -184,20 +184,17 @@ router.post('/logout', (req, res) => {
  */
 router.get('/current-user', verifyToken, (req, res) => {
   try {
-    res.json({ 
-      status: 'success', 
-      user: {
-        id: req.user.id,
-        username: req.user.username,
-        email: req.user.email,
-        phone: req.user.phone,
-        address: req.user.address,
-        badge_number: req.user.badge_number,
-        department: req.user.department,
-        role: req.user.role,
-        station_id: req.user.station_id,
-        profile_pic: req.user.profile_pic
+    const sql = `SELECT id, username, email, phone, address, badge_number, department, role, station_id, profile_pic
+                 FROM users WHERE id = ?`;
+    req.db.get(sql, [req.user.id], (err, dbUser) => {
+      if (err) {
+        console.error('Current user DB fetch error:', err);
+        return res.status(500).json({ status: 'error', message: 'Failed to fetch current user' });
       }
+      if (!dbUser) {
+        return res.status(404).json({ status: 'error', message: 'User not found' });
+      }
+      res.json({ status: 'success', user: dbUser });
     });
   } catch (error) {
     console.error('Current user fetch error:', error);
@@ -247,40 +244,61 @@ router.put('/update-profile', verifyToken, (req, res) => {
         return res.status(409).json({ status: 'error', message: 'Username or email already taken by another user' });
       }
 
-      const updateSql = `UPDATE users SET username = ?, email = ?, phone = ?, address = ?, badge_number = ?, department = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ?`;
-      req.db.run(updateSql, [username, email, phone || '', address || '', badge_number || '', department || '', userId], function(err) {
+      const updateSql = `UPDATE users
+                         SET username = ?,
+                             email = ?,
+                             phone = COALESCE(?, phone),
+                             address = COALESCE(?, address),
+                             badge_number = COALESCE(?, badge_number),
+                             department = COALESCE(?, department),
+                             updated_at = CURRENT_TIMESTAMP
+                         WHERE id = ?`;
+      const params = [
+        username,
+        email,
+        phone !== undefined ? phone : null,
+        address !== undefined ? address : null,
+        badge_number !== undefined ? badge_number : null,
+        department !== undefined ? department : null,
+        userId
+      ];
+
+      req.db.run(updateSql, params, function(err) {
         if (err) {
           console.error('Profile update database error:', err);
           return res.status(500).json({ status: 'error', message: 'Failed to update profile' });
         }
 
-        // Log activity
-        logActivity(
-          req.db,
-          userId,
-          'PROFILE_UPDATE',
-          'Profile updated',
-          `${username} updated their profile information`,
-          'User',
-          userId,
-          'fas fa-user-edit'
-        );
+        // Fetch fresh user from DB and issue a new JWT with updated claims
+        req.db.get(
+          `SELECT id, username, email, phone, address, badge_number, department, role, station_id, profile_pic FROM users WHERE id = ?`,
+          [userId],
+          (fetchErr, updatedUser) => {
+            if (fetchErr || !updatedUser) {
+              return res.status(500).json({ status: 'error', message: 'Profile updated but failed to reload user' });
+            }
 
-        res.json({
-          status: 'success',
-          message: 'Profile updated successfully',
-          user: {
-            id: userId,
-            username,
-            email,
-            phone: phone || '',
-            address: address || '',
-            badge_number: badge_number || '',
-            department: department || '',
-            role: req.user.role,
-            station_id: req.user.station_id
+            // Log activity
+            logActivity(
+              req.db,
+              userId,
+              'PROFILE_UPDATE',
+              'Profile updated',
+              `${username} updated their profile information`,
+              'User',
+              userId,
+              'fas fa-user-edit'
+            );
+
+            const token = generateToken(updatedUser);
+            res.json({
+              status: 'success',
+              message: 'Profile updated successfully',
+              token,
+              user: updatedUser
+            });
           }
-        });
+        );
       });
     });
   } catch (error) {
