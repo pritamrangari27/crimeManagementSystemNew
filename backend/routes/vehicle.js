@@ -517,8 +517,8 @@ router.get('/imei/:imei', verifyToken, (req, res) => {
     // Always run live internal FIR cross-check for stolen/lost device reports
     const likePattern = `%${imei}%`;
     req.db.all(
-      `SELECT id, fir_id, crime_type, location, status, created_at FROM firs WHERE description LIKE ? OR accused_name LIKE ? ORDER BY id DESC LIMIT 10`,
-      [likePattern, likePattern],
+      `SELECT id, fir_number, crime_type, location, status, created_at FROM firs WHERE crime_description LIKE ? OR accused LIKE ? OR evidence LIKE ? ORDER BY id DESC LIMIT 10`,
+      [likePattern, likePattern, likePattern],
       (fErr, matchedFirs) => {
         const linkedFirs = !fErr && Array.isArray(matchedFirs) ? matchedFirs : [];
 

@@ -1348,7 +1348,7 @@ const ensureCourtHearingsTable = (db, cb) => {
               return resolve();
             }
             db.all(
-              `SELECT id, fir_id, crime_type, accused_name, location FROM firs ORDER BY id DESC LIMIT 4`,
+              `SELECT id, fir_number, crime_type, accused, location FROM firs ORDER BY id DESC LIMIT 4`,
               [],
               (fErr, firs) => {
                 if (fErr || !Array.isArray(firs) || firs.length === 0) {
@@ -1391,8 +1391,8 @@ const ensureCourtHearingsTable = (db, cb) => {
                         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'Scheduled', ?)`,
                         [
                           f.id,
-                          f.fir_id || `FIR-${f.id}`,
-                          `${f.crime_type || 'Criminal Case'}${f.accused_name ? ` — State vs ${f.accused_name}` : ''}`,
+                          f.fir_number || `FIR-${f.id}`,
+                          `${f.crime_type || 'Criminal Case'}${f.accused ? ` — State vs ${f.accused}` : ''}`,
                           c.name,
                           c.judge,
                           isoDate,
@@ -1562,12 +1562,12 @@ router.post('/hearings', verifyToken, requireRole('Admin', 'Police'), (req, res)
   ensureCourtHearingsTable(req.db, (tableErr) => {
     if (tableErr) return res.status(500).json({ status: 'error', message: 'Database error' });
 
-    req.db.get(`SELECT id, fir_id, crime_type, accused_name FROM firs WHERE id = ?`, [fir_id], (fErr, fir) => {
+    req.db.get(`SELECT id, fir_number, crime_type, accused FROM firs WHERE id = ?`, [fir_id], (fErr, fir) => {
       if (fErr || !fir) {
         return res.status(404).json({ status: 'error', message: 'Selected FIR not found' });
       }
-      const firNumber = fir.fir_id || `FIR-${fir.id}`;
-      const caseTitle = `${fir.crime_type || 'Criminal Case'}${fir.accused_name ? ` — State vs ${fir.accused_name}` : ''}`;
+      const firNumber = fir.fir_number || `FIR-${fir.id}`;
+      const caseTitle = `${fir.crime_type || 'Criminal Case'}${fir.accused ? ` — State vs ${fir.accused}` : ''}`;
 
       req.db.run(
         `INSERT INTO court_hearings (

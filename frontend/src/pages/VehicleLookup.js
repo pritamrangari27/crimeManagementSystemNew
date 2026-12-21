@@ -390,7 +390,7 @@ const VehicleLookup = () => {
                   </div>
                 </div>
 
-                <div className="mgmt-table-card">
+                <div className="mgmt-table-wrap" style={{ background: '#FFFFFF', border: '1.5px solid #CBD5E1', borderRadius: 12, boxShadow: '0 4px 14px rgba(15, 23, 42, 0.05)', overflow: 'hidden' }}>
                   <div style={{ padding: '12px 16px', borderBottom: '1px solid #E2E8F0' }}>
                     <h5 style={{ margin: 0, fontSize: '0.94rem', fontWeight: 800, color: '#0F172A' }}>
                       <i className="fas fa-receipt me-2" style={{ color: '#D97706' }}></i>
@@ -731,7 +731,7 @@ const VehicleLookup = () => {
                     <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
                       {imei.linkedFirs.map((f) => (
                         <div key={f.id} style={{ fontSize: '0.8rem', color: '#7F1D1D' }}>
-                          <strong>{f.fir_id || `FIR-${f.id}`}</strong> · {f.crime_type} · {f.location} ({f.status})
+                          <strong>{f.fir_number || f.fir_id || `FIR-${f.id}`}</strong> · {f.crime_type} · {f.location} ({f.status})
                         </div>
                       ))}
                     </div>

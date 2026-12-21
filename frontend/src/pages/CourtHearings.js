@@ -331,45 +331,46 @@ const CourtHearings = () => {
         {/* KPI Cards */}
         <div className="row g-2 mb-3">
           <div className="col-6 col-md-3">
-            <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderLeft: '4px solid #1D4ED8', borderRadius: 10, padding: '12px 14px' }}>
+            <div style={{ background: '#FFFFFF', border: '1.5px solid #E2E8F0', borderLeft: '4px solid #1D4ED8', borderRadius: 12, padding: '14px 16px', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)' }}>
               <div style={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', color: '#64748B' }}>Total Hearings</div>
-              <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#0F172A' }}>{stats.total}</div>
+              <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#0F172A' }}>{stats.total}</div>
             </div>
           </div>
           <div className="col-6 col-md-3">
-            <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderLeft: '4px solid #D97706', borderRadius: 10, padding: '12px 14px' }}>
+            <div style={{ background: '#FFFFFF', border: '1.5px solid #E2E8F0', borderLeft: '4px solid #D97706', borderRadius: 12, padding: '14px 16px', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)' }}>
               <div style={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', color: '#64748B' }}>Next 7 Days</div>
-              <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#B45309' }}>{stats.in7Days}</div>
+              <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#B45309' }}>{stats.in7Days}</div>
             </div>
           </div>
           <div className="col-6 col-md-3">
-            <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderLeft: '4px solid #059669', borderRadius: 10, padding: '12px 14px' }}>
+            <div style={{ background: '#FFFFFF', border: '1.5px solid #E2E8F0', borderLeft: '4px solid #059669', borderRadius: 12, padding: '14px 16px', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)' }}>
               <div style={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', color: '#64748B' }}>Witness Testimony</div>
-              <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#047857' }}>{stats.testimony}</div>
+              <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#047857' }}>{stats.testimony}</div>
             </div>
           </div>
           <div className="col-6 col-md-3">
-            <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderLeft: '4px solid #7C3AED', borderRadius: 10, padding: '12px 14px' }}>
+            <div style={{ background: '#FFFFFF', border: '1.5px solid #E2E8F0', borderLeft: '4px solid #7C3AED', borderRadius: 12, padding: '14px 16px', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)' }}>
               <div style={{ fontSize: '0.7rem', fontWeight: 700, textTransform: 'uppercase', color: '#64748B' }}>Reminders Sent</div>
-              <div style={{ fontSize: '1.35rem', fontWeight: 800, color: '#6D28D9' }}>{stats.reminded}</div>
+              <div style={{ fontSize: '1.45rem', fontWeight: 800, color: '#6D28D9' }}>{stats.reminded}</div>
             </div>
           </div>
         </div>
 
         {/* Search & Filter */}
-        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', marginBottom: 12 }}>
+        <div className="mgmt-controls" style={{ background: '#FFFFFF', border: '1.5px solid #E2E8F0', borderRadius: 12, padding: '12px 14px', boxShadow: '0 2px 8px rgba(15, 23, 42, 0.04)', display: 'flex', gap: 10, alignItems: 'center', marginBottom: 14, flexWrap: 'wrap' }}>
           <input
             type="text"
-            className="mgmt-search-input"
-            style={{ flex: 1, minWidth: 240, marginBottom: 0 }}
+            className="mgmt-search"
+            style={{ flex: 1, minWidth: 240, borderRadius: 8, padding: '9px 14px', border: '1.5px solid #CBD5E1', background: '#F8FAFC', fontSize: '0.88rem', outline: 'none' }}
             placeholder="Search by FIR ID, court, officer, or witness name..."
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
           <Form.Select
+            className="mgmt-filter"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value)}
-            style={{ width: 180, fontSize: '0.86rem', borderColor: '#CBD5E1', borderRadius: 8 }}
+            style={{ width: 185, fontSize: '0.86rem', border: '1.5px solid #CBD5E1', borderRadius: 8, background: '#F8FAFC', padding: '8px 12px' }}
           >
             <option value="All">All Statuses</option>
             {STATUS_OPTIONS.map((s) => (
@@ -379,18 +380,21 @@ const CourtHearings = () => {
         </div>
 
         {/* Hearings Table */}
-        <div className="mgmt-table-card">
+        <div className="mgmt-table-wrap" style={{ background: '#FFFFFF', border: '1.5px solid #CBD5E1', borderRadius: 12, boxShadow: '0 4px 14px rgba(15, 23, 42, 0.05)', overflow: 'hidden' }}>
           {loading ? (
-            <div style={{ padding: 40, textAlign: 'center', color: '#64748B' }}>
+            <div style={{ padding: 48, textAlign: 'center', color: '#64748B' }}>
               <Spinner animation="border" size="sm" className="me-2" />Loading court hearings...
             </div>
           ) : filteredHearings.length === 0 ? (
-            <div style={{ padding: 40, textAlign: 'center', color: '#64748B' }}>
-              <i className="fas fa-gavel fa-2x mb-2" style={{ opacity: 0.35 }}></i>
-              <div>No court hearings match your filter.</div>
+            <div style={{ padding: 52, textAlign: 'center', color: '#64748B' }}>
+              <div style={{ width: 52, height: 52, borderRadius: '50%', background: '#EFF6FF', color: '#1D4ED8', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', marginBottom: 10 }}>
+                <i className="fas fa-gavel fa-lg"></i>
+              </div>
+              <div style={{ fontWeight: 700, color: '#0F172A', fontSize: '0.96rem' }}>No Court Hearings Found</div>
+              <div style={{ fontSize: '0.82rem', marginTop: 4 }}>Click <strong>+ Schedule Hearing</strong> to link an FIR case with a court date.</div>
             </div>
           ) : (
-            <div className="table-responsive">
+            <div className="mgmt-table-scroll">
               <table className="mgmt-table">
                 <thead>
                   <tr>
@@ -531,7 +535,7 @@ const CourtHearings = () => {
                     <option value="">Select FIR case...</option>
                     {firs.map((f) => (
                       <option key={f.id} value={f.id}>
-                        {f.fir_id || `FIR-${f.id}`} — {f.crime_type} ({f.accused_name || 'Pending Accused'})
+                        {f.fir_number || f.fir_id || `FIR-${f.id}`} — {f.crime_type} ({f.accused || f.accused_name || 'Pending Accused'})
                       </option>
                     ))}
                   </Form.Select>
