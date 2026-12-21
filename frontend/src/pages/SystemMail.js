@@ -227,7 +227,7 @@ const SystemMail = () => {
             </div>
 
             {/* Right: Inbox / Sent + Reader */}
-            <div className="bento-card" style={{ padding: 0, overflow: 'hidden' }}>
+            <div className="bento-card sm-right-card" style={{ padding: 0, overflow: 'hidden' }}>
               <div className="sm-card-head">
                 <div className="sm-tabs">
                   <button
@@ -279,7 +279,7 @@ const SystemMail = () => {
                     )}
                   </div>
 
-                  {selectedMail && (
+                  {selectedMail ? (
                     <div className="sm-reader">
                       <div className="sm-reader-head">
                         <h5>{selectedMail.subject}</h5>
@@ -289,6 +289,11 @@ const SystemMail = () => {
                       </div>
                       <div className="sm-reader-body">{selectedMail.body}</div>
                     </div>
+                  ) : (
+                    <div className="sm-reader sm-reader-empty">
+                      <i className="fas fa-envelope-open-text mb-2" style={{ fontSize: '1.6rem', color: '#94A3B8' }}></i>
+                      <div>Select a message above to read its contents</div>
+                    </div>
                   )}
                 </div>
               )}
@@ -296,7 +301,9 @@ const SystemMail = () => {
           </div>
 
           <style>{`
-            .sm-grid { display: grid; grid-template-columns: 380px 1fr; gap: 14px; align-items: start; }
+            .sm-grid { display: grid; grid-template-columns: 380px 1fr; gap: 14px; align-items: stretch; }
+            .sm-right-card { display: flex; flex-direction: column; min-height: 440px; }
+            .sm-mailbox { display: flex; flex-direction: column; flex: 1; }
             .sm-card-head { padding: 11px 16px; background: #F8FAFC; border-bottom: 1.5px solid #CBD5E1; display: flex; justify-content: space-between; align-items: center; font-weight: 700; font-size: 0.85rem; color: #0F172A; }
             .sm-compose-form { padding: 16px; display: flex; flex-direction: column; gap: 12px; }
             .sm-label { font-size: 0.74rem; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 4px; }
@@ -312,11 +319,12 @@ const SystemMail = () => {
             .sm-item-top { display: flex; justify-content: space-between; font-size: 0.78rem; color: #475569; }
             .sm-item-top strong { color: #0F172A; }
             .sm-item-sub { font-size: 0.84rem; font-weight: 600; color: #1E293B; margin-top: 2px; }
-            .sm-reader { border-top: 1.5px solid #CBD5E1; padding: 14px 16px; background: #F8FAFC; }
+            .sm-reader { border-top: 1.5px solid #CBD5E1; padding: 14px 16px; background: #F8FAFC; flex: 1; }
+            .sm-reader-empty { display: flex; flex-direction: column; align-items: center; justify-content: center; color: #64748B; font-size: 0.84rem; text-align: center; }
             .sm-reader-head h5 { margin: 0 0 4px; font-size: 0.96rem; font-weight: 700; color: #0F172A; }
             .sm-reader-meta { font-size: 0.75rem; color: #64748B; margin-bottom: 10px; }
             .sm-reader-body { background: #FFFFFF; border: 1px solid #E2E8F0; border-radius: 8px; padding: 12px; font-size: 0.86rem; color: #1E293B; white-space: pre-wrap; }
-            @media (max-width: 992px) { .sm-grid { grid-template-columns: 1fr; } }
+            @media (max-width: 992px) { .sm-grid { grid-template-columns: 1fr; } .sm-right-card { min-height: 360px; } }
           `}</style>
           <ToastContainer position="top-right" autoClose={3000} />
         </Container>
