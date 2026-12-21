@@ -7,7 +7,7 @@ import { advancedAPI, firsAPI, policeAPI } from '../api/client';
 import { getUserRole } from '../utils/authService';
 import { downloadCSV } from '../utils/csvExport';
 import { downloadRecordPDF } from '../utils/pdfExport';
-import '../styles/admin-management.css';
+import '../styles/dashboard.css';
 
 const HEARING_TYPES = [
   'First Hearing',
@@ -295,11 +295,11 @@ const CourtHearings = () => {
   };
 
   return (
-    <div className="mgmt-layout">
+    <>
       <Sidebar />
       <ToastContainer position="top-right" autoClose={3000} />
-
-      <div className="mgmt-main">
+      <div className="with-sidebar">
+        <div className="mgmt-container page-stagger">
         {/* Header Card */}
         <div className="mgmt-header">
           <div>
@@ -670,7 +670,8 @@ const CourtHearings = () => {
           </Modal.Footer>
         </Form>
       </Modal>
-    </div>
+      </div>
+    </>
   );
 };
 

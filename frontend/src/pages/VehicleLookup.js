@@ -5,7 +5,7 @@ import { ToastContainer, toast } from 'react-toastify';
 import Sidebar from '../components/Sidebar';
 import { vehicleAPI } from '../api/client';
 import { getUserRole } from '../utils/authService';
-import '../styles/admin-management.css';
+import '../styles/dashboard.css';
 
 const PLATE_REGEX = /^[A-Z]{2}\d{1,2}[A-Z]{0,3}\d{4}$/;
 const DL_REGEX = /^[A-Z]{2}\d{2}[A-Z0-9]{4,13}$/;
@@ -126,11 +126,11 @@ const VehicleLookup = () => {
   const dl = dlResult?.data;
 
   return (
-    <div className="mgmt-layout">
+    <>
       <Sidebar />
       <ToastContainer position="top-right" autoClose={3000} />
-
-      <div className="mgmt-main">
+      <div className="with-sidebar">
+        <div className="mgmt-container page-stagger">
         {/* Header */}
         <div className="mgmt-header">
           <div>
@@ -559,7 +559,8 @@ const VehicleLookup = () => {
           </>
         )}
       </div>
-    </div>
+      </div>
+    </>
   );
 };
 
