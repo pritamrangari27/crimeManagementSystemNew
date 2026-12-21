@@ -165,78 +165,10 @@ const PoliceDashboard = () => {
             ))}
           </div>
 
-          {/* ── Main 2-Column Layout (Actions + Station Info | Assigned FIRs Workflow) ── */}
+          {/* ── Main 2-Column Layout (Assigned FIRs Workflow | Quick Actions + Station Info) ── */}
           <div className="pd-main-grid">
-            <div className="pd-left-col">
-              {/* Quick Actions */}
-              <div className="bento-card" style={{ padding: 0, overflow: 'hidden' }}>
-                <div className="pd-card-head">
-                  <span><i className="fas fa-bolt me-2" style={{ color: '#D97706' }}></i>Quick Actions</span>
-                </div>
-                <div style={{ padding: 10, display: 'flex', flexDirection: 'column', gap: 8 }}>
-                  <button className="action-btn" onClick={() => navigate('/police/firs/sent')}>
-                    <div className="action-icon" style={{ background: 'rgba(217,119,6,0.12)', color: '#D97706' }}>
-                      <i className="fas fa-file-import"></i>
-                    </div>
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: '0.82rem' }}>View New FIRs</div>
-                      <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 500 }}>Sent — Action Required</div>
-                    </div>
-                    {stats?.sent_firs > 0 && (
-                      <span className="ms-auto" style={{ background: '#D97706', color: '#fff', borderRadius: 20, padding: '2px 9px', fontSize: '0.72rem', fontWeight: 700 }}>
-                        {stats.sent_firs}
-                      </span>
-                    )}
-                  </button>
-                  <button className="action-btn" onClick={() => navigate('/police/firs/approved')}>
-                    <div className="action-icon" style={{ background: 'rgba(5,150,105,0.12)', color: '#059669' }}>
-                      <i className="fas fa-check-square"></i>
-                    </div>
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: '0.82rem' }}>View Approved FIRs</div>
-                      <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 500 }}>Already processed</div>
-                    </div>
-                  </button>
-                  <button className="action-btn" onClick={() => navigate('/police/criminals')}>
-                    <div className="action-icon" style={{ background: 'rgba(220,38,38,0.12)', color: '#DC2626' }}>
-                      <i className="fas fa-user-secret"></i>
-                    </div>
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: '0.82rem' }}>Criminal Records</div>
-                      <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 500 }}>Search &amp; manage</div>
-                    </div>
-                  </button>
-                  <button className="action-btn" onClick={() => navigate('/police/workflow')}>
-                    <div className="action-icon" style={{ background: 'rgba(29,78,216,0.12)', color: '#1D4ED8' }}>
-                      <i className="fas fa-project-diagram"></i>
-                    </div>
-                    <div>
-                      <div style={{ fontWeight: 700, fontSize: '0.82rem' }}>Case Workflow</div>
-                      <div style={{ fontSize: '0.7rem', color: '#64748B', fontWeight: 500 }}>Track &amp; advance case stages</div>
-                    </div>
-                  </button>
-                </div>
-              </div>
-
-              {/* Station Information */}
-              <div className="bento-card" style={{ padding: 0, overflow: 'hidden' }}>
-                <div className="pd-card-head">
-                  <span><i className="fas fa-info-circle me-2" style={{ color: '#0284C7' }}></i>Station Information</span>
-                </div>
-                <div style={{ padding: '6px 14px' }}>
-                  {infoRows.map((r, i) => (
-                    <div key={i} className="info-row">
-                      <i className={r.icon} style={{ color: r.color, width: 16, textAlign: 'center', fontSize: '0.78rem' }}></i>
-                      <span className="info-label">{r.label}</span>
-                      <span className="info-value">{r.value}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-
-            {/* Right Column: Assigned FIRs & Workflow Stage Updater */}
-            <div className="bento-card" style={{ padding: 0, overflow: 'hidden' }}>
+            {/* Left Column: Assigned FIRs & Workflow Stage Updater */}
+            <div className="bento-card pd-firs-card" style={{ padding: 0, overflow: 'hidden' }}>
               <div className="pd-card-head" style={{ flexWrap: 'wrap', gap: 8 }}>
                 <span>
                   <i className="fas fa-tasks me-2" style={{ color: '#1D4ED8' }}></i>Assigned FIRs — Workflow Stage
@@ -244,14 +176,14 @@ const PoliceDashboard = () => {
                 </span>
                 <span style={{ fontSize: '0.72rem', color: '#64748B', fontWeight: 500 }}>Syncs with Admin Workflow</span>
               </div>
-              <div style={{ padding: '6px 16px', maxHeight: 390, overflowY: 'auto' }}>
+              <div style={{ padding: '6px 16px', maxHeight: 410, overflowY: 'auto' }}>
                 {loading ? (
                   <div className="cm-inline-loader" style={{ padding: '32px 12px' }}>
                     <Spinner animation="border" role="status" aria-label="Loading assigned FIRs" />
                     <span>Loading assigned FIRs...</span>
                   </div>
                 ) : realtimeFIRs.length === 0 ? (
-                  <div style={{ textAlign: 'center', color: '#64748B', fontSize: '0.84rem', padding: '32px 0' }}>
+                  <div style={{ textAlign: 'center', color: '#64748B', fontSize: '0.84rem', padding: '40px 0' }}>
                     <i className="fas fa-clock me-2"></i>No FIRs assigned yet.
                   </div>
                 ) : (
@@ -313,16 +245,61 @@ const PoliceDashboard = () => {
                 )}
               </div>
             </div>
+
+            {/* Right Column: Compact Quick Actions (2x2) + Station Info */}
+            <div className="pd-side-col">
+              <div className="bento-card" style={{ padding: 0, overflow: 'hidden' }}>
+                <div className="pd-card-head">
+                  <span><i className="fas fa-bolt me-2" style={{ color: '#D97706' }}></i>Quick Actions</span>
+                </div>
+                <div className="pd-actions-grid">
+                  <button type="button" className="pd-tile" onClick={() => navigate('/police/firs/sent')}>
+                    <i className="fas fa-file-import" style={{ color: '#D97706' }}></i>
+                    <span>New FIRs {stats?.sent_firs > 0 ? `(${stats.sent_firs})` : ''}</span>
+                  </button>
+                  <button type="button" className="pd-tile" onClick={() => navigate('/police/firs/approved')}>
+                    <i className="fas fa-check-square" style={{ color: '#059669' }}></i>
+                    <span>Approved FIRs</span>
+                  </button>
+                  <button type="button" className="pd-tile" onClick={() => navigate('/police/criminals')}>
+                    <i className="fas fa-user-secret" style={{ color: '#DC2626' }}></i>
+                    <span>Criminal Records</span>
+                  </button>
+                  <button type="button" className="pd-tile" onClick={() => navigate('/police/workflow')}>
+                    <i className="fas fa-project-diagram" style={{ color: '#1D4ED8' }}></i>
+                    <span>Case Workflow</span>
+                  </button>
+                </div>
+              </div>
+
+              <div className="bento-card" style={{ padding: 0, overflow: 'hidden' }}>
+                <div className="pd-card-head">
+                  <span><i className="fas fa-info-circle me-2" style={{ color: '#0284C7' }}></i>Station Information</span>
+                </div>
+                <div style={{ padding: '6px 14px' }}>
+                  {infoRows.map((r, i) => (
+                    <div key={i} className="info-row">
+                      <i className={r.icon} style={{ color: r.color, width: 16, textAlign: 'center', fontSize: '0.78rem' }}></i>
+                      <span className="info-label">{r.label}</span>
+                      <span className="info-value">{r.value}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
           </div>
 
           <style>{`
             .pd-main-grid {
               display: grid;
-              grid-template-columns: 1fr 1.35fr;
+              grid-template-columns: 1.35fr 1fr;
               gap: 14px;
-              align-items: start;
+              align-items: stretch;
             }
-            .pd-left-col {
+            .pd-firs-card {
+              height: 100%;
+            }
+            .pd-side-col {
               display: flex;
               flex-direction: column;
               gap: 14px;
@@ -337,6 +314,32 @@ const PoliceDashboard = () => {
               display: flex;
               align-items: center;
               justify-content: space-between;
+            }
+            .pd-actions-grid {
+              display: grid;
+              grid-template-columns: repeat(2, 1fr);
+              gap: 8px;
+              padding: 12px 14px;
+            }
+            .pd-tile {
+              display: flex;
+              align-items: center;
+              gap: 8px;
+              padding: 10px 12px;
+              background: #F8FAFC;
+              border: 1.5px solid #E2E8F0;
+              border-radius: 9px;
+              font-size: 0.8rem;
+              font-weight: 600;
+              color: #0F172A;
+              cursor: pointer;
+              width: 100% !important;
+              text-align: left;
+              transition: all 0.15s ease;
+            }
+            .pd-tile:hover {
+              background: #EFF6FF;
+              border-color: #93C5FD;
             }
             @media (max-width: 992px) {
               .pd-main-grid {
