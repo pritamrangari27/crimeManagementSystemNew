@@ -793,3 +793,21 @@
     width: 100% !important;
   }
 }
+
+
+/* ============================================================
+   SIDEBAR ACTIVE LINK CONTRAST FIX (Overrides components.css)
+   ============================================================ */
+.sidebar .sidebar-nav .nav-link.sidebar-link.active,
+.sidebar .sidebar-nav a.sidebar-link.active {
+  background: #1D4ED8 !important;
+  background-color: #1D4ED8 !important;
+  color: #FFFFFF !important;
+  border-left: 3px solid #0F172A !important;
+  box-shadow: 0 4px 12px rgba(29, 78, 216, 0.28) !important;
+}
+
+.sidebar .sidebar-nav .nav-link.sidebar-link.active i,
+.sidebar .sidebar-nav a.sidebar-link.active i {
+  color: #FFFFFF !important;
+}
