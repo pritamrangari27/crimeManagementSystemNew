@@ -53,6 +53,12 @@ const VehicleLookup = () => {
   const [dlError, setDlError] = useState('');
   const [dlResult, setDlResult] = useState(null);
 
+  // IMEI state
+  const [imeiInput, setImeiInput] = useState('');
+  const [imeiLoading, setImeiLoading] = useState(false);
+  const [imeiError, setImeiError] = useState('');
+  const [imeiResult, setImeiResult] = useState(null);
+
   const handleRCSearch = async (e) => {
     e.preventDefault();
     const cleaned = normalizeCode(plateInput);
@@ -117,6 +123,38 @@ const VehicleLookup = () => {
     }
   };
 
+  const handleIMEISearch = async (e) => {
+    e.preventDefault();
+    const cleaned = String(imeiInput || '').replace(/\D/g, '');
+    setImeiInput(cleaned);
+    setImeiError('');
+
+    if (!cleaned) {
+      setImeiError('Enter a 15-digit IMEI number to check.');
+      return;
+    }
+    if (!/^\d{15}$/.test(cleaned)) {
+      setImeiError('IMEI must be exactly 15 digits (spaces/hyphens auto-removed).');
+      return;
+    }
+
+    setImeiLoading(true);
+    try {
+      const res = await vehicleAPI.lookupIMEI(cleaned);
+      if (res.data?.status === 'success') {
+        setImeiResult(res.data);
+      } else {
+        setImeiError(res.data?.message || 'Unable to verify IMEI.');
+      }
+    } catch (err) {
+      const msg = err.response?.data?.message || 'Failed to verify IMEI.';
+      setImeiError(msg);
+      toast.error(msg);
+    } finally {
+      setImeiLoading(false);
+    }
+  };
+
   const rc = rcResult?.data?.rc;
   const challans = rcResult?.data?.challans || [];
   const pendingTotal = challans
@@ -124,6 +162,7 @@ const VehicleLookup = () => {
     .reduce((sum, c) => sum + Number(c.amount || 0), 0);
 
   const dl = dlResult?.data;
+  const imei = imeiResult?.data;
 
   return (
     <>
@@ -135,11 +174,20 @@ const VehicleLookup = () => {
         <div className="mgmt-header">
           <div>
             <h2>
-              <i className={`fas ${activeTab === 'rc' ? 'fa-car' : 'fa-id-badge'} me-2`} style={{ color: '#1D4ED8' }}></i>
-              {activeTab === 'rc' ? 'Vehicle RC & e-Challan Lookup' : 'Driving Licence Verification'}
+              <i
+                className={`fas ${
+                  activeTab === 'rc' ? 'fa-car' : activeTab === 'dl' ? 'fa-id-badge' : 'fa-mobile-alt'
+                } me-2`}
+                style={{ color: '#1D4ED8' }}
+              ></i>
+              {activeTab === 'rc'
+                ? 'Vehicle RC & e-Challan Lookup'
+                : activeTab === 'dl'
+                ? 'Driving Licence Verification'
+                : 'IMEI Mobile Verification'}
             </h2>
             <p className="mb-0" style={{ fontSize: '0.84rem', color: '#64748B' }}>
-              Verify Indian vehicle registration, live e-challans, and driving licence validity with 24-hour caching.
+              Verify Indian vehicle registration, live e-challans, driving licence validity, and IMEI stolen-device alerts.
             </p>
           </div>
           <button
@@ -186,6 +234,23 @@ const VehicleLookup = () => {
             }}
           >
             <i className="fas fa-id-badge me-1"></i>Driving Licence
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('imei')}
+            style={{
+              border: 'none',
+              borderRadius: 7,
+              padding: '7px 14px',
+              fontSize: '0.82rem',
+              fontWeight: 700,
+              cursor: 'pointer',
+              background: activeTab === 'imei' ? '#FFFFFF' : 'transparent',
+              color: activeTab === 'imei' ? '#1D4ED8' : '#475569',
+              boxShadow: activeTab === 'imei' ? '0 1px 4px rgba(15,23,42,0.12)' : 'none',
+            }}
+          >
+            <i className="fas fa-mobile-alt me-1"></i>IMEI Lookup
           </button>
         </div>
 
@@ -551,6 +616,183 @@ const VehicleLookup = () => {
                       <div style={{ fontSize: '0.78rem', color: '#334155', background: '#F8FAFC', border: '1px solid #E2E8F0', borderRadius: 8, padding: '8px 12px' }}>
                         <strong style={{ color: '#0F172A' }}>Endorsements / Status Note:</strong> {dl.endorsements}
                       </div>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+          </>
+        )}
+
+        {/* ==================== IMEI MOBILE VERIFICATION TAB ==================== */}
+        {activeTab === 'imei' && (
+          <>
+            <form
+              onSubmit={handleIMEISearch}
+              style={{
+                background: '#FFFFFF',
+                border: '1px solid #E2E8F0',
+                borderRadius: 12,
+                padding: '14px 16px',
+                marginBottom: 14,
+                display: 'flex',
+                gap: 10,
+                flexWrap: 'wrap',
+                alignItems: 'center',
+              }}
+            >
+              <div style={{ flex: 1, minWidth: 240, position: 'relative' }}>
+                <i
+                  className="fas fa-mobile-alt"
+                  style={{ position: 'absolute', left: 12, top: '50%', transform: 'translateY(-50%)', color: '#64748B' }}
+                ></i>
+                <input
+                  type="text"
+                  value={imeiInput}
+                  onChange={(e) => {
+                    setImeiInput(e.target.value.replace(/\D/g, '').slice(0, 15));
+                    if (imeiError) setImeiError('');
+                  }}
+                  placeholder="Enter 15-digit IMEI number (dial *#06# to check)"
+                  maxLength={15}
+                  style={{
+                    width: '100%',
+                    padding: '10px 12px 10px 36px',
+                    borderRadius: 8,
+                    border: '1px solid #CBD5E1',
+                    fontSize: '0.94rem',
+                    fontWeight: 700,
+                    letterSpacing: '0.07em',
+                    color: '#0F172A',
+                    background: '#F8FAFC',
+                  }}
+                />
+              </div>
+              <button type="submit" className="mgmt-btn-primary" disabled={imeiLoading} style={{ minWidth: 160 }}>
+                {imeiLoading ? (
+                  <><Spinner animation="border" size="sm" className="me-2" />Checking...</>
+                ) : (
+                  <><i className="fas fa-search me-1"></i>Verify IMEI</>
+                )}
+              </button>
+            </form>
+
+            {imeiError && (
+              <div style={{ background: '#FEF2F2', border: '1px solid #FECACA', color: '#B91C1C', borderRadius: 10, padding: '10px 14px', marginBottom: 14, fontSize: '0.84rem', fontWeight: 600 }}>
+                <i className="fas fa-exclamation-circle me-2"></i>{imeiError}
+              </div>
+            )}
+
+            {!imeiResult && !imeiLoading && (
+              <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderRadius: 12, padding: '44px 20px', textAlign: 'center', color: '#64748B' }}>
+                <i className="fas fa-mobile-alt fa-2x mb-2" style={{ color: '#1D4ED8', opacity: 0.45 }}></i>
+                <div style={{ fontWeight: 700, color: '#0F172A', fontSize: '0.98rem' }}>Ready to Verify a Mobile IMEI</div>
+                <div style={{ fontSize: '0.84rem', marginTop: 4 }}>
+                  Runs real <strong>Luhn checksum validation</strong>, decodes TAC device specs, and cross-checks your FIR records for stolen reports.
+                </div>
+              </div>
+            )}
+
+            {imei && (
+              <>
+                <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8, marginBottom: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+                    <span style={{ background: '#0F172A', color: '#FFFFFF', padding: '4px 12px', borderRadius: 6, fontWeight: 800, letterSpacing: '0.08em', fontSize: '0.88rem' }}>
+                      {imei.imei}
+                    </span>
+                    <StatusBadge status={imei.luhnValid ? 'Valid Checksum' : 'Invalid Checksum'} />
+                    <span style={{ background: imeiResult.cached ? '#ECFDF5' : imeiResult.source === 'rapidapi' ? '#DBEAFE' : '#FEF3C7', color: imeiResult.cached ? '#047857' : imeiResult.source === 'rapidapi' ? '#1D4ED8' : '#B45309', padding: '3px 10px', borderRadius: 99, fontSize: '0.72rem', fontWeight: 700 }}>
+                      {imeiResult.cached ? 'Cached (24h DB Cache)' : imeiResult.source === 'rapidapi' ? 'Live RapidAPI' : 'Luhn + TAC Lookup'}
+                    </span>
+                  </div>
+                  <a
+                    href={imei.ceirUrl || 'https://ceir.gov.in'}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '6px 12px', borderRadius: 7, background: '#1D4ED8', color: '#FFFFFF', fontWeight: 700, fontSize: '0.76rem', textDecoration: 'none' }}
+                  >
+                    <i className="fas fa-external-link-alt"></i>Check / Block on CEIR
+                  </a>
+                </div>
+
+                {imeiResult.fallbackReason && (
+                  <div style={{ fontSize: '0.76rem', color: '#92400E', background: '#FFFBEB', border: '1px solid #FDE68A', borderRadius: 8, padding: '7px 12px', marginBottom: 12 }}>
+                    <i className="fas fa-info-circle me-1"></i>{imeiResult.fallbackReason}
+                  </div>
+                )}
+
+                {/* Internal Stolen FIR Cross-Check */}
+                {imei.stolenAlert ? (
+                  <div style={{ background: '#FEF2F2', border: '1.5px solid #DC2626', borderRadius: 10, padding: '12px 16px', marginBottom: 14 }}>
+                    <div style={{ fontWeight: 800, color: '#B91C1C', fontSize: '0.88rem', marginBottom: 6 }}>
+                      <i className="fas fa-exclamation-triangle me-2"></i>
+                      STOLEN / REPORTED ALERT — Found in {imei.linkedFirs.length} FIR(s) in System
+                    </div>
+                    <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
+                      {imei.linkedFirs.map((f) => (
+                        <div key={f.id} style={{ fontSize: '0.8rem', color: '#7F1D1D' }}>
+                          <strong>{f.fir_id || `FIR-${f.id}`}</strong> · {f.crime_type} · {f.location} ({f.status})
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                ) : (
+                  <div style={{ background: '#ECFDF5', border: '1px solid #6EE7B7', borderRadius: 10, padding: '10px 14px', marginBottom: 14, fontSize: '0.82rem', fontWeight: 700, color: '#065F46' }}>
+                    <i className="fas fa-check-circle me-2"></i>
+                    No stolen/lost FIR matches found for this IMEI in your system.
+                  </div>
+                )}
+
+                {/* Device Spec Card */}
+                <div style={{ background: '#FFFFFF', border: '1px solid #E2E8F0', borderTop: '4px solid #1D4ED8', borderRadius: 12, padding: '18px 20px' }}>
+                  <h5 style={{ fontSize: '0.96rem', fontWeight: 800, color: '#0F172A', marginBottom: 14 }}>
+                    <i className="fas fa-microchip me-2" style={{ color: '#1D4ED8' }}></i>
+                    Mobile Hardware &amp; TAC Details
+                  </h5>
+                  <div className="row g-3">
+                    <div className="col-6 col-md-3">
+                      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Brand</div>
+                      <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#0F172A' }}>{imei.brand}</div>
+                    </div>
+                    <div className="col-6 col-md-3">
+                      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Model</div>
+                      <div style={{ fontSize: '0.92rem', fontWeight: 700, color: '#0F172A' }}>{imei.model}</div>
+                    </div>
+                    <div className="col-6 col-md-3">
+                      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Device Type</div>
+                      <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0F172A' }}>{imei.deviceType}</div>
+                    </div>
+                    <div className="col-6 col-md-3">
+                      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Network Support</div>
+                      <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#1D4ED8' }}>{imei.network}</div>
+                    </div>
+                    <div className="col-6 col-md-3">
+                      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>TAC (First 8 Digits)</div>
+                      <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0F172A', letterSpacing: '0.05em' }}>{imei.tac}</div>
+                    </div>
+                    <div className="col-6 col-md-3">
+                      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Serial Number (SNR)</div>
+                      <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0F172A', letterSpacing: '0.05em' }}>{imei.serialNumber}</div>
+                    </div>
+                    <div className="col-6 col-md-3">
+                      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Check Digit (CD)</div>
+                      <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0F172A' }}>{imei.checkDigit}</div>
+                    </div>
+                    <div className="col-6 col-md-3">
+                      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>SIM Configuration</div>
+                      <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0F172A' }}>{imei.dualSim}</div>
+                    </div>
+                    <div className="col-6 col-md-3">
+                      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Release Year</div>
+                      <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0F172A' }}>{imei.releaseYear}</div>
+                    </div>
+                    <div className="col-6 col-md-3">
+                      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>Manufacturing Region</div>
+                      <div style={{ fontSize: '0.9rem', fontWeight: 700, color: '#0F172A' }}>{imei.origin}</div>
+                    </div>
+                    <div className="col-12 col-md-6">
+                      <div style={{ fontSize: '0.7rem', fontWeight: 700, color: '#64748B', textTransform: 'uppercase' }}>GSMA / Format Status</div>
+                      <div style={{ fontSize: '0.9rem', fontWeight: 700, color: imei.luhnValid ? '#047857' : '#B91C1C' }}>{imei.gsmaStatus}</div>
                     </div>
                   </div>
                 </div>

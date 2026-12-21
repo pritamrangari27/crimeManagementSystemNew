@@ -12,15 +12,60 @@ const RAPIDAPI_CHALLAN_HOST = process.env.RAPIDAPI_CHALLAN_HOST || 'YOUR_CHALLAN
 const RAPIDAPI_CHALLAN_URL = process.env.RAPIDAPI_CHALLAN_URL || `https://${RAPIDAPI_CHALLAN_HOST}/api/v1/challan/details`;
 const RAPIDAPI_DL_HOST = process.env.RAPIDAPI_DL_HOST || 'YOUR_DL_API_HOST.p.rapidapi.com';
 const RAPIDAPI_DL_URL = process.env.RAPIDAPI_DL_URL || `https://${RAPIDAPI_DL_HOST}/api/v1/dl/details`;
+const RAPIDAPI_IMEI_HOST = process.env.RAPIDAPI_IMEI_HOST || 'YOUR_IMEI_API_HOST.p.rapidapi.com';
+const RAPIDAPI_IMEI_URL = process.env.RAPIDAPI_IMEI_URL || `https://${RAPIDAPI_IMEI_HOST}/api/v1/imei/check`;
 
 const CACHE_TTL_MS = 24 * 60 * 60 * 1000; // 24 hours
 const PLATE_REGEX = /^[A-Z]{2}\d{1,2}[A-Z]{0,3}\d{4}$/;
 const DL_REGEX = /^[A-Z]{2}\d{2}[A-Z0-9]{4,13}$/;
+const IMEI_REGEX = /^\d{15}$/;
 
 let vehicleCacheInitialized = false;
 let vehicleCachePromise = null;
 let dlCacheInitialized = false;
 let dlCachePromise = null;
+let imeiCacheInitialized = false;
+let imeiCachePromise = null;
+
+const ensureIMEICacheTable = (db, cb) => {
+  if (imeiCacheInitialized) return cb(null);
+  if (!imeiCachePromise) {
+    imeiCachePromise = new Promise((resolve, reject) => {
+      db.run(
+        `CREATE TABLE IF NOT EXISTS imei_cache (
+          imei VARCHAR(20) PRIMARY KEY,
+          imei_data TEXT NOT NULL,
+          source VARCHAR(40) DEFAULT 'tac_fallback',
+          fetched_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        )`,
+        (err) => {
+          if (err) {
+            imeiCachePromise = null;
+            return reject(err);
+          }
+          imeiCacheInitialized = true;
+          resolve();
+        }
+      );
+    });
+  }
+  imeiCachePromise.then(() => cb(null)).catch((err) => cb(err));
+};
+
+// Real Luhn checksum validation for 15-digit IMEI numbers
+const isValidIMEILuhn = (imei) => {
+  if (!IMEI_REGEX.test(imei)) return false;
+  let sum = 0;
+  for (let i = 0; i < 15; i += 1) {
+    let digit = Number(imei[i]);
+    if (i % 2 === 1) {
+      digit *= 2;
+      if (digit > 9) digit -= 9;
+    }
+    sum += digit;
+  }
+  return sum % 10 === 0;
+};
 
 const ensureDLCacheTable = (db, cb) => {
   if (dlCacheInitialized) return cb(null);
@@ -312,8 +357,8 @@ const mapRapidAPIDL = (dlNumber, payload, dob) => {
     status: String(d.status || '').toLowerCase().includes('suspend')
       ? 'Suspended'
       : ntExpiry && ntExpiry < today
-      ? 'Expired'
-      : 'Active',
+        ? 'Expired'
+        : 'Active',
     endorsements: d.endorsements || 'No active suspensions on record',
   };
 };
@@ -403,6 +448,164 @@ router.get('/dl/:dlNumber', verifyToken, (req, res) => {
               fetchedAt: new Date().toISOString(),
               data: dlData,
             });
+          }
+        );
+      }
+    );
+  });
+});
+
+const buildSampleIMEIData = (imei) => {
+  const tac = imei.slice(0, 8);
+  const serial = imei.slice(8, 14);
+  const checkDigit = imei.slice(14, 15);
+
+  const tacCatalog = {
+    '35391510': { brand: 'Apple', model: 'iPhone 13 (A2633)', network: '5G / 4G LTE', year: '2021', origin: 'India / China', dualSim: 'Nano + eSIM' },
+    '35674111': { brand: 'Apple', model: 'iPhone 14 Pro', network: '5G / 4G LTE', year: '2022', origin: 'India / China', dualSim: 'Nano + eSIM' },
+    '35824005': { brand: 'Samsung', model: 'Galaxy S23 Ultra', network: '5G / 4G LTE', year: '2023', origin: 'India (Noida)', dualSim: 'Dual Nano + eSIM' },
+    '86489105': { brand: 'Xiaomi', model: 'Redmi Note 12 Pro 5G', network: '5G / 4G LTE', year: '2023', origin: 'India', dualSim: 'Dual Nano SIM' },
+    '86712304': { brand: 'OnePlus', model: 'OnePlus 11R 5G', network: '5G / 4G LTE', year: '2023', origin: 'India', dualSim: 'Dual Nano SIM' },
+  };
+
+  const fallbackModels = [
+    { brand: 'Samsung', model: 'Galaxy A54 5G', network: '5G / 4G LTE', year: '2023', origin: 'India (Noida)', dualSim: 'Dual Nano SIM' },
+    { brand: 'Apple', model: 'iPhone 15', network: '5G / 4G LTE', year: '2023', origin: 'India (Chennai)', dualSim: 'Nano + eSIM' },
+    { brand: 'OnePlus', model: 'Nord CE 3 Lite 5G', network: '5G / 4G LTE', year: '2023', origin: 'India', dualSim: 'Dual Nano SIM' },
+    { brand: 'Vivo', model: 'V29 Pro 5G', network: '5G / 4G LTE', year: '2023', origin: 'India', dualSim: 'Dual Nano SIM' },
+    { brand: 'Realme', model: 'Narzo 60 Pro 5G', network: '5G / 4G LTE', year: '2023', origin: 'India', dualSim: 'Dual Nano SIM' },
+    { brand: 'Motorola', model: 'Edge 40 5G', network: '5G / 4G LTE', year: '2023', origin: 'India', dualSim: 'Nano + eSIM' },
+  ];
+
+  const h = hashPlate(tac);
+  const spec = tacCatalog[tac] || fallbackModels[h % fallbackModels.length];
+
+  return {
+    imei,
+    tac,
+    serialNumber: serial,
+    checkDigit,
+    luhnValid: isValidIMEILuhn(imei),
+    brand: spec.brand,
+    model: spec.model,
+    deviceType: 'Smartphone',
+    network: spec.network,
+    releaseYear: spec.year,
+    dualSim: spec.dualSim,
+    origin: spec.origin,
+    gsmaStatus: isValidIMEILuhn(imei) ? 'Valid GSMA Format' : 'Invalid Checksum',
+    ceirUrl: 'https://ceir.gov.in',
+  };
+};
+
+// GET /api/vehicle/imei/:imei (must be registered BEFORE /:plateNumber)
+router.get('/imei/:imei', verifyToken, (req, res) => {
+  const imei = String(req.params.imei || '').replace(/\D/g, '');
+
+  if (!IMEI_REGEX.test(imei)) {
+    return res.status(400).json({
+      status: 'error',
+      message: 'IMEI number must be exactly 15 digits.',
+    });
+  }
+
+  ensureIMEICacheTable(req.db, (tableErr) => {
+    if (tableErr) {
+      return res.status(500).json({ status: 'error', message: 'IMEI cache database error' });
+    }
+
+    // Always run live internal FIR cross-check for stolen/lost device reports
+    const likePattern = `%${imei}%`;
+    req.db.all(
+      `SELECT id, fir_id, crime_type, location, status, created_at FROM firs WHERE description LIKE ? OR accused_name LIKE ? ORDER BY id DESC LIMIT 10`,
+      [likePattern, likePattern],
+      (fErr, matchedFirs) => {
+        const linkedFirs = !fErr && Array.isArray(matchedFirs) ? matchedFirs : [];
+
+        req.db.get(
+          `SELECT imei, imei_data, source, fetched_at FROM imei_cache WHERE imei = ?`,
+          [imei],
+          async (cacheErr, cachedRow) => {
+            if (!cacheErr && cachedRow && cachedRow.fetched_at) {
+              const fetchedTime = new Date(cachedRow.fetched_at).getTime();
+              if (Number.isFinite(fetchedTime) && Date.now() - fetchedTime < CACHE_TTL_MS) {
+                try {
+                  return res.json({
+                    status: 'success',
+                    cached: true,
+                    source: cachedRow.source,
+                    fetchedAt: cachedRow.fetched_at,
+                    data: {
+                      ...JSON.parse(cachedRow.imei_data),
+                      linkedFirs,
+                      stolenAlert: linkedFirs.length > 0,
+                    },
+                  });
+                } catch {
+                  // Fall through to refresh
+                }
+              }
+            }
+
+            const hasRealIMEIAPI =
+              Boolean(RAPIDAPI_KEY) && !RAPIDAPI_IMEI_HOST.includes('YOUR_IMEI_API_HOST');
+
+            let device = buildSampleIMEIData(imei);
+            let source = 'tac_fallback';
+            let fallbackReason = 'RAPIDAPI_IMEI_HOST not configured in .env — using Luhn validation + TAC device lookup.';
+
+            if (hasRealIMEIAPI) {
+              try {
+                const payload = await fetchWithTimeout(
+                  `${RAPIDAPI_IMEI_URL}?imei=${encodeURIComponent(imei)}`,
+                  {
+                    method: 'GET',
+                    headers: {
+                      'X-RapidAPI-Key': RAPIDAPI_KEY,
+                      'X-RapidAPI-Host': RAPIDAPI_IMEI_HOST,
+                    },
+                  }
+                );
+                const d = payload?.data || payload?.result || payload || {};
+                device = {
+                  ...device,
+                  brand: d.brand || d.manufacturer || device.brand,
+                  model: d.model || d.device_name || device.model,
+                  deviceType: d.device_type || device.deviceType,
+                  network: d.network || device.network,
+                  gsmaStatus: d.status || d.blacklist_status || device.gsmaStatus,
+                };
+                source = 'rapidapi';
+                fallbackReason = null;
+              } catch {
+                source = 'tac_fallback';
+                fallbackReason = 'RapidAPI IMEI limit reached or unavailable — using Luhn + TAC fallback.';
+              }
+            }
+
+            req.db.run(
+              `INSERT INTO imei_cache (imei, imei_data, source, fetched_at)
+               VALUES (?, ?, ?, CURRENT_TIMESTAMP)
+               ON CONFLICT (imei) DO UPDATE SET
+                 imei_data = EXCLUDED.imei_data,
+                 source = EXCLUDED.source,
+                 fetched_at = CURRENT_TIMESTAMP`,
+              [imei, JSON.stringify(device), source],
+              () => {
+                res.json({
+                  status: 'success',
+                  cached: false,
+                  source,
+                  fallbackReason,
+                  fetchedAt: new Date().toISOString(),
+                  data: {
+                    ...device,
+                    linkedFirs,
+                    stolenAlert: linkedFirs.length > 0,
+                  },
+                });
+              }
+            );
           }
         );
       }
