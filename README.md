@@ -40,28 +40,27 @@ It connects **Citizens**, **Police Officers**, and **Administrators** in one uni
 ---
 
 ## 📸 Screenshots
+<img width="1846" height="967" alt="image" src="https://github.com/user-attachments/assets/a54ddecd-56a5-4d0f-98ef-77ab7750b917" />
+<img width="1847" height="970" alt="image" src="https://github.com/user-attachments/assets/bfce1c44-b352-48a7-9748-2705eb78c9ac" />
+<img width="1845" height="967" alt="image" src="https://github.com/user-attachments/assets/2fc3f5cc-86fc-426e-9158-bee1eecd5bbf" />
+<img width="1846" height="970" alt="image" src="https://github.com/user-attachments/assets/a6b96d41-4e8b-4283-867d-e4f2f139fd25" />
+<img width="1847" height="962" alt="image" src="https://github.com/user-attachments/assets/7134cd19-3625-4223-bc17-2c334b249bf3" />
+<img width="1852" height="972" alt="image" src="https://github.com/user-attachments/assets/baa45b9c-06d2-47a5-b79b-b81c7272d0f3" />
+<img width="1852" height="972" alt="image" src="https://github.com/user-attachments/assets/46949b39-70a1-443d-9834-9ce8c2cb3457" />
+<img width="1857" height="975" alt="image" src="https://github.com/user-attachments/assets/a5138914-f6bd-48ca-a551-569bc089d5f9" />
+<img width="1858" height="967" alt="image" src="https://github.com/user-attachments/assets/0106469d-21ae-4d7a-aff2-470bcfacd133" />
+<img width="1850" height="976" alt="image" src="https://github.com/user-attachments/assets/1fa2e3c5-5d2d-4755-af26-3d2e6363f957" />
+<img width="1848" height="972" alt="image" src="https://github.com/user-attachments/assets/7116ed19-9825-484d-8e37-7e5c59a9084e" />
+![Uploading image.png…]()
 
-> _Replace the placeholders below with your screenshots._
 
-| Landing Page & AI Assistant | Admin Dashboard & SOS Dispatch |
-| :---: | :---: |
-| ![Landing Page](docs/screenshots/landing-page.png) | ![Admin Dashboard](docs/screenshots/admin-dashboard.png) |
 
-| Records & FIRs Hub | Crime Hotspot Map |
-| :---: | :---: |
-| ![Records & FIRs](docs/screenshots/records-hub.png) | ![Crime Hotspot Map](docs/screenshots/hotspot-map.png) |
 
-| Court Hearing & Summons Tracker | RC / DL / IMEI Lookup |
-| :---: | :---: |
-| ![Court Hearings](docs/screenshots/court-hearings.png) | ![RC DL IMEI Lookup](docs/screenshots/rc-dl-imei.png) |
 
-| Track Phone & Suspect Graph | NOC Certificate & Verification |
-| :---: | :---: |
-| ![Track Phone](docs/screenshots/track-phone.png) | ![NOC Certificate](docs/screenshots/noc-certificate.png) |
 
-| DigiLocker Document Vault | User Profile |
-| :---: | :---: |
-| ![DigiLocker Vault](docs/screenshots/digilocker-vault.png) | ![User Profile](docs/screenshots/user-profile.png) |
+
+
+
 
 ---
 
