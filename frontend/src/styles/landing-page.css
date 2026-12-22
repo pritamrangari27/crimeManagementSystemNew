@@ -1017,3 +1017,57 @@
     animation-duration: 0.01ms !important;
   }
 }
+
+/* ============================================================
+   DESKTOP SINGLE-SCREEN FIT (Header + Hero + Footer in 100vh)
+   ============================================================ */
+@media (min-width: 901px) {
+  .landing-page {
+    height: 100vh;
+    min-height: 100vh;
+    overflow: hidden;
+  }
+
+  .landing-page .lp-header {
+    flex-shrink: 0;
+  }
+
+  .landing-page .lp-header-inner {
+    min-height: 60px;
+  }
+
+  .landing-page .lp-hero {
+    flex: 1;
+    min-height: 0;
+    padding: 1.5rem 0;
+    overflow: hidden;
+  }
+
+  .landing-page .lp-hero-title {
+    font-size: clamp(1.9rem, 3.1vw, 2.7rem);
+    margin-bottom: 0.85rem;
+  }
+
+  .landing-page .lp-eyebrow {
+    margin-bottom: 0.85rem;
+    padding: 0.3rem 0.75rem;
+  }
+
+  .landing-page .lp-hero-subtitle {
+    margin-bottom: 1.25rem;
+    font-size: 0.98rem;
+  }
+
+  .landing-page .lp-hero-trust {
+    margin-top: 1.25rem;
+  }
+
+  .landing-page .lp-dispatch-card {
+    padding: 1.25rem;
+  }
+
+  .landing-page .lp-footer {
+    flex-shrink: 0;
+    padding: 0.8rem 0;
+  }
+}
