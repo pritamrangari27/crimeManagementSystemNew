@@ -46,20 +46,6 @@ const getIcon = (crimeType) => {
   return crimeIcons[crimeType];
 };
 
-const formatMonthLabel = (ym) => {
-  if (!ym || ym === 'ALL') return 'All Time';
-  const [y, m] = ym.split('-');
-  const names = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  return `${names[Number(m) - 1] || m} ${y}`;
-};
-
-const getPointMonth = (p) => {
-  const raw = p.crime_date || p.created_at;
-  if (!raw) return null;
-  const d = new Date(raw);
-  if (Number.isNaN(d.getTime())) return null;
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
-};
 
 // Heatmap layer component
 const HeatmapLayer = ({ points, visible }) => {
@@ -210,12 +196,6 @@ const CrimeHotspotMap = () => {
   const [viewMode, setViewMode] = useState('cluster'); // 'cluster' | 'heatmap' | 'both'
   const [filterType, setFilterType] = useState('');
 
-  // Timeline replay state
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [timelineIdx, setTimelineIdx] = useState(-1); // -1 = All Time (not filtering by month)
-  const [replayMode, setReplayMode] = useState('cumulative'); // 'cumulative' | 'monthly'
-  const [replaySpeed, setReplaySpeed] = useState(1); // 0.5 | 1 | 2
-
   useEffect(() => {
     if (role !== 'Admin') {
       navigate('/login');
@@ -246,65 +226,12 @@ const CrimeHotspotMap = () => {
     [crimeLocations]
   );
 
-  const monthBuckets = useMemo(() => {
-    const set = new Set();
-    crimeLocations.forEach(c => {
-      const m = getPointMonth(c);
-      if (m) set.add(m);
-    });
-    return [...set].sort();
-  }, [crimeLocations]);
-
-  // Auto-advance timeline while playing
-  useEffect(() => {
-    if (!isPlaying || monthBuckets.length === 0) return;
-    const delayMs = replaySpeed === 2 ? 450 : replaySpeed === 0.5 ? 1400 : 850;
-    const timer = setInterval(() => {
-      setTimelineIdx(prev => {
-        if (prev < 0) return 0;
-        if (prev >= monthBuckets.length - 1) {
-          setIsPlaying(false);
-          return prev;
-        }
-        return prev + 1;
-      });
-    }, delayMs);
-    return () => clearInterval(timer);
-  }, [isPlaying, monthBuckets.length, replaySpeed]);
-
-  const activeMonth = timelineIdx >= 0 && timelineIdx < monthBuckets.length ? monthBuckets[timelineIdx] : null;
-
-  const filteredLocations = useMemo(() => {
-    return crimeLocations.filter(c => {
-      if (filterType && c.crime_type !== filterType) return false;
-      if (activeMonth) {
-        const pm = getPointMonth(c);
-        if (!pm) return false;
-        if (replayMode === 'monthly') return pm === activeMonth;
-        return pm <= activeMonth;
-      }
-      return true;
-    });
-  }, [crimeLocations, filterType, activeMonth, replayMode]);
+  const filteredLocations = useMemo(
+    () => (filterType ? crimeLocations.filter(c => c.crime_type === filterType) : crimeLocations),
+    [crimeLocations, filterType]
+  );
 
   if (role !== 'Admin') return null;
-
-  const handleTogglePlay = () => {
-    if (monthBuckets.length === 0) return;
-    if (!isPlaying) {
-      if (timelineIdx < 0 || timelineIdx >= monthBuckets.length - 1) {
-        setTimelineIdx(0);
-      }
-      setIsPlaying(true);
-    } else {
-      setIsPlaying(false);
-    }
-  };
-
-  const handleResetReplay = () => {
-    setIsPlaying(false);
-    setTimelineIdx(-1);
-  };
 
   const totalCrimes = filteredLocations.length;
   const firCount = filteredLocations.filter(c => c.source === 'fir').length;
@@ -402,77 +329,6 @@ const CrimeHotspotMap = () => {
               </div>
             </div>
 
-            {/* Animated Crime Timeline Replay Bar */}
-            {!loading && monthBuckets.length > 0 && (
-              <div className="chm-replay-bar">
-                <div className="chm-replay-actions">
-                  <button
-                    type="button"
-                    onClick={handleTogglePlay}
-                    className={`chm-replay-btn ${isPlaying ? 'is-playing' : ''}`}
-                    title={isPlaying ? 'Pause Replay' : 'Play Month-by-Month Replay'}
-                  >
-                    <i className={`fas ${isPlaying ? 'fa-pause' : 'fa-play'}`}></i>
-                    <span>{isPlaying ? 'Pause' : 'Play Replay'}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={handleResetReplay}
-                    className="chm-replay-reset"
-                    title="Reset to All Time"
-                    disabled={timelineIdx < 0 && !isPlaying}
-                  >
-                    <i className="fas fa-redo-alt"></i>
-                  </button>
-                </div>
-
-                <div className="chm-replay-slider-wrap">
-                  <span className="chm-replay-edge">{formatMonthLabel(monthBuckets[0])}</span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={Math.max(0, monthBuckets.length - 1)}
-                    value={timelineIdx < 0 ? monthBuckets.length - 1 : timelineIdx}
-                    onChange={(e) => {
-                      setIsPlaying(false);
-                      setTimelineIdx(Number(e.target.value));
-                    }}
-                    className="chm-replay-slider"
-                    aria-label="Crime timeline month slider"
-                  />
-                  <span className="chm-replay-edge">{formatMonthLabel(monthBuckets[monthBuckets.length - 1])}</span>
-                </div>
-
-                <div className="chm-replay-meta">
-                  <span className={`chm-replay-date-pill ${isPlaying ? 'is-live' : ''}`}>
-                    {isPlaying && <span className="chm-live-dot"></span>}
-                    {activeMonth ? formatMonthLabel(activeMonth) : 'All Time'}
-                  </span>
-                  <Form.Select
-                    size="sm"
-                    value={replayMode}
-                    onChange={(e) => setReplayMode(e.target.value)}
-                    className="chm-replay-select"
-                    title="Replay Mode"
-                  >
-                    <option value="cumulative">Cumulative</option>
-                    <option value="monthly">Single Month</option>
-                  </Form.Select>
-                  <Form.Select
-                    size="sm"
-                    value={replaySpeed}
-                    onChange={(e) => setReplaySpeed(Number(e.target.value))}
-                    className="chm-replay-select"
-                    title="Playback Speed"
-                  >
-                    <option value={0.5}>0.5x</option>
-                    <option value={1}>1x</option>
-                    <option value={2}>2x</option>
-                  </Form.Select>
-                </div>
-              </div>
-            )}
-
             {loading ? (
               <div className="cm-inline-loader" style={{ minHeight: 380 }}>
                 <Spinner animation="border" role="status" aria-label="Loading map" />
@@ -498,7 +354,7 @@ const CrimeHotspotMap = () => {
                     attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>'
                     url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
                   />
-                  {timelineIdx < 0 && <FitBounds points={filteredLocations} />}
+                  <FitBounds points={filteredLocations} />
                   <MarkerClusterGroup
                     points={filteredLocations}
                     visible={viewMode === 'cluster' || viewMode === 'both'}
@@ -571,121 +427,8 @@ const CrimeHotspotMap = () => {
               color: #0F172A;
               background-color: #FFFFFF;
             }
-            .chm-replay-bar {
-              display: flex;
-              align-items: center;
-              gap: 12px;
-              flex-wrap: wrap;
-              padding: 8px 16px;
-              background: #0F172A;
-              color: #F8FAFC;
-              border-bottom: 1.5px solid #1E293B;
-            }
-            .chm-replay-actions {
-              display: inline-flex;
-              align-items: center;
-              gap: 6px;
-            }
-            .chm-replay-btn {
-              display: inline-flex;
-              align-items: center;
-              gap: 6px;
-              padding: 5px 12px;
-              border-radius: 7px;
-              border: none;
-              background: #1D4ED8;
-              color: #FFFFFF;
-              font-size: 0.78rem;
-              font-weight: 700;
-              cursor: pointer;
-              white-space: nowrap;
-            }
-            .chm-replay-btn.is-playing {
-              background: #DC2626;
-            }
-            .chm-replay-reset {
-              width: 30px;
-              height: 30px;
-              border-radius: 7px;
-              border: 1px solid #334155;
-              background: #1E293B;
-              color: #CBD5E1;
-              display: inline-flex;
-              align-items: center;
-              justify-content: center;
-              cursor: pointer;
-              font-size: 0.75rem;
-            }
-            .chm-replay-reset:disabled {
-              opacity: 0.4;
-              cursor: not-allowed;
-            }
-            .chm-replay-slider-wrap {
-              flex: 1;
-              min-width: 180px;
-              display: flex;
-              align-items: center;
-              gap: 8px;
-            }
-            .chm-replay-edge {
-              font-size: 0.7rem;
-              font-weight: 600;
-              color: #94A3B8;
-              white-space: nowrap;
-            }
-            .chm-replay-slider {
-              flex: 1;
-              accent-color: #3B82F6;
-              cursor: pointer;
-              height: 5px;
-            }
-            .chm-replay-meta {
-              display: inline-flex;
-              align-items: center;
-              gap: 8px;
-              flex-wrap: wrap;
-            }
-            .chm-replay-date-pill {
-              display: inline-flex;
-              align-items: center;
-              gap: 6px;
-              padding: 3px 10px;
-              border-radius: 999px;
-              background: #1E293B;
-              border: 1px solid #334155;
-              color: #93C5FD;
-              font-size: 0.74rem;
-              font-weight: 700;
-              white-space: nowrap;
-            }
-            .chm-replay-date-pill.is-live {
-              border-color: #EF4444;
-              color: #FCA5A5;
-            }
-            .chm-live-dot {
-              width: 7px;
-              height: 7px;
-              border-radius: 50%;
-              background: #EF4444;
-              animation: chmPulseDot 1s ease-in-out infinite;
-            }
-            @keyframes chmPulseDot {
-              0%, 100% { opacity: 1; transform: scale(1); }
-              50% { opacity: 0.35; transform: scale(0.8); }
-            }
-            .chm-replay-select {
-              width: auto !important;
-              min-width: 96px;
-              background-color: #1E293B !important;
-              color: #F8FAFC !important;
-              border: 1px solid #334155 !important;
-              border-radius: 7px !important;
-              font-size: 0.74rem !important;
-              font-weight: 600 !important;
-              padding: 3px 24px 3px 8px !important;
-            }
             .chm-map-wrap {
-              height: clamp(280px, calc(100vh - 355px), 520px);
+              height: clamp(300px, calc(100vh - 315px), 540px);
               width: 100%;
             }
             @media (max-width: 640px) {
