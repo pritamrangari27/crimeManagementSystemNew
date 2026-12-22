@@ -84,7 +84,7 @@ const DigiLockerCard = ({ returnTo = '/profile', compact = false, onVerified }) 
           borderTop: aadhaarDoc ? '3px solid #059669' : '3px solid #1D4ED8',
           borderRadius: 12,
           padding: compact ? '12px 14px' : '16px 20px',
-          marginTop: compact ? 10 : 16,
+          marginTop: compact ? 0 : 16,
           boxShadow: '0 2px 10px rgba(15, 23, 42, 0.04)',
         }}
       >

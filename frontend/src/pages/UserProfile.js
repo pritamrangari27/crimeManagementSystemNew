@@ -178,6 +178,26 @@ const UserProfile = () => {
                   </button>
                 </div>
               </div>
+
+              <div className="up-card up-security-card" style={{ marginTop: 12 }}>
+                <div className="up-card-head" style={{ padding: '11px 16px' }}>
+                  <h4 style={{ fontSize: '0.9rem' }}><i className="fas fa-lock me-2" style={{ color: '#059669' }}></i>Account &amp; Security</h4>
+                </div>
+                <div className="up-security-row" style={{ padding: '12px 16px' }}>
+                  <div>
+                    <div className="up-security-title" style={{ fontSize: '0.84rem' }}>Password &amp; Authentication</div>
+                    <div className="up-security-desc" style={{ fontSize: '0.76rem' }}>Protected with bcrypt hashing &amp; JWT tokens.</div>
+                  </div>
+                  <button
+                    type="button"
+                    className="up-btn up-btn-ghost"
+                    style={{ padding: '6px 12px', fontSize: '0.78rem' }}
+                    onClick={() => setShowChangePassword(true)}
+                  >
+                    Update
+                  </button>
+                </div>
+              </div>
             </div>
 
             {/* Right Column: Personal Details & Security */}
@@ -259,26 +279,7 @@ const UserProfile = () => {
                 )}
               </div>
 
-              <div className="up-card up-security-card">
-                <div className="up-card-head">
-                  <h4><i className="fas fa-lock me-2" style={{ color: '#059669' }}></i>Account &amp; Security</h4>
-                </div>
-                <div className="up-security-row">
-                  <div>
-                    <div className="up-security-title">Password &amp; Authentication</div>
-                    <div className="up-security-desc">Protected with bcrypt hashing and JWT session tokens.</div>
-                  </div>
-                  <button
-                    type="button"
-                    className="up-btn up-btn-ghost"
-                    onClick={() => setShowChangePassword(true)}
-                  >
-                    Update Password
-                  </button>
-                </div>
-              </div>
-
-              <DigiLockerCard returnTo="/profile" />
+              <DigiLockerCard returnTo="/profile" compact />
             </div>
           </div>
 
