@@ -5,31 +5,38 @@
 /* ── FAB (Floating Action Button) ── */
 .chatbot-fab {
   position: fixed;
-  bottom: 62px;
+  bottom: 68px;
   right: 24px;
   z-index: 10001;
   width: 52px;
   height: 52px;
   border-radius: 14px;
-  border: 2px solid rgba(59, 130, 246, 0.55);
-  background: #0B1220;
-  color: #FFFFFF;
-  font-size: 1.25rem;
+  border: 2px solid #93C5FD;
+  background: #1D4ED8 !important;
+  color: #FFFFFF !important;
+  font-size: 1.3rem;
   cursor: pointer;
-  box-shadow: 0 10px 28px rgba(11, 18, 32, 0.35);
+  box-shadow: 0 10px 28px rgba(29, 78, 216, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
   transition: transform 0.2s ease, background-color 0.2s ease, box-shadow 0.2s ease;
 }
+.chatbot-fab i,
+.chatbot-fab svg,
+.chatbot-header__close i,
+.chatbot-input button i {
+  color: #FFFFFF !important;
+  fill: #FFFFFF !important;
+}
 .chatbot-fab:hover {
   transform: translateY(-2px);
-  background: #1D4ED8;
-  border-color: #93C5FD;
-  box-shadow: 0 14px 32px rgba(29, 78, 216, 0.38);
+  background: #1E40AF !important;
+  border-color: #DBEAFE;
+  box-shadow: 0 14px 32px rgba(29, 78, 216, 0.45);
 }
 .chatbot-fab--open {
-  background: #DC2626;
+  background: #DC2626 !important;
   border-color: #FCA5A5;
   box-shadow: 0 10px 24px rgba(220, 38, 38, 0.35);
   transform: rotate(0deg);
