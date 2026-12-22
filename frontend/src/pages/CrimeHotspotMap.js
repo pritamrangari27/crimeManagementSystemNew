@@ -241,8 +241,6 @@ const CrimeHotspotMap = () => {
     fetchLocations();
   }, [role, navigate]);
 
-  if (role !== 'Admin') return null;
-
   const crimeTypes = useMemo(
     () => [...new Set(crimeLocations.map(c => c.crime_type).filter(Boolean))].sort(),
     [crimeLocations]
@@ -288,6 +286,8 @@ const CrimeHotspotMap = () => {
       return true;
     });
   }, [crimeLocations, filterType, activeMonth, replayMode]);
+
+  if (role !== 'Admin') return null;
 
   const handleTogglePlay = () => {
     if (monthBuckets.length === 0) return;
